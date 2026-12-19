@@ -1,0 +1,155 @@
+# 测试文档 — A Timeline
+
+> 版本：v0.1.0 · 最后更新：2026-12-19
+> 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
+
+## 1. 测试策略
+
+| 层次 | 方式 | 范围 |
+| --- | --- | --- |
+| 静态检查 | `tsc --noEmit` | `src/**`、`tests/**` 全量类型检查（strict） |
+| 单元测试 | Vitest（node 环境） | 所有纯逻辑模块：日期、网格、解析、索引、筛选、心情、统计、导出、设置、i18n、路径、去抖 |
+| 视图集成测试 | Vitest + jsdom | `CalendarView`、`TimelineView` 的渲染、点击、导航、搜索筛选、分页（Obsidian 用 stub 替代） |
+| 构建验证 | `node build.mjs` | esbuild 能成功打包出 `main.js`；构建前检查 `manifest.json`/`styles.css` 存在 |
+| 手工验收 | 真实 Obsidian vault | 宿主 API、vault 事件、设置页、手机端等无法在 Node 下覆盖的部分（见 §5） |
+
+**原则**：不依赖真实 Obsidian 宿主、不访问网络、不读写真实 vault；所有时间相关的断言用注入时钟或 `vi.setSystemTime` 固定；`MoodStore` 用内存端口（`MemoryPort`）与可控时钟驱动。
+
+## 2. 运行方式
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm test            # vitest run（默认 reporter）
+npm test -- tests/date-utils.test.ts   # 单文件
+npm run check       # typecheck + test 串联（提交前建议执行）
+npm run build       # esbuild 打包
+```
+
+约定：提交前至少通过 `npm run check` 与 `npm run build`；每次测试结果与修复记录写入 `docs/TEST-REPORT.md`。
+
+## 3. 测试替身（tests/stubs、tests/setup）
+
+| 文件 | 作用 |
+| --- | --- |
+| `tests/stubs/obsidian.ts` | Vitest alias 把 `obsidian` 指向它。`parseYaml` 用 `yaml` 包实现；`normalizePath` 简化实现；`ItemView` 提供 `contentEl`；`Plugin/Modal/Notice/Setting/TFile/WorkspaceLeaf` 为空壳；`createDiv`/`setIcon` 轻量实现。 |
+| `tests/setup/obsidian-dom.ts` | 给 jsdom 补 Obsidian 的 DOM 扩展：`HTMLElement/Node` 原型上的 `createEl/createDiv/createSpan/empty/addClass/removeClass`，以及全局 `createEl/createDiv/createSpan` 函数。 |
+| `tests/views.test.ts` 内 `fakePlugin()` | 组装最小插件替身：`settings`、`language`、`index`、`moods`（getRecord/getScore/exportRecords）、`t`、`moodLabel`、`onDataChange`、`resolveCoverUrl` 与若干 `vi.fn()` 交互桩。 |
+
+## 4. 用例清单
+
+### 4.1 date-utils.test.ts（27）
+
+| 分组 | 覆盖点 |
+| --- | --- |
+| basic formatting | `pad2`、`toIsoDate`、`fromIsoDate` 往返、`todayIso(注入时钟)` |
+| validation | 闰年/非法月日、畸形字符串、`daysInMonth` |
+| arithmetic | `addDaysIso` 跨月/跨年/闰日、`shiftMonth` 正负跨年、`weekdayIndex` 已知日期 |
+| pattern formatting | `YYYY/YY/MM/M/DD/D`、`[literal]` 转义、非 token 文本保持 |
+| filename parsing | 前缀匹配、嵌套格式、紧凑/短年格式、非法日期、非开头不匹配、空模式、缺年 token |
+| frontmatter date values | `Date`、时间戳、`YYYY-MM-DD[T..]`、`YYYY/M/D`、`YYYYMMDD`、非法值/空值/对象 |
+| display helpers | 中英文日期、星期、月标题、`relativeDayLabel` 今天/昨天/明天/越界/跨月跨年 |
+
+### 4.2 calendar-grid.test.ts（14）
+
+- 整周对齐（长度 7 的倍数，28–42）；
+- 周一起始（2026-12 首格 2026-11-30）/周日起始（首格 2026-11-29）；
+- 当月日期完整且按序、跨格连续、`day` 与日期一致；
+- 2026-02 周日起始 4 行 / 周一起始 5 行且首格 2026-01-26；
+- `isToday` 唯一/不在网格内时为 0；跨年 2027-01 首格 2026-12-28、末格 2027-01-31；
+- `weekdayHeaders` 四种组合（周一/周日 × 中/英）。
+
+### 4.3 note-index.test.ts（36）
+
+| 分组 | 覆盖点 |
+| --- | --- |
+| frontmatter | 拆分 YAML/无 frontmatter/正常解析/非法与非对象 YAML 容错 |
+| markdown helpers | 去标题/强调/链接/嵌入、去代码块、摘要截断加省略号、frontmatter 标签（数组/字符串/单数）、行内标签去重、标题不当标签、封面来源优先级（frontmatter > wiki > markdown > http）、标题优先级、字数（CJK 按字/拉丁按词） |
+| date resolution | 配置字段优先、`date` 回退、自定义字段、文件名回退、相对路径（嵌套模式）、无日期返回 null |
+| parseJournalNote | frontmatter 与正文解析、searchText 小写、传入已解析 frontmatter、无日期返回 null、`starred/star`、frontmatter excerpt |
+| JournalIndex | rebuild 统计 indexed/skipped、同日期多篇按路径排序、all() 日期倒序、upsert 替换同路径（含改日期）、removePath、通知与取消订阅、clear |
+
+### 4.4 timeline-filters.test.ts（19）
+
+- normalizeFilters：空输入、非法日期/心情丢除去重、非法枚举回退、空白 query；
+- hasActiveFilters 各条件；searchTokens；
+- filterEntries：空筛选、日期范围含边界、单边范围、收藏、标签（大小写）、封面、多 token AND、`#tag` 令牌、心情（含缺失心情的日期不匹配）、组合 AND；
+- groupEntriesByMonth：月分组倒序、中文/英文月标签、组内日期倒序；
+- availableTags：频次 + 名称排序、空标签。
+
+### 4.5 mood-store.test.ts（25）
+
+- mood 选项（5 级/颜色/emoji/查找）、`isMoodScore` 边界；
+- `normalizeMoodRecord`（标签去重裁剪、备注 trim/截断 500、时间回退、非法 score 拒绝、标签最多 20）；
+- `parseMoodMetadata`（空/垃圾/数组/错误结构、嵌套格式、扁平旧格式、跳过非法日期与记录）；
+- `serializeMoodMetadata`（排序、换行、version）；
+- `MoodStore`：空数据 load、已有数据 load、损坏 JSON 容错、setRecord 落盘、编辑保留 recordedAt 并推进 updatedAt、非法 date/score 拒绝、removeRecord、exportRecords 防御性拷贝、onChange 通知、import merge（新增/跳过较旧/更新较新/忽略非法日期）、import replace、并发写串行化与 flush。
+
+### 4.6 mood-stats.test.ts（14）
+
+分布（含 0 计数）、空分布、平均（空/正常）、`computeStreak`（空/今天连续/今天缺失用昨天/两天都缺返回 0/断档/跨年）、`moodTrend`（7 天窗口/默认值/最小值 clamp）、`longestStreak`（最长段/空/单日）。
+
+### 4.7 mood-export.test.ts（9）
+
+`moodsToJson` 合法且日期排序；`moodsToCsv` 表头、行数、labels 用 `|`、引号/逗号转义、空表；`parseMoodImport` 空输入/非法 JSON/无记录/合法 metadata/扁平 map。
+
+### 4.8 create-note.test.ts（9）
+
+`expandTemplate`（date/title、花括号空白、未知占位符保留）；`buildDailyNotePath`（常规、嵌套目录、根目录、路径归一化、空格式回退）；`buildDefaultDailyNoteContent`。
+
+### 4.9 settings.test.ts（9）
+
+`normalizeSettings`：缺失/非法输入、目录与路径归一化、空目录、非法枚举回退、合法枚举、分页 clamp 与取整、布尔严格判定、空日期格式/字段/元数据路径回退、字符串 trim。
+
+### 4.10 i18n.test.ts（6）
+
+`resolveLanguage` 显式与 auto 判定；`translate` 中英文、变量插值、未知 key 原样返回、关键 key 双语非空。
+
+### 4.11 paths.test.ts（6）
+
+目录归一化、vault 路径归一化、目录边界判断、空目录=全库、basename/扩展名/父目录拆分、`relativeToFolder`。
+
+### 4.12 util.test.ts（2）
+
+`debounce` 静默期后只执行一次、传递最新参数（fake timers）。
+
+### 4.13 views.test.ts（12，jsdom）
+
+| 视图 | 覆盖点 |
+| --- | --- |
+| CalendarView | 渲染月标题/7 个星期表头/35 个格子/唯一 today 高亮；标题、心情色点、`+1` 角标；色条样式；点心情按钮只触发 `openMoodModal`、点格子触发 `handleDateClick`；上/下月导航；往年今日行数与年份 |
+| TimelineView | 3 张卡片 / 3 个月分组 / 计数文案 / 心情 pill；搜索输入即时过滤与空状态；收藏切换、心情 chip 切换；点击卡片调用 `openEntry`；连续 2 天提示；分页 10 条 + 加载更多到 15 条 |
+
+## 5. 手工验收清单（真实 Obsidian 环境）
+
+> 无法在 CI 中自动化的宿主行为，发版前逐项勾选，结果记录到 `docs/TEST-REPORT.md`。
+
+- [ ] M1 安装：把 `main.js`/`manifest.json`/`styles.css` 放入 `<vault>/.obsidian/plugins/a-timeline/`，启用成功，无控制台报错。
+- [ ] M2 命令：命令面板能看到并执行「打开日历」「打开时间线」「记录今天的心情」「创建或打开今天的日记」；ribbon 图标可打开日历。
+- [ ] M3 日历：月份切换、回到今天正确；周起始日切换后表头与格子同步；窄侧栏下格子不溢出。
+- [ ] M4 索引：在日记目录新增/修改/删除/重命名 `YYYY-MM-DD.md`，日历与时间线在约 0.5 秒内更新；目录外文件不进入索引。
+- [ ] M5 日期解析：无 frontmatter 日期时按文件名识别；frontmatter `date` 优先；`YYYY/MM/YYYY-MM-DD` 嵌套目录可识别。
+- [ ] M6 打开/新建：点有日记的日期打开正确笔记；点空日期弹确认框，确认后按模板创建并打开；模板里的 `{{date}}`/`{{title}}` 被替换。
+- [ ] M7 心情：日历 `+`/`✎` 打开弹窗；保存后格子出现色点/色条；编辑保留；删除后消失；JSON 文件内容正确；重启 Obsidian 后仍在。
+- [ ] M8 时间线：搜索多关键词、`#标签`、日期范围、心情、收藏、标签、封面、清除筛选均正确；「加载更多」可加载剩余；卡片点击打开笔记；今日连续天数正确。
+- [ ] M9 往年今日：在往年同月同日有日记时显示，点击可打开；关闭开关后隐藏。
+- [ ] M10 设置：各设置项修改即生效并持久化（重启后仍在）；切换语言后设置页与视图文本切换；修改日记目录/日期格式后索引刷新。
+- [ ] M11 导入导出：导出 JSON/CSV 文件可打开、内容正确；导入 JSON 后记录合并（较旧不覆盖较新）；错误文件有失败提示。
+- [ ] M12 封面：笔记首图显示为日历背景与时间线缩略图；开关关闭后不显示；图片缺失时不报错。
+- [ ] M13 移动端（或窄窗口）：布局可用、可点击、无横向滚动条。
+
+## 6. 未覆盖 / 已知测试盲区
+
+1. 真实 Obsidian 宿主 API 行为（`registerView`、`metadataCache`、`vault` 事件、`workspace` 布局）依赖手工验收。
+2. `plugin.ts` 主类未做自动化测试（依赖大量宿主 API）；其调用的纯逻辑已单测覆盖。
+3. 设置页 `settings-tab.ts`、两个 Modal 的 DOM 交互没有自动化测试（手工验收 M6/M7/M10/M11）。
+4. 未收集代码覆盖率；后续可加 `vitest --coverage`。
+5. 未做端到端性能/大数据量测试（数百篇日记的分页与筛选性能）。
+
+## 7. 新增测试的约定
+
+1. 纯逻辑放对应模块的 `*.test.ts`；需要 DOM 的视图测试文件头加 `// @vitest-environment jsdom`。
+2. 测试名用英文短句描述行为（`it('filters by inclusive date range', ...)`），`describe` 用「模块: 场景」。
+3. 固定时间：`vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 19, 10));`，`afterEach` 里 `vi.useRealTimers()`。
+4. `MoodStore` 测试用内存端口 + 递增时钟；不要 mock 文件系统。
+5. 不从 `obsidian` 导入真实运行时实现；需要时补充 `tests/stubs/obsidian.ts` 的导出。
+6. 新增/修改用例后：更新本文件 §4 的清单与计数，并在 `docs/TEST-REPORT.md` 追加一次运行记录。

@@ -1,0 +1,117 @@
+# A Timeline
+
+> 一个 Obsidian 第三方插件：把每日笔记变成**可视化日历**、**可搜索的时间线**和**心情记录器**。
+
+功能设计参考了开源插件 [Haoo-7/Obsidian-Dayline](https://github.com/Haoo-7/Obsidian-Dayline)，代码为独立实现，不依赖 Dayline 的任何源码或产物。
+
+## 功能一览
+
+| 模块 | 能力 |
+| --- | --- |
+| 日历视图 | 月历网格、上/下月切换、回到今天、周起始日；日期格显示心情色点/色条、同日多篇角标、日记标题、封面图背景；今日高亮 |
+| 时间线视图 | 按月份分组的卡片列表；全文搜索（标题/正文/标签）；日期范围、心情、收藏、标签、封面有无筛选；分页加载；连续记录天数与记录总数 |
+| 心情记录 | 五级心情（很糟/不好/一般/不错/很棒）+ 心情标签 + 备注；JSON 元数据持久化；CSV / JSON 导出；JSON 备份导入合并 |
+| 日记索引 | 扫描指定目录的 Markdown 笔记，按 frontmatter 日期字段、文件名日期模式识别日期；监听 vault 增删改重命名增量刷新；自动提取标题、摘要、标签、收藏、封面、字数 |
+| 往年今日 | 日历下方列出往年同一天（同月同日）的日记摘要，可点击打开 |
+| 新建日记 | 点击没有日记的日期可确认创建；支持 Obsidian 模板文件（`{{date}}` / `{{title}}`）与嵌套目录日期格式 |
+| 界面与设置 | 中英文界面、语言/周起始日/日记目录/日期格式/模板/元数据路径/各项显示开关等设置；命令面板与侧边栏入口 |
+
+## 安装
+
+### 手动安装
+
+1. 在本仓库根目录取得 `main.js`、`manifest.json`、`styles.css` 三个文件（`main.js` 已提交在仓库中）。
+2. 把它们放进你的 vault：`<vault>/.obsidian/plugins/a-timeline/`。
+3. 在 Obsidian「设置 → 第三方插件」中重新加载并启用 **A Timeline**。
+4. 运行命令 `A Timeline: 打开日历` 开始使用。
+
+## 使用
+
+1. 在设置里配置「日记目录」（默认 `Timeline/Daily`）与日期格式（默认 `YYYY-MM-DD`）。
+2. 运行命令面板中的：
+   - `A Timeline: 打开日历`（也注册在右侧边栏）
+   - `A Timeline: 打开时间线`
+   - `A Timeline: 记录今天的心情`
+   - `A Timeline: 创建或打开今天的日记`
+3. 日历里点击日期：有日记就打开；没有日记会按设置询问是否创建。
+4. 日历格子上的 `+` / `✎` 按钮可以给任意日期记录或编辑心情。
+5. 时间线顶部可以搜索、筛选、清除筛选，卡片点击可打开对应笔记。
+
+### 日记笔记约定（全部可选）
+
+```markdown
+---
+date: 2026-12-19        # 也可由文件名识别；字段名可在设置里改
+title: 冬日散步          # 不填则取第一个标题，再退化为文件名
+tags: [walk, 生活]       # 也支持正文里的 #标签
+favorite: true          # 或 starred / star
+cover: assets/cover.jpg # 不填则取正文第一张图片
+excerpt: 今日小结        # 不填则自动截取正文
+---
+```
+
+### 数据存放
+
+- 心情主数据：笔记库内 JSON（默认 `Timeline/timeline-metadata.json`，可在设置修改）。
+- 插件设置：Obsidian 插件数据 `data.json`。
+- 日记正文始终是普通 Markdown 文件，插件不会改写已有笔记。
+
+## 开发
+
+```bash
+npm install          # 安装开发依赖
+npm run typecheck    # tsc --noEmit
+npm test             # vitest run（13 个测试文件 / 188 个用例）
+npm run build        # esbuild 打包 src/main.ts -> main.js
+npm run check        # typecheck + test
+```
+
+要求 Node.js 18+（开发环境为 Node 22）。依赖安装走 npm 镜像即可。
+
+### 目录结构
+
+```
+a-timeline/
+├─ main.js               # 构建产物（提交以便直接安装）
+├─ manifest.json         # Obsidian 插件清单
+├─ styles.css            # 插件样式（日历/时间线/弹窗/设置）
+├─ build.mjs             # esbuild 构建脚本
+├─ src/
+│  ├─ main.ts            # 入口，导出插件类
+│  ├─ plugin.ts          # 插件生命周期、索引刷新、命令、文件操作、导出导入
+│  ├─ settings.ts        # 设置类型默认值与归一化
+│  ├─ settings-tab.ts    # 设置页
+│  ├─ types.ts           # 公共类型
+│  ├─ date-utils.ts      # 日期格式化/解析/相对标签
+│  ├─ calendar-grid.ts   # 月历网格纯函数
+│  ├─ frontmatter.ts     # frontmatter 拆分与 YAML 解析
+│  ├─ note-index.ts      # 日记解析与内存索引
+│  ├─ timeline-filters.ts# 时间线筛选/分组/标签
+│  ├─ mood.ts            # 心情选项、元数据解析、MoodStore
+│  ├─ mood-stats.ts      # 心情统计（分布/均值/连续天数/趋势）
+│  ├─ mood-export.ts     # CSV/JSON 导出与导入解析
+│  ├─ create-note.ts     # 日记路径、模板展开、默认内容
+│  ├─ i18n.ts            # 中英文词条
+│  ├─ paths.ts / util.ts / download.ts
+│  ├─ views/             # CalendarView / TimelineView
+│  └─ modals/            # 心情弹窗 / 创建日记确认弹窗
+├─ tests/                # vitest 单元测试 + jsdom 视图测试 + obsidian stub
+└─ docs/                 # 开发文档、变更记录、测试文档与报告
+```
+
+### 文档索引
+
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) —— 开发文档：目标、架构、模块、数据模型、关键流程、约定与路线图
+- [docs/CHANGELOG.md](docs/CHANGELOG.md) —— 修改记录（每次改动都要追加条目）
+- [docs/TESTING.md](docs/TESTING.md) —— 测试策略、用例清单、手工验收清单
+- [docs/TEST-REPORT.md](docs/TEST-REPORT.md) —— 测试执行报告与缺陷修复记录
+
+## 与 Dayline 的能力差异
+
+已实现 Dayline 的核心浏览链路：日历、时间线搜索筛选、心情记录、往年今日、封面/摘要、模板新建、i18n、设置。
+
+暂未实现（见 `docs/DEVELOPMENT.md` 路线图）：天气（Open-Meteo）、图片 EXIF / HEIC 缩略图、Day One / Apple Journal 导入、手机专用视图、洞察（Insights）页、随机回忆、照片墙、调试诊断等。
+
+## License
+
+MIT
