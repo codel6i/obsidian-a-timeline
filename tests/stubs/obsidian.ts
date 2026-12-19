@@ -34,7 +34,20 @@ export class ItemView {
     this.contentEl = document.createElement('div');
   }
 }
-export class Modal {}
+export class Modal {
+  contentEl: HTMLElement;
+  constructor(public app?: unknown) {
+    this.contentEl = document.createElement('div');
+  }
+  open(): void {
+    this.onOpen();
+  }
+  close(): void {
+    this.onClose();
+  }
+  onOpen(): void {}
+  onClose(): void {}
+}
 export class PluginSettingTab {}
 export class Setting {}
 export class WorkspaceLeaf {}

@@ -11,7 +11,7 @@ import {
 } from '../timeline-filters';
 import { relativeDayLabel, todayIso, weekdayName } from '../date-utils';
 import { MOOD_OPTIONS, moodColor, moodOption } from '../mood';
-import { computeStreak } from '../mood-stats';
+import { computeStreak, moodTrend } from '../mood-stats';
 import type { JournalEntry, MoodScore } from '../types';
 
 export const VIEW_TYPE_TIMELINE = 'a-timeline-timeline';
@@ -20,12 +20,15 @@ export class TimelineView extends ItemView {
   private filters: TimelineFilters = { ...EMPTY_FILTERS, moods: [] };
   private limit = 50;
   private searchInput: HTMLInputElement | null = null;
+  private searchClearBtn: HTMLButtonElement | null = null;
   private fromInput: HTMLInputElement | null = null;
   private toInput: HTMLInputElement | null = null;
   private tagSelect: HTMLSelectElement | null = null;
   private coverSelect: HTMLSelectElement | null = null;
   private favoriteBtn: HTMLButtonElement | null = null;
+  private clearBtn: HTMLButtonElement | null = null;
   private readonly moodButtons = new Map<MoodScore, HTMLButtonElement>();
+  private trendEl: HTMLElement | null = null;
   private statsEl: HTMLElement | null = null;
   private listEl: HTMLElement | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -49,6 +52,7 @@ export class TimelineView extends ItemView {
   async onOpen(): Promise<void> {
     this.limit = this.plugin.settings.timelinePageSize;
     this.contentEl.addClass('a-tl-timeline-view');
+    this.contentEl.addClass('a-tl-view');
     this.buildLayout();
     this.unsubscribe = this.plugin.onDataChange(() => this.refresh());
     this.refresh();
@@ -63,21 +67,43 @@ export class TimelineView extends ItemView {
     this.limit = this.plugin.settings.timelinePageSize;
   }
 
+  private resetFilters(): void {
+    this.filters = normalizeFilters({ ...EMPTY_FILTERS, moods: [] });
+    this.resetLimit();
+    this.syncControls();
+    this.renderList();
+  }
+
   private buildLayout(): void {
     const root = this.contentEl;
     root.empty();
 
-    const header = root.createDiv({ cls: 'a-tl-timeline-header' });
-    header.createEl('h2', { cls: 'a-tl-timeline-title', text: this.plugin.t('timeline.title') });
+    const topbar = root.createDiv({ cls: 'a-tl-tl-topbar' });
+
+    const header = topbar.createDiv({ cls: 'a-tl-timeline-header' });
+    const heading = header.createDiv({ cls: 'a-tl-tl-heading' });
+    const titleRow = heading.createDiv({ cls: 'a-tl-tl-title-row' });
+    const titleIcon = titleRow.createSpan({ cls: 'a-tl-tl-title-icon' });
+    setIcon(titleIcon, 'list');
+    titleRow.createEl('h2', { cls: 'a-tl-timeline-title', text: this.plugin.t('timeline.title') });
+    this.statsEl = heading.createDiv({ cls: 'a-tl-timeline-summary' });
+
     const recordBtn = header.createEl('button', {
-      cls: 'a-tl-primary-btn',
-      text: this.plugin.t('timeline.recordMood'),
+      cls: 'a-tl-primary-btn a-tl-btn a-tl-btn-primary',
       attr: { type: 'button' },
     });
+    const recordIcon = recordBtn.createSpan({ cls: 'a-tl-btn-icon' });
+    setIcon(recordIcon, 'smile-plus');
+    recordBtn.createSpan({ text: this.plugin.t('timeline.recordMood') });
     recordBtn.addEventListener('click', () => this.plugin.openMoodModal(todayIso()));
 
-    const filterBox = root.createDiv({ cls: 'a-tl-filters' });
-    this.searchInput = filterBox.createEl('input', {
+    this.trendEl = topbar.createDiv({ cls: 'a-tl-mood-trend' });
+
+    const filterBox = topbar.createDiv({ cls: 'a-tl-filters' });
+    const searchWrap = filterBox.createDiv({ cls: 'a-tl-search-wrap' });
+    const searchIcon = searchWrap.createSpan({ cls: 'a-tl-search-icon' });
+    setIcon(searchIcon, 'search');
+    this.searchInput = searchWrap.createEl('input', {
       cls: 'a-tl-search',
       attr: { type: 'search', placeholder: this.plugin.t('timeline.searchPlaceholder') },
     });
@@ -86,10 +112,24 @@ export class TimelineView extends ItemView {
       this.resetLimit();
       this.renderList();
     });
+    this.searchClearBtn = searchWrap.createEl('button', {
+      cls: 'a-tl-search-clear',
+      attr: { type: 'button', 'aria-label': this.plugin.t('timeline.clearSearch') },
+    });
+    setIcon(this.searchClearBtn, 'x');
+    this.searchClearBtn.addEventListener('click', () => {
+      this.filters = normalizeFilters({ ...this.filters, query: '' });
+      if (this.searchInput) this.searchInput.value = '';
+      this.resetLimit();
+      this.syncControls();
+      this.renderList();
+    });
 
     const dateRow = filterBox.createDiv({ cls: 'a-tl-filter-row' });
-    dateRow.createSpan({ cls: 'a-tl-filter-label', text: this.plugin.t('timeline.from') });
-    this.fromInput = dateRow.createEl('input', {
+
+    const fromField = dateRow.createDiv({ cls: 'a-tl-field' });
+    fromField.createSpan({ cls: 'a-tl-filter-label', text: this.plugin.t('timeline.from') });
+    this.fromInput = fromField.createEl('input', {
       cls: 'a-tl-date-input',
       attr: { type: 'date', 'aria-label': this.plugin.t('timeline.from') },
     });
@@ -98,8 +138,10 @@ export class TimelineView extends ItemView {
       this.resetLimit();
       this.renderList();
     });
-    dateRow.createSpan({ cls: 'a-tl-filter-label', text: this.plugin.t('timeline.to') });
-    this.toInput = dateRow.createEl('input', {
+
+    const toField = dateRow.createDiv({ cls: 'a-tl-field' });
+    toField.createSpan({ cls: 'a-tl-filter-label', text: this.plugin.t('timeline.to') });
+    this.toInput = toField.createEl('input', {
       cls: 'a-tl-date-input',
       attr: { type: 'date', 'aria-label': this.plugin.t('timeline.to') },
     });
@@ -109,14 +151,20 @@ export class TimelineView extends ItemView {
       this.renderList();
     });
 
-    this.tagSelect = dateRow.createEl('select', { cls: 'a-tl-select', attr: { 'aria-label': this.plugin.t('timeline.tagAll') } });
+    this.tagSelect = dateRow.createEl('select', {
+      cls: 'a-tl-select',
+      attr: { 'aria-label': this.plugin.t('timeline.tagAll') },
+    });
     this.tagSelect.addEventListener('change', () => {
       this.filters = normalizeFilters({ ...this.filters, tag: this.tagSelect?.value ?? '' });
       this.resetLimit();
       this.renderList();
     });
 
-    this.coverSelect = dateRow.createEl('select', { cls: 'a-tl-select', attr: { 'aria-label': this.plugin.t('timeline.coverAll') } });
+    this.coverSelect = dateRow.createEl('select', {
+      cls: 'a-tl-select',
+      attr: { 'aria-label': this.plugin.t('timeline.coverAll') },
+    });
     this.coverSelect.createEl('option', { value: 'any', text: this.plugin.t('timeline.coverAll') });
     this.coverSelect.createEl('option', { value: 'with', text: this.plugin.t('timeline.coverWith') });
     this.coverSelect.createEl('option', { value: 'without', text: this.plugin.t('timeline.coverWithout') });
@@ -153,9 +201,11 @@ export class TimelineView extends ItemView {
 
     this.favoriteBtn = moodRow.createEl('button', {
       cls: 'a-tl-favorite-toggle',
-      text: this.plugin.t('timeline.favoriteOnly'),
       attr: { type: 'button' },
     });
+    const favIcon = this.favoriteBtn.createSpan({ cls: 'a-tl-btn-icon' });
+    setIcon(favIcon, 'star');
+    this.favoriteBtn.createSpan({ text: this.plugin.t('timeline.favoriteOnly') });
     this.favoriteBtn.addEventListener('click', () => {
       this.filters = normalizeFilters({ ...this.filters, favoriteOnly: !this.filters.favoriteOnly });
       this.resetLimit();
@@ -163,26 +213,31 @@ export class TimelineView extends ItemView {
       this.renderList();
     });
 
-    const clearBtn = moodRow.createEl('button', {
+    this.clearBtn = moodRow.createEl('button', {
       cls: 'a-tl-clear-btn',
-      text: this.plugin.t('timeline.clear'),
       attr: { type: 'button' },
     });
-    clearBtn.addEventListener('click', () => {
-      this.filters = normalizeFilters({ ...EMPTY_FILTERS, moods: [] });
-      this.resetLimit();
-      this.syncControls();
-      this.renderList();
-    });
+    const clearIcon = this.clearBtn.createSpan({ cls: 'a-tl-btn-icon' });
+    setIcon(clearIcon, 'x');
+    this.clearBtn.createSpan({ text: this.plugin.t('timeline.clear') });
+    this.clearBtn.addEventListener('click', () => this.resetFilters());
 
-    this.statsEl = root.createDiv({ cls: 'a-tl-timeline-summary' });
     this.listEl = root.createDiv({ cls: 'a-tl-timeline-list' });
+    this.listEl.setAttribute('role', 'list');
+    this.listEl.setAttribute('aria-label', this.plugin.t('timeline.listAria'));
   }
 
   private refresh(): void {
     this.fillTagOptions();
     this.syncControls();
+    this.renderTrend();
     this.renderList();
+  }
+
+  private updateChrome(): void {
+    const active = hasActiveFilters(this.filters);
+    if (this.clearBtn) this.clearBtn.classList.toggle('is-hidden', !active);
+    if (this.searchClearBtn) this.searchClearBtn.classList.toggle('is-hidden', this.filters.query.length === 0);
   }
 
   private syncControls(): void {
@@ -217,9 +272,43 @@ export class TimelineView extends ItemView {
     if (current && !match) this.filters = { ...this.filters, tag: '' };
   }
 
+  private renderTrend(): void {
+    const el = this.trendEl;
+    if (!el) return;
+    const lang = this.plugin.language;
+    const today = todayIso();
+    const points = moodTrend(this.plugin.moods.exportRecords(), today, 7);
+    const noneLabel = this.plugin.t('timeline.trendNone');
+
+    el.empty();
+    el.createDiv({ cls: 'a-tl-trend-label', text: this.plugin.t('timeline.trendTitle') });
+    const days = el.createDiv({ cls: 'a-tl-trend-days' });
+    for (const point of points) {
+      const mood = this.plugin.moods.getRecord(point.date);
+      const moodText = mood ? this.plugin.moodLabel(mood.score) : noneLabel;
+      const day = days.createEl('button', {
+        cls: 'a-tl-trend-day',
+        attr: {
+          type: 'button',
+          'aria-label': this.plugin.t('timeline.trendAria', { date: point.date, mood: moodText }),
+          title: this.plugin.t('timeline.trendAria', { date: point.date, mood: moodText }),
+        },
+      });
+      if (point.date === today) day.addClass('is-today');
+      if (mood) {
+        day.addClass('has-mood');
+        day.style.setProperty('--a-tl-mood-color', moodColor(mood.score));
+      }
+      day.createSpan({ cls: 'a-tl-trend-weekday', text: weekdayName(point.date, lang) });
+      day.createSpan({ cls: 'a-tl-trend-dot', text: mood ? moodOption(mood.score).emoji : '' });
+      day.addEventListener('click', () => this.plugin.openMoodModal(point.date));
+    }
+  }
+
   private renderList(): void {
     const list = this.listEl;
     if (!list) return;
+    this.updateChrome();
     const lang = this.plugin.language;
     const all = this.plugin.index.all();
     const filtered = filterEntries(all, this.filters, (date) => this.plugin.moods.getRecord(date));
@@ -227,9 +316,21 @@ export class TimelineView extends ItemView {
 
     list.empty();
     if (filtered.length === 0) {
+      const active = hasActiveFilters(this.filters);
       const empty = list.createDiv({ cls: 'a-tl-empty' });
+      const iconWrap = empty.createDiv({ cls: 'a-tl-empty-icon' });
+      setIcon(iconWrap, active ? 'search-x' : 'notebook-pen');
       empty.createDiv({ cls: 'a-tl-empty-title', text: this.plugin.t('timeline.empty') });
       empty.createDiv({ cls: 'a-tl-empty-hint', text: this.plugin.t('timeline.emptyHint') });
+      const action = empty.createEl('button', {
+        cls: 'a-tl-empty-action a-tl-btn a-tl-btn-ghost',
+        text: active ? this.plugin.t('timeline.clear') : this.plugin.t('timeline.recordMood'),
+        attr: { type: 'button' },
+      });
+      action.addEventListener('click', () => {
+        if (active) this.resetFilters();
+        else this.plugin.openMoodModal(todayIso());
+      });
       return;
     }
 
@@ -238,7 +339,12 @@ export class TimelineView extends ItemView {
     const today = todayIso();
     for (const group of groups) {
       const section = list.createDiv({ cls: 'a-tl-group' });
-      section.createDiv({ cls: 'a-tl-group-title', text: group.label });
+      const groupHeader = section.createDiv({ cls: 'a-tl-group-header' });
+      groupHeader.createDiv({ cls: 'a-tl-group-title', text: group.label });
+      groupHeader.createDiv({
+        cls: 'a-tl-group-count',
+        text: this.plugin.t('timeline.groupCount', { count: group.entries.length }),
+      });
       for (const entry of group.entries) section.appendChild(this.renderCard(entry, today));
     }
     if (filtered.length > visible.length) {
@@ -270,20 +376,14 @@ export class TimelineView extends ItemView {
     const lang = this.plugin.language;
     const card = createDiv({ cls: 'a-tl-card' });
     card.setAttribute('tabindex', '0');
+    card.setAttribute('role', 'link');
+    card.setAttribute('aria-label', entry.title + ' — ' + this.plugin.t('timeline.openHint'));
 
     const dateCol = card.createDiv({ cls: 'a-tl-card-date' });
     dateCol.createDiv({ cls: 'a-tl-card-day', text: String(Number(entry.date.slice(8, 10))) });
     dateCol.createDiv({ cls: 'a-tl-card-weekday', text: weekdayName(entry.date, lang) });
     const relative = relativeDayLabel(entry.date, today, lang);
     if (relative) dateCol.createDiv({ cls: 'a-tl-card-relative', text: relative });
-
-    if (settings.showCover && entry.cover) {
-      const url = this.plugin.resolveCoverUrl(entry);
-      if (url) {
-        const img = card.createEl('img', { cls: 'a-tl-card-cover', attr: { src: url, alt: '' } });
-        img.loading = 'lazy';
-      }
-    }
 
     const body = card.createDiv({ cls: 'a-tl-card-body' });
     const titleRow = body.createDiv({ cls: 'a-tl-card-title-row' });
@@ -304,6 +404,7 @@ export class TimelineView extends ItemView {
     if (mood) {
       const option = moodOption(mood.score);
       const pill = meta.createSpan({ cls: 'a-tl-mood-pill' });
+      pill.style.setProperty('--a-tl-mood-color', moodColor(mood.score));
       const dot = pill.createSpan({ cls: 'a-tl-mood-dot' });
       dot.style.backgroundColor = moodColor(mood.score);
       pill.createSpan({ text: option.emoji + ' ' + this.plugin.t(option.labelKey) });
@@ -313,7 +414,19 @@ export class TimelineView extends ItemView {
     }
     meta.createSpan({ cls: 'a-tl-words', text: this.plugin.t('timeline.words', { count: entry.wordCount }) });
 
-    const open = () => void this.plugin.openEntry(entry);
+    if (settings.showCover && entry.cover) {
+      const url = this.plugin.resolveCoverUrl(entry);
+      if (url) {
+        const coverWrap = card.createDiv({ cls: 'a-tl-card-cover-wrap' });
+        const img = coverWrap.createEl('img', {
+          cls: 'a-tl-card-cover',
+          attr: { src: url, alt: '', loading: 'lazy' },
+        });
+        img.loading = 'lazy';
+      }
+    }
+
+    const open = (): void => void this.plugin.openEntry(entry);
     card.addEventListener('click', open);
     card.addEventListener('keydown', (event: KeyboardEvent) => {
       if (event.key === 'Enter' || event.key === ' ') {

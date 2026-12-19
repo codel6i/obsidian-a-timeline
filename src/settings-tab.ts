@@ -1,6 +1,8 @@
-import { App, PluginSettingTab, Setting } from 'obsidian';
+import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import type ATimelinePlugin from './plugin';
 import type { LanguageSetting, MoodMarkerStyle, WeekStart } from './types';
+import { DEFAULT_SETTINGS } from './settings';
+import { MOOD_OPTIONS } from './mood';
 import { computeStreak } from './mood-stats';
 import { todayIso } from './date-utils';
 
@@ -12,11 +14,18 @@ export class ATimelineSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
+    containerEl.addClass('a-tl-settings');
     const t = (key: string, vars?: Record<string, string | number>): string => this.plugin.t(key, vars);
+    const settings = this.plugin.settings;
 
-    containerEl.createEl('h2', { text: t('plugin.name') });
+    const heading = (key: string): void => {
+      new Setting(containerEl).setName(t(key)).setHeading();
+    };
 
-    containerEl.createEl('h3', { text: t('settings.general') });
+    new Setting(containerEl).setName(t('plugin.name')).setHeading();
+    containerEl.createEl('p', { cls: 'setting-item-description a-tl-settings-intro', text: t('settings.intro') });
+
+    heading('settings.general');
     new Setting(containerEl)
       .setName(t('settings.language'))
       .setDesc(t('settings.languageDesc'))
@@ -25,7 +34,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
           .addOption('auto', t('settings.languageAuto'))
           .addOption('zh', '简体中文')
           .addOption('en', 'English')
-          .setValue(this.plugin.settings.language)
+          .setValue(settings.language)
           .onChange(async (value) => {
             await this.plugin.saveSettings({ language: value as LanguageSetting });
             this.display();
@@ -38,18 +47,18 @@ export class ATimelineSettingTab extends PluginSettingTab {
         dropdown
           .addOption('monday', t('settings.weekStartMonday'))
           .addOption('sunday', t('settings.weekStartSunday'))
-          .setValue(this.plugin.settings.weekStart)
+          .setValue(settings.weekStart)
           .onChange(async (value) => {
             await this.plugin.saveSettings({ weekStart: value as WeekStart });
           });
       });
 
-    containerEl.createEl('h3', { text: t('settings.journal') });
+    heading('settings.journal');
     new Setting(containerEl)
       .setName(t('settings.dailyFolder'))
       .setDesc(t('settings.dailyFolderDesc'))
       .addText((text) => {
-        text.setPlaceholder('Timeline/Daily').setValue(this.plugin.settings.dailyFolder);
+        text.setPlaceholder('Timeline/Daily').setValue(settings.dailyFolder);
         text.onChange(async (value) => {
           await this.plugin.saveSettings({ dailyFolder: value });
         });
@@ -58,7 +67,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setName(t('settings.dateFormat'))
       .setDesc(t('settings.dateFormatDesc'))
       .addText((text) => {
-        text.setPlaceholder('YYYY-MM-DD').setValue(this.plugin.settings.dateFormat);
+        text.setPlaceholder('YYYY-MM-DD').setValue(settings.dateFormat);
         text.onChange(async (value) => {
           await this.plugin.saveSettings({ dateFormat: value });
         });
@@ -67,7 +76,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setName(t('settings.dateField'))
       .setDesc(t('settings.dateFieldDesc'))
       .addText((text) => {
-        text.setPlaceholder('date').setValue(this.plugin.settings.dateField);
+        text.setPlaceholder('date').setValue(settings.dateField);
         text.onChange(async (value) => {
           await this.plugin.saveSettings({ dateField: value });
         });
@@ -76,7 +85,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setName(t('settings.templatePath'))
       .setDesc(t('settings.templatePathDesc'))
       .addText((text) => {
-        text.setPlaceholder('Templates/Daily.md').setValue(this.plugin.settings.templatePath);
+        text.setPlaceholder('Templates/Daily.md').setValue(settings.templatePath);
         text.onChange(async (value) => {
           await this.plugin.saveSettings({ templatePath: value });
         });
@@ -85,17 +94,17 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setName(t('settings.confirmCreate'))
       .setDesc(t('settings.confirmCreateDesc'))
       .addToggle((toggle) => {
-        toggle.setValue(this.plugin.settings.confirmCreate).onChange(async (value) => {
+        toggle.setValue(settings.confirmCreate).onChange(async (value) => {
           await this.plugin.saveSettings({ confirmCreate: value });
         });
       });
 
-    containerEl.createEl('h3', { text: t('settings.calendar') });
+    heading('settings.calendar');
     new Setting(containerEl)
       .setName(t('settings.showCalendarMood'))
       .setDesc(t('settings.showCalendarMoodDesc'))
       .addToggle((toggle) => {
-        toggle.setValue(this.plugin.settings.showCalendarMood).onChange(async (value) => {
+        toggle.setValue(settings.showCalendarMood).onChange(async (value) => {
           await this.plugin.saveSettings({ showCalendarMood: value });
           this.display();
         });
@@ -107,7 +116,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
         dropdown
           .addOption('dot', t('settings.moodMarkerDot'))
           .addOption('bar', t('settings.moodMarkerBar'))
-          .setValue(this.plugin.settings.moodMarkerStyle)
+          .setValue(settings.moodMarkerStyle)
           .onChange(async (value) => {
             await this.plugin.saveSettings({ moodMarkerStyle: value as MoodMarkerStyle });
           });
@@ -116,7 +125,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setName(t('settings.showNoteCountBadge'))
       .setDesc(t('settings.showNoteCountBadgeDesc'))
       .addToggle((toggle) => {
-        toggle.setValue(this.plugin.settings.showNoteCountBadge).onChange(async (value) => {
+        toggle.setValue(settings.showNoteCountBadge).onChange(async (value) => {
           await this.plugin.saveSettings({ showNoteCountBadge: value });
         });
       });
@@ -124,17 +133,17 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setName(t('settings.showOnThisDay'))
       .setDesc(t('settings.showOnThisDayDesc'))
       .addToggle((toggle) => {
-        toggle.setValue(this.plugin.settings.showOnThisDay).onChange(async (value) => {
+        toggle.setValue(settings.showOnThisDay).onChange(async (value) => {
           await this.plugin.saveSettings({ showOnThisDay: value });
         });
       });
 
-    containerEl.createEl('h3', { text: t('settings.timeline') });
+    heading('settings.timeline');
     new Setting(containerEl)
       .setName(t('settings.showExcerpt'))
       .setDesc(t('settings.showExcerptDesc'))
       .addToggle((toggle) => {
-        toggle.setValue(this.plugin.settings.showExcerpt).onChange(async (value) => {
+        toggle.setValue(settings.showExcerpt).onChange(async (value) => {
           await this.plugin.saveSettings({ showExcerpt: value });
         });
       });
@@ -142,7 +151,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setName(t('settings.showCover'))
       .setDesc(t('settings.showCoverDesc'))
       .addToggle((toggle) => {
-        toggle.setValue(this.plugin.settings.showCover).onChange(async (value) => {
+        toggle.setValue(settings.showCover).onChange(async (value) => {
           await this.plugin.saveSettings({ showCover: value });
         });
       });
@@ -152,19 +161,29 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .addSlider((slider) => {
         slider
           .setLimits(10, 200, 10)
-          .setValue(this.plugin.settings.timelinePageSize)
+          .setValue(settings.timelinePageSize)
           .setDynamicTooltip()
           .onChange(async (value) => {
             await this.plugin.saveSettings({ timelinePageSize: value });
           });
       });
 
-    containerEl.createEl('h3', { text: t('settings.data') });
+    heading('settings.data');
+    new Setting(containerEl)
+      .setName(t('settings.legend'))
+      .setDesc(t('settings.legendDesc'));
+    const legend = containerEl.createDiv({ cls: 'a-tl-settings-legend' });
+    for (const option of MOOD_OPTIONS) {
+      const chip = legend.createDiv({ cls: 'a-tl-legend-chip' });
+      const dot = chip.createSpan({ cls: 'a-tl-legend-dot' });
+      dot.style.backgroundColor = option.color;
+      chip.createSpan({ text: this.plugin.t(option.labelKey) });
+    }
     new Setting(containerEl)
       .setName(t('settings.metadataPath'))
       .setDesc(t('settings.metadataPathDesc'))
       .addText((text) => {
-        text.setPlaceholder('Timeline/timeline-metadata.json').setValue(this.plugin.settings.metadataPath);
+        text.setPlaceholder('Timeline/timeline-metadata.json').setValue(settings.metadataPath);
         text.inputEl.addEventListener('blur', () => {
           void this.plugin.saveSettings({ metadataPath: text.getValue() });
         });
@@ -199,5 +218,20 @@ export class ATimelineSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName(t('settings.stats'))
       .setDesc(count > 0 ? t('settings.statsValue', { count, streak }) : t('settings.statsEmpty'));
+
+    new Setting(containerEl)
+      .setClass('a-tl-settings-reset')
+      .setName(t('settings.reset'))
+      .setDesc(t('settings.resetDesc'))
+      .addButton((button) => {
+        button
+          .setButtonText(t('settings.resetButton'))
+          .setWarning()
+          .onClick(async () => {
+            await this.plugin.saveSettings({ ...DEFAULT_SETTINGS });
+            new Notice(t('settings.resetDone'));
+            this.display();
+          });
+      });
   }
 }

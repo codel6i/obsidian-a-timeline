@@ -109,7 +109,28 @@ const ZH: Record<string, string> = {
   "settings.importFailed": "导入失败：{error}",
   "settings.stats": "当前心情记录",
   "settings.statsValue": "共 {count} 条 · 连续 {streak} 天",
-  "settings.statsEmpty": "还没有记录任何心情"
+  "settings.statsEmpty": "还没有记录任何心情",
+  "cal.monthSummary": "本月 {entries} 篇 · {moods} 天心情",
+  "cal.cellAria": "有 {count} 篇日记",
+  "cal.moodAria": "心情：{mood}",
+  "cal.hint": "方向键切换日期 · Enter 打开 · M 记录心情",
+  "cal.createHint": "该日期还没有日记。创建后会立即打开新笔记。",
+  "cal.createPath": "将创建：",
+  "timeline.groupCount": "{count} 篇",
+  "timeline.trendTitle": "近 7 天心情",
+  "timeline.trendAria": "{date}：{mood}",
+  "timeline.trendNone": "未记录",
+  "timeline.clearSearch": "清除搜索",
+  "timeline.listAria": "日记时间线",
+  "timeline.openHint": "打开日记",
+  "mood.presetLabels": "工作,学习,运动,家庭,朋友,休息,天气,旅行",
+  "settings.intro": "A Timeline 把日记目录里的每日笔记显示为可视化日历与可搜索的时间线，并支持心情记录。",
+  "settings.legend": "心情颜色图例",
+  "settings.legendDesc": "日历与时间线使用这些颜色表示五级心情。",
+  "settings.reset": "恢复默认设置",
+  "settings.resetDesc": "把所有设置项恢复为初次安装时的默认值（不会删除日记或心情记录）。",
+  "settings.resetButton": "恢复默认",
+  "settings.resetDone": "已恢复默认设置"
 };
 
 const EN: Record<string, string> = {
@@ -219,7 +240,28 @@ const EN: Record<string, string> = {
   "settings.importFailed": "Import failed: {error}",
   "settings.stats": "Current mood records",
   "settings.statsValue": "{count} records · {streak}-day streak",
-  "settings.statsEmpty": "No mood records yet"
+  "settings.statsEmpty": "No mood records yet",
+  "cal.monthSummary": "{entries} entries · {moods} mood days",
+  "cal.cellAria": "{count} entries",
+  "cal.moodAria": "Mood: {mood}",
+  "cal.hint": "Arrows move · Enter opens · M records mood",
+  "cal.createHint": "There is no note for this date yet. The new note opens right after creation.",
+  "cal.createPath": "Will create:",
+  "timeline.groupCount": "{count} entries",
+  "timeline.trendTitle": "Last 7 days",
+  "timeline.trendAria": "{date}: {mood}",
+  "timeline.trendNone": "Not recorded",
+  "timeline.clearSearch": "Clear search",
+  "timeline.listAria": "Journal timeline",
+  "timeline.openHint": "Open note",
+  "mood.presetLabels": "Work,Study,Exercise,Family,Friends,Rest,Weather,Travel",
+  "settings.intro": "A Timeline turns daily notes in your journal folder into a visual calendar and a searchable timeline with mood tracking.",
+  "settings.legend": "Mood color legend",
+  "settings.legendDesc": "These colors represent the five mood levels in the calendar and timeline.",
+  "settings.reset": "Reset to defaults",
+  "settings.resetDesc": "Restore every setting to its initial default (notes and mood records are not deleted).",
+  "settings.resetButton": "Reset",
+  "settings.resetDone": "Settings were reset to defaults"
 };
 
 export function resolveLanguage(setting: LanguageSetting, navigatorLanguage: string): ResolvedLanguage {

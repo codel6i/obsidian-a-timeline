@@ -7,6 +7,36 @@
 
 （暂无）
 
+## [0.2.0] - 2026-12-19
+
+### Added（界面与交互优化）
+
+- **日历视图**：头部月份导航胶囊 + 「今天」「时间线」按钮（图标 + 文字）；月度摘要（`本月 N 篇 · M 天心情`）与五色心情图例；周末底色、今日强调色块、悬停上浮阴影与 focus-visible 焦点环；**完整键盘导航**（方向键移动日期、`PageUp/PageDown` 切月、`Enter/Space` 打开、`M` 记录心情、roving tabindex）；格子 `role="gridcell"` + `aria-label`（日期/今天/篇数/心情）；点击非本月日期改为切换月份；封面色点/色条增加描边，封面格子使用渐变遮罩与白色文字；心情快捷按钮改为图标（`+` / 铅笔）；往年今日改为卡片行（年份胶囊 + 标题 + 摘要 + 箭头，支持键盘打开）；底部键盘提示。
+- **时间线视图**：粘性顶栏（标题图标、统计、主按钮「记录今日心情」）；**近 7 天心情趋势条**（可点击某天记录心情、今天高亮）；带搜索图标与清除按钮的搜索框；日期范围/标签/封面控件加字段外壳；心情 chip 悬停描边与选中着色；收藏与清除筛选按钮（清除按钮仅在筛选生效时显示）；带图标的空状态与一键动作（有筛选→清除筛选，无筛选→记录心情）；月份分组标题分隔线与篇数徽标；卡片重排（日期栏竖线、标题/摘要/元信息、右侧封面缩略图）；卡片 hover 上浮阴影与键盘 focus-visible；`role="link"` + `aria-label`。
+- **心情弹窗**：标题 + 日期副标题；五级大卡片选项（彩色描边、选中光晕、`aria-pressed`）；8 个预设标签 chips 与输入框双向同步；图标化保存/取消/删除按钮与 footer 分隔线。
+- **创建日记弹窗**：日期大标题、提示语、目标路径预览（`file-text` 图标 + `code`）、图标化按钮。
+- **设置页**：`setHeading()` 分组标题、顶部简介、心情颜色图例、底部「恢复默认设置」（警告按钮 + Notice，不删除数据）。
+- **样式系统**：`.a-tl-view / .a-tl-modal / .a-tl-settings` 共享 CSS 变量（圆角、边框、表面、强调色、阴影）；统一按钮/卡片/焦点/过渡；container query 适配窄侧栏（420px / 300px）；`prefers-reduced-motion` 降级；`color-mix` 着色带 rgba 回退。
+- **i18n**：新增 21 个中英文词条（共 128 个）。
+
+### Changed
+
+- `src/views/calendar-view.ts`：重写渲染、键盘导航、月度摘要、图例、aria、非本月点击切月。
+- `src/views/timeline-view.ts`：重写布局（粘性顶栏、趋势条、空状态动作、清除按钮显隐、分组计数、卡片结构）。
+- `src/modals/mood-modal.ts`、`src/modals/create-note-modal.ts`、`src/settings-tab.ts`：重写。
+- `styles.css`：全量重写（约 27.7 KB）。
+- 版本号 0.1.0 → 0.2.0（`manifest.json` / `package.json` / `package-lock.json`）；重新构建 `main.js`（109,769 字节）。
+
+### Tests
+
+- 新增 24 个用例：`tests/views.test.ts` 12 → 27（日历 UI 交互 8、时间线 UI 交互 7）；新增 `tests/modals.test.ts` 9 个用例（心情弹窗 7、创建确认弹窗 2）。
+- `tests/stubs/obsidian.ts` 的 `Modal` 增加 `contentEl / open / close / onOpen / onClose`。
+- 结果：14 个文件 / 212 用例全部通过；`tsc --noEmit` 0 错误；构建成功。
+
+### Docs
+
+- README、DEVELOPMENT、TESTING、TEST-REPORT 同步更新到 v0.2.0。
+
 ## [0.1.0] - 2026-12-19
 
 ### Added
@@ -59,3 +89,17 @@
 | 21:26 | 新增 `tests/views.test.ts`（jsdom，12 用例）：日历/时间线渲染、点击、筛选、分页 | 垫片补全局 createDiv 后 188 通过 |
 | 21:26 | `node build.mjs` 生成 `main.js`（91,219 字节）；首个 git commit（4b8a291） | 提交成功 |
 | 21:28 | 编写 README 与 docs（本文件、DEVELOPMENT、TESTING、TEST-REPORT） | 文档提交 |
+
+## 开发过程记录（v0.2.0 UI 优化，2026-12-19）
+
+| 时间 | 事项 | 结果 |
+| --- | --- | --- |
+| 22:02 | 审阅现有视图、弹窗、设置页与样式，列出 UI 优化清单（信息层级、键盘可达性、空状态、响应式、视觉细节） | 确定方案 |
+| 22:03 | 重写 `calendar-view.ts`：键盘导航（方向键/PageUp/PageDown/Enter/Space/M）、roving tabindex、月度摘要、图例、aria、非本月点击切月、往年今日卡片 | tsc 通过 |
+| 22:03 | 重写 `timeline-view.ts`：粘性顶栏、7 天心情趋势条、搜索清除按钮、清除筛选显隐、空状态动作、分组计数、卡片结构与封面缩略图 | tsc 通过 |
+| 22:04 | 重写 `mood-modal.ts`（预设标签 chips、aria-pressed、图标按钮）、`create-note-modal.ts`（路径预览）、`settings-tab.ts`（setHeading、图例、恢复默认） | tsc 通过 |
+| 22:04 | 全量重写 `styles.css`：设计变量、统一按钮/卡片、焦点环、容器查询、reduced-motion、color-mix 回退 | 括号配平校验通过 |
+| 22:04 | `i18n.ts` 新增 21 个中英文词条（128 个） | 通过 |
+| 22:05 | 扩展 Modal 替身；`views.test.ts` 12 → 27；新增 `modals.test.ts`（9 用例） | 14 文件 / 212 用例通过 |
+| 22:06 | 版本 0.2.0；`npm run check`（tsc 0 错误 + 212 通过）；`node build.mjs` 生成 `main.js`（109,769 字节） | 通过 |
+| 22:07 | 更新 README/DEVELOPMENT/TESTING/TEST-REPORT 并提交 | 完成 |

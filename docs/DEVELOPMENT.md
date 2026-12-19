@@ -1,6 +1,6 @@
 # 开发文档 — A Timeline
 
-> 版本：v0.1.0 · 最后更新：2026-12-19
+> 版本：v0.2.0 · 最后更新：2026-12-19
 > 相关文档：[README](../README.md) · [CHANGELOG](./CHANGELOG.md) · [TESTING](./TESTING.md) · [TEST-REPORT](./TEST-REPORT.md)
 
 ## 1. 目标与范围
@@ -82,13 +82,13 @@
 | `src/create-note.ts` | 新建日记路径、模板展开、默认内容 | `buildDailyNotePath`, `expandTemplate` … |
 | `src/settings.ts` | 默认设置、输入归一化与范围限制 | `DEFAULT_SETTINGS`, `normalizeSettings` |
 | `src/i18n.ts` | 中英文词条与 `translate`/`resolveLanguage` | `translate`, `resolveLanguage` |
-| `src/settings-tab.ts` | 设置页分组（常规/日记/日历/时间线/数据） | `ATimelineSettingTab` |
-| `src/views/calendar-view.ts` | 日历视图渲染、月份导航、格子点击、心情按钮、往年今日 | `CalendarView`, `VIEW_TYPE_CALENDAR` |
-| `src/views/timeline-view.ts` | 筛选工具栏、搜索、卡片渲染、分页、统计行 | `TimelineView`, `VIEW_TYPE_TIMELINE` |
-| `src/modals/mood-modal.ts` | 心情选择、标签、备注、保存/删除 | `MoodModal` |
-| `src/modals/create-note-modal.ts` | 缺日记时的创建确认 | `CreateNoteModal` |
+| `src/settings-tab.ts` | 设置页分组（`setHeading()` 标题）、简介、心情颜色图例、恢复默认设置 | `ATimelineSettingTab` |
+| `src/views/calendar-view.ts` | 日历视图：头部/摘要/图例、格子渲染、月份导航、键盘导航（roving tabindex、方向键、PageUp/PageDown、Enter/Space、M）、aria、非本月点击切月、往年今日卡片 | `CalendarView`, `VIEW_TYPE_CALENDAR` |
+| `src/views/timeline-view.ts` | 粘性顶栏、近 7 天心情趋势条、搜索与清除按钮、筛选控件同步、清除按钮显隐、空状态动作、分组标题与计数、卡片渲染、分页、统计行 | `TimelineView`, `VIEW_TYPE_TIMELINE` |
+| `src/modals/mood-modal.ts` | 心情选择大卡片（aria-pressed）、预设标签 chips 与输入框双向同步、备注、保存/删除 | `MoodModal` |
+| `src/modals/create-note-modal.ts` | 缺日记时的创建确认：日期标题、提示、目标路径预览 | `CreateNoteModal` |
 | `src/util.ts` / `src/download.ts` | 去抖；文本下载 | `debounce`, `downloadText` |
-| `styles.css` | 全部样式，使用 Obsidian CSS 变量，适配明暗主题与窄侧栏 | — |
+| `styles.css` | 设计变量（圆角/边框/表面/强调色/阴影）、按钮与卡片体系、焦点环、容器查询（420px/300px）、reduced-motion、`color-mix` 回退 | — |
 
 ## 5. 数据模型
 
@@ -219,7 +219,49 @@ interface MoodMetadata { version: 1; updatedAt: string; moods: Record<'YYYY-MM-D
 5. 图片元数据与缩略图缓存。
 6. 手机端专用布局与手势优化。
 
-## 11. 变更流程
+## 11. UI / 交互设计（v0.2.0）
+
+### 11.1 设计原则
+
+1. **层级**：视图顶部 = 导航 + 摘要 + 主操作；内容区专注数据；次要操作使用 ghost 按钮或 hover 出现。
+2. **统一按钮语言**：`.a-tl-btn`（ghost / primary / ghost-danger）+ `.a-tl-icon-btn`（导航箭头）+ 独立 chip 类（mood chip / label chip / favorite toggle），全部带 hover/active/focus-visible 状态。
+3. **统一 token**：`.a-tl-view`、`.a-tl-modal`、`.a-tl-settings` 上定义 `--a-tl-radius/border/surface/accent-soft/shadow`，颜色全部取 Obsidian 主题变量，明暗主题自动适配；需要半透明着色时用 `color-mix` 并保留 rgba 回退。
+4. **反馈**：可点击元素 hover 有边界色/上浮阴影，点击有 `scale(0.98)`，focus-visible 有 2px 强调色焦点环；`prefers-reduced-motion` 时关闭过渡。
+5. **无障碍**：格子为 `role="gridcell"` 且带完整 `aria-label`；弹窗选项与标签 chips 使用 `aria-pressed`；卡片 `role="link"` + `aria-label`；颜色信息都配有文字/aria 描述；键盘可完成全部核心操作。
+6. **响应式**：`.a-tl-view { container-type: inline-size }`，用 `@container` 在窄侧栏（≤420px / ≤300px）隐藏次要文本、缩小格子/封面、隐藏图例，不产生横向滚动。
+
+### 11.2 日历
+
+- 头部：月份导航胶囊（`a-tl-cal-nav`：上一月 / 标题 / 下一月）+ 操作区（今天、时间线）。
+- 摘要行：`本月 N 篇 · M 天心情` + 五色心情图例。
+- 格子状态类：`is-outside`、`is-today`、`is-weekend`、`has-entry`、`has-mood`、`has-cover`；子元素：`a-tl-cal-day`、`a-tl-cal-mood-dot|bar`、`a-tl-cal-count`、`a-tl-cal-entry-title`、`a-tl-cal-mood-btn`（`+` / 铅笔图标，hover/focus 出现，触屏常显）。
+- 键盘（格子内）：
+
+| 按键 | 行为 |
+| --- | --- |
+| `ArrowLeft/Right/Up/Down` | 移动 ±1 天 / ±7 天，自动跨月并重新聚焦（roving tabindex） |
+| `PageUp / PageDown` | 上一月 / 下一月并聚焦当月 1 日 |
+| `Enter / Space` | 打开该日日记（无日记则走创建流程）；非本月日期 → 切到该月 |
+| `M` | 打开该日期的心情弹窗 |
+
+- 鼠标：点击本月格子 → `handleDateClick`；点击非本月格子 → 切换月份；点击心情按钮 → 心情弹窗（阻止冒泡）。
+- 往年今日：`a-tl-on-this-day` 卡片行（年份胶囊、标题、摘要、箭头），可键盘 Enter/Space 打开。
+
+### 11.3 时间线
+
+- 粘性顶栏 `a-tl-tl-topbar`（`position: sticky; top: 0`）：标题 + 统计（记录数、连续天数 pill）+ 主按钮「记录今日心情」；近 7 天心情趋势条（`a-tl-trend-day`，今天描边高亮、有心情着色 + emoji、点击打开该日心情弹窗）。
+- 筛选区：搜索框（图标 + 清除按钮，仅在有内容时显示）、日期范围字段（`a-tl-field` 包裹 label + date input）、标签/封面下拉、心情 chips、收藏切换、清除筛选（仅在 `hasActiveFilters` 时显示）。
+- 列表：`a-tl-group`（`a-tl-group-header`：月份标题 + 篇数徽标 + 分隔线）、`a-tl-card`（`a-tl-card-date` 竖线日期栏 | `a-tl-card-body` 标题/摘要/元信息 | `a-tl-card-cover-wrap` 封面缩略图）。
+- 空状态：图标 + 标题 + 提示 + 动作按钮（有筛选 → 清除筛选；无筛选 → 记录今日心情）。
+- 分页：`a-tl-load-more` 虚线按钮，显示剩余数量。
+
+### 11.4 弹窗与设置
+
+- 心情弹窗：5 列大卡片选项（emoji + 标签，选中彩色描边/光晕、`aria-pressed`）、预设标签 chips 与输入框双向同步、备注 textarea、footer（删除只在已有记录时出现，Spacer 把取消/保存推到右侧）。
+- 创建确认弹窗：日期标题 + 说明 + `a-tl-modal-path` 路径预览（`file-text` 图标 + `code`）。
+- 设置页：`Setting.setHeading()` 分组标题；顶部简介；数据区心情颜色图例；底部「恢复默认设置」（`setWarning()`；只重置设置，不动日记与心情记录，完成后 Notice + 重绘）。
+
+## 12. 变更流程
 
 1. 改代码 → `npm run typecheck` → `npm test` → `npm run build`。
 2. 在 `docs/CHANGELOG.md` 追加条目（日期、变更、影响文件）。

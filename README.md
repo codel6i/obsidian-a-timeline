@@ -8,9 +8,9 @@
 
 | 模块 | 能力 |
 | --- | --- |
-| 日历视图 | 月历网格、上/下月切换、回到今天、周起始日；日期格显示心情色点/色条、同日多篇角标、日记标题、封面图背景；今日高亮 |
-| 时间线视图 | 按月份分组的卡片列表；全文搜索（标题/正文/标签）；日期范围、心情、收藏、标签、封面有无筛选；分页加载；连续记录天数与记录总数 |
-| 心情记录 | 五级心情（很糟/不好/一般/不错/很棒）+ 心情标签 + 备注；JSON 元数据持久化；CSV / JSON 导出；JSON 备份导入合并 |
+| 日历视图 | 月历网格、月份导航、今天、周起始日；月度摘要与五色心情图例；日期格显示心情色点/色条、同日多篇角标、日记标题、封面图背景；今日高亮；**键盘导航**（方向键 / PageUp·PageDown / Enter / M）；点击非本月日期切换月份 |
+| 时间线视图 | 粘性顶栏 + 近 7 天心情趋势条；按月份分组的卡片列表（封面缩略图、摘要、标签、心情 pill）；全文搜索（带清除按钮）；日期范围、心情、收藏、标签、封面有无筛选；空状态一键动作；分页加载；连续记录天数与记录总数 |
+| 心情记录 | 五级心情大卡片（很糟/不好/一般/不错/很棒）+ 8 个预设标签 chips + 自定义标签 + 备注；JSON 元数据持久化；CSV / JSON 导出；JSON 备份导入合并 |
 | 日记索引 | 扫描指定目录的 Markdown 笔记，按 frontmatter 日期字段、文件名日期模式识别日期；监听 vault 增删改重命名增量刷新；自动提取标题、摘要、标签、收藏、封面、字数 |
 | 往年今日 | 日历下方列出往年同一天（同月同日）的日记摘要，可点击打开 |
 | 新建日记 | 点击没有日记的日期可确认创建；支持 Obsidian 模板文件（`{{date}}` / `{{title}}`）与嵌套目录日期格式 |
@@ -61,7 +61,7 @@ excerpt: 今日小结        # 不填则自动截取正文
 ```bash
 npm install          # 安装开发依赖
 npm run typecheck    # tsc --noEmit
-npm test             # vitest run（13 个测试文件 / 188 个用例）
+npm test             # vitest run（14 个测试文件 / 212 个用例）
 npm run build        # esbuild 打包 src/main.ts -> main.js
 npm run check        # typecheck + test
 ```
@@ -93,9 +93,9 @@ a-timeline/
 │  ├─ create-note.ts     # 日记路径、模板展开、默认内容
 │  ├─ i18n.ts            # 中英文词条
 │  ├─ paths.ts / util.ts / download.ts
-│  ├─ views/             # CalendarView / TimelineView
+│  ├─ views/             # CalendarView / TimelineView（键盘导航、趋势条、空状态）
 │  └─ modals/            # 心情弹窗 / 创建日记确认弹窗
-├─ tests/                # vitest 单元测试 + jsdom 视图测试 + obsidian stub
+├─ tests/                # vitest 单元测试 + jsdom 视图/弹窗测试 + obsidian stub
 └─ docs/                 # 开发文档、变更记录、测试文档与报告
 ```
 

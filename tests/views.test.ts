@@ -225,3 +225,224 @@ describe('TimelineView', () => {
     expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(15);
   });
 });
+
+function pressKey(el: Element, key: string): void {
+  el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+}
+
+describe('CalendarView (UI interactions)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 19, 10, 0, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders a month summary and a five-colour mood legend', async () => {
+    const index = new JournalIndex();
+    index.replaceAll([makeEntry('2026-12-19')]);
+    const plugin = fakePlugin(index, { '2026-12-19': mood(1) });
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    expect(view.contentEl.querySelector('.a-tl-cal-month-count')?.textContent).toBe('本月 1 篇 · 1 天心情');
+    expect(view.contentEl.querySelectorAll('.a-tl-cal-legend-item')).toHaveLength(5);
+    expect(view.contentEl.querySelectorAll('.a-tl-cal-cell.is-weekend').length).toBeGreaterThan(0);
+    expect(view.contentEl.querySelector('.a-tl-cal-hint')?.textContent).toContain('方向键');
+  });
+
+  it('exposes an accessible label with date, entry count and mood', async () => {
+    const index = new JournalIndex();
+    index.replaceAll([makeEntry('2026-12-19')]);
+    const plugin = fakePlugin(index, { '2026-12-19': mood(1) });
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    const cell = view.contentEl.querySelector('.a-tl-cal-cell.is-today') as HTMLElement;
+    expect(cell.getAttribute('role')).toBe('gridcell');
+    expect(cell.getAttribute('aria-label')).toBe('2026年12月19日，今天，有 1 篇日记，心情：不错');
+    expect(cell.getAttribute('data-date')).toBe('2026-12-19');
+  });
+
+  it('keeps one roving tabindex and moves focus with arrow keys', async () => {
+    const index = new JournalIndex();
+    const plugin = fakePlugin(index, {});
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    const tabbable = view.contentEl.querySelectorAll('.a-tl-cal-cell[tabindex="0"]');
+    expect(tabbable).toHaveLength(1);
+    expect(tabbable[0].getAttribute('data-date')).toBe('2026-12-19');
+    pressKey(tabbable[0], 'ArrowRight');
+    expect(view.contentEl.querySelector('.a-tl-cal-cell[tabindex="0"]')?.getAttribute('data-date')).toBe('2026-12-20');
+    pressKey(view.contentEl.querySelector('.a-tl-cal-cell[tabindex="0"]') as Element, 'ArrowDown');
+    expect(view.contentEl.querySelector('.a-tl-cal-cell[tabindex="0"]')?.getAttribute('data-date')).toBe('2026-12-27');
+  });
+
+  it('follows arrow navigation across month boundaries', async () => {
+    const index = new JournalIndex();
+    const plugin = fakePlugin(index, {});
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    const dec31 = view.contentEl.querySelector('[data-date="2026-12-31"]') as HTMLElement;
+    pressKey(dec31, 'ArrowRight');
+    expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2027年1月');
+    expect(view.contentEl.querySelector('.a-tl-cal-cell[tabindex="0"]')?.getAttribute('data-date')).toBe('2027-01-01');
+  });
+
+  it('switches months with PageUp/PageDown and opens the mood modal with M', async () => {
+    const index = new JournalIndex();
+    const plugin = fakePlugin(index, {});
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    const todayCell = view.contentEl.querySelector('.a-tl-cal-cell.is-today') as HTMLElement;
+    pressKey(todayCell, 'PageDown');
+    expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2027年1月');
+    const focused = view.contentEl.querySelector('.a-tl-cal-cell[tabindex="0"]') as HTMLElement;
+    pressKey(focused, 'm');
+    expect(plugin.openMoodModal).toHaveBeenCalledWith('2027-01-01');
+    pressKey(focused, 'PageUp');
+    expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2026年12月');
+  });
+
+  it('switches month when clicking an outside-month cell instead of opening a note', async () => {
+    const index = new JournalIndex();
+    const plugin = fakePlugin(index, {});
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    const outside = view.contentEl.querySelector('.a-tl-cal-cell.is-outside') as HTMLElement;
+    outside.click();
+    expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2026年11月');
+    expect(plugin.handleDateClick).not.toHaveBeenCalled();
+  });
+
+  it('activates the focused cell with Enter', async () => {
+    const index = new JournalIndex();
+    const plugin = fakePlugin(index, {});
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    const cell = view.contentEl.querySelector('.a-tl-cal-cell.is-today') as HTMLElement;
+    pressKey(cell, 'Enter');
+    expect(plugin.handleDateClick).toHaveBeenCalledWith('2026-12-19');
+  });
+
+  it('opens the timeline from the toolbar', async () => {
+    const index = new JournalIndex();
+    const plugin = fakePlugin(index, {});
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    const button = [...view.contentEl.querySelectorAll('.a-tl-cal-actions .a-tl-btn')].find(
+      (el) => el.getAttribute('aria-label') === '时间线',
+    ) as HTMLElement;
+    button.click();
+    expect(plugin.openTimeline).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TimelineView (UI interactions)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 19, 10, 0, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function setup() {
+    const index = new JournalIndex();
+    index.replaceAll([
+      makeEntry('2026-12-19', { tags: ['life'], favorite: true }),
+      makeEntry('2026-11-02', { tags: ['work'] }),
+      makeEntry('2026-10-01', { tags: ['life'] }),
+    ]);
+    const plugin = fakePlugin(index, { '2026-12-19': mood(1), '2026-12-18': mood(2) });
+    const view = new TimelineView({} as never, plugin);
+    return { view, plugin, index };
+  }
+
+  it('renders a 7-day mood trend and opens the mood modal from a day', async () => {
+    const { view, plugin } = setup();
+    await view.onOpen();
+    const days = view.contentEl.querySelectorAll('.a-tl-trend-day');
+    expect(days).toHaveLength(7);
+    const today = days[days.length - 1] as HTMLElement;
+    expect(today.classList.contains('is-today')).toBe(true);
+    expect(today.classList.contains('has-mood')).toBe(true);
+    expect(today.getAttribute('aria-label')).toContain('2026-12-19');
+    today.click();
+    expect(plugin.openMoodModal).toHaveBeenCalledWith('2026-12-19');
+  });
+
+  it('shows the clear button only when filters are active and resets everything', async () => {
+    const { view } = setup();
+    await view.onOpen();
+    const clearBtn = view.contentEl.querySelector('.a-tl-clear-btn') as HTMLElement;
+    const input = view.contentEl.querySelector('.a-tl-search') as HTMLInputElement;
+    expect(clearBtn.classList.contains('is-hidden')).toBe(true);
+    input.value = '2026-11-02';
+    input.dispatchEvent(new Event('input'));
+    expect(clearBtn.classList.contains('is-hidden')).toBe(false);
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(1);
+    clearBtn.click();
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(3);
+    expect(input.value).toBe('');
+    expect(clearBtn.classList.contains('is-hidden')).toBe(true);
+  });
+
+  it('clears the search query with the search clear button', async () => {
+    const { view } = setup();
+    await view.onOpen();
+    const input = view.contentEl.querySelector('.a-tl-search') as HTMLInputElement;
+    const searchClear = view.contentEl.querySelector('.a-tl-search-clear') as HTMLElement;
+    expect(searchClear.classList.contains('is-hidden')).toBe(true);
+    input.value = '2026-11-02';
+    input.dispatchEvent(new Event('input'));
+    expect(searchClear.classList.contains('is-hidden')).toBe(false);
+    searchClear.click();
+    expect(input.value).toBe('');
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(3);
+    expect(searchClear.classList.contains('is-hidden')).toBe(true);
+  });
+
+  it('offers an empty-state action that clears active filters', async () => {
+    const { view } = setup();
+    await view.onOpen();
+    const input = view.contentEl.querySelector('.a-tl-search') as HTMLInputElement;
+    input.value = 'no-such-text';
+    input.dispatchEvent(new Event('input'));
+    const action = view.contentEl.querySelector('.a-tl-empty-action') as HTMLElement;
+    expect(action.textContent).toBe('清除筛选');
+    action.click();
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(3);
+  });
+
+  it('renders group counts and a card month heading', async () => {
+    const { view } = setup();
+    await view.onOpen();
+    const counts = [...view.contentEl.querySelectorAll('.a-tl-group-count')].map((el) => el.textContent);
+    expect(counts).toEqual(['1 篇', '1 篇', '1 篇']);
+    expect(view.contentEl.querySelector('.a-tl-timeline-title')?.textContent).toBe('时间线');
+  });
+
+  it('filters by date range inputs and toggles active mood chips', async () => {
+    const { view } = setup();
+    await view.onOpen();
+    const inputs = view.contentEl.querySelectorAll('.a-tl-date-input');
+    const from = inputs[0] as HTMLInputElement;
+    from.value = '2026-11-01';
+    from.dispatchEvent(new Event('change'));
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(2);
+
+    const goodChip = [...view.contentEl.querySelectorAll('.a-tl-mood-chip')].find((el) =>
+      el.textContent?.includes('不错'),
+    ) as HTMLElement;
+    goodChip.click();
+    expect(goodChip.classList.contains('is-active')).toBe(true);
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(1);
+  });
+
+  it('opens the mood modal for today from the header button', async () => {
+    const { view, plugin } = setup();
+    await view.onOpen();
+    (view.contentEl.querySelector('.a-tl-primary-btn') as HTMLElement).click();
+    expect(plugin.openMoodModal).toHaveBeenCalledWith('2026-12-19');
+  });
+});

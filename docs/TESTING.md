@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.1.0 · 最后更新：2026-12-19
+> 版本：v0.2.0 · 最后更新：2026-12-19
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -31,11 +31,13 @@ npm run build       # esbuild 打包
 
 | 文件 | 作用 |
 | --- | --- |
-| `tests/stubs/obsidian.ts` | Vitest alias 把 `obsidian` 指向它。`parseYaml` 用 `yaml` 包实现；`normalizePath` 简化实现；`ItemView` 提供 `contentEl`；`Plugin/Modal/Notice/Setting/TFile/WorkspaceLeaf` 为空壳；`createDiv`/`setIcon` 轻量实现。 |
+| `tests/stubs/obsidian.ts` | Vitest alias 把 `obsidian` 指向它。`parseYaml` 用 `yaml` 包实现；`normalizePath` 简化实现；`ItemView` 与 `Modal` 都提供 `contentEl`（`Modal` 还需 `open/close/onOpen/onClose` 驱动弹窗测试）；其余类为空壳；`createDiv`/`setIcon` 轻量实现。 |
 | `tests/setup/obsidian-dom.ts` | 给 jsdom 补 Obsidian 的 DOM 扩展：`HTMLElement/Node` 原型上的 `createEl/createDiv/createSpan/empty/addClass/removeClass`，以及全局 `createEl/createDiv/createSpan` 函数。 |
 | `tests/views.test.ts` 内 `fakePlugin()` | 组装最小插件替身：`settings`、`language`、`index`、`moods`（getRecord/getScore/exportRecords）、`t`、`moodLabel`、`onDataChange`、`resolveCoverUrl` 与若干 `vi.fn()` 交互桩。 |
 
 ## 4. 用例清单
+
+> 当前合计：**14 个测试文件 / 212 个用例**（v0.2.0）。
 
 ### 4.1 date-utils.test.ts（27）
 
@@ -112,12 +114,21 @@ npm run build       # esbuild 打包
 
 `debounce` 静默期后只执行一次、传递最新参数（fake timers）。
 
-### 4.13 views.test.ts（12，jsdom）
+### 4.13 views.test.ts（27，jsdom）
 
 | 视图 | 覆盖点 |
 | --- | --- |
 | CalendarView | 渲染月标题/7 个星期表头/35 个格子/唯一 today 高亮；标题、心情色点、`+1` 角标；色条样式；点心情按钮只触发 `openMoodModal`、点格子触发 `handleDateClick`；上/下月导航；往年今日行数与年份 |
 | TimelineView | 3 张卡片 / 3 个月分组 / 计数文案 / 心情 pill；搜索输入即时过滤与空状态；收藏切换、心情 chip 切换；点击卡片调用 `openEntry`；连续 2 天提示；分页 10 条 + 加载更多到 15 条 |
+| CalendarView（UI 交互） | 月度摘要与 5 色图例、周末类、键盘提示；`role=gridcell` 与 aria-label（日期/今天/篇数/心情）、`data-date`；roving tabindex 唯一且方向键移动；跨月方向键切月并聚焦；PageUp/PageDown 与 `M` 快捷键；点击非本月格子切月不触发打开；Enter 激活；工具栏打开时间线 |
+| TimelineView（UI 交互） | 7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
+
+### 4.14 modals.test.ts（9，jsdom）
+
+| 弹窗 | 覆盖点 |
+| --- | --- |
+| MoodModal | 渲染 5 个心情选项 + 日期副标题 + 已有选中项（`aria-pressed`）；点击选项更新选中与 aria；8 个预设标签 chip 与输入框双向同步；输入自定义标签反向同步 chip；保存调用 `setRecord(date, {score, labels, note})` 并关闭；未选心情时不保存；删除按钮只在已有记录时出现并调用 `removeRecord` |
+| CreateNoteModal | 显示目标路径 `Timeline/Daily/2026-12-19.md` 与提示；确认调用 `createDailyNote(date)` 并关闭；取消不创建且关闭 |
 
 ## 5. 手工验收清单（真实 Obsidian 环境）
 
@@ -135,13 +146,16 @@ npm run build       # esbuild 打包
 - [ ] M10 设置：各设置项修改即生效并持久化（重启后仍在）；切换语言后设置页与视图文本切换；修改日记目录/日期格式后索引刷新。
 - [ ] M11 导入导出：导出 JSON/CSV 文件可打开、内容正确；导入 JSON 后记录合并（较旧不覆盖较新）；错误文件有失败提示。
 - [ ] M12 封面：笔记首图显示为日历背景与时间线缩略图；开关关闭后不显示；图片缺失时不报错。
-- [ ] M13 移动端（或窄窗口）：布局可用、可点击、无横向滚动条。
+- [ ] M13 移动端（或窄窗口）：布局可用、可点击、无横向滚动条；≤420px / ≤300px 时容器查询生效（隐藏次要文本、缩小封面）。
+- [ ] M14 键盘：日历方向键/PageUp·PageDown/Enter/M 行为正确，焦点环可见，roving tabindex 不丢焦点；时间线卡片 Enter/Space 打开笔记。
+- [ ] M15 时间线趋势条：显示近 7 天、今天高亮、有心情的日子着色/emoji、点击某天打开对应日期的心情弹窗。
+- [ ] M16 弹窗与设置：心情弹窗预设标签 chips 点击/输入双向同步；创建确认弹窗显示路径预览；设置页分组标题、心情图例、恢复默认设置生效且不删除数据。
 
 ## 6. 未覆盖 / 已知测试盲区
 
 1. 真实 Obsidian 宿主 API 行为（`registerView`、`metadataCache`、`vault` 事件、`workspace` 布局）依赖手工验收。
 2. `plugin.ts` 主类未做自动化测试（依赖大量宿主 API）；其调用的纯逻辑已单测覆盖。
-3. 设置页 `settings-tab.ts`、两个 Modal 的 DOM 交互没有自动化测试（手工验收 M6/M7/M10/M11）。
+3. 设置页 `settings-tab.ts` 的 DOM 交互没有自动化测试（手工验收 M10/M11/M16）；两个 Modal 已有 jsdom 测试（`tests/modals.test.ts`）。
 4. 未收集代码覆盖率；后续可加 `vitest --coverage`。
 5. 未做端到端性能/大数据量测试（数百篇日记的分页与筛选性能）。
 

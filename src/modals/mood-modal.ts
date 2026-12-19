@@ -1,4 +1,4 @@
-import { App, Modal, Notice } from 'obsidian';
+import { App, Modal, Notice, setIcon } from 'obsidian';
 import type ATimelinePlugin from '../plugin';
 import { formatIsoForDisplay } from '../date-utils';
 import { MOOD_OPTIONS, isMoodScore } from '../mood';
@@ -7,6 +7,9 @@ import type { MoodScore } from '../types';
 export class MoodModal extends Modal {
   private selected: MoodScore | null;
   private readonly optionButtons: HTMLButtonElement[] = [];
+  private readonly chipButtons = new Map<string, HTMLButtonElement>();
+  private labelsInput: HTMLInputElement | null = null;
+  private noteInput: HTMLTextAreaElement | null = null;
 
   constructor(app: App, private readonly plugin: ATimelinePlugin, private readonly date: string) {
     super(app);
@@ -16,72 +19,141 @@ export class MoodModal extends Modal {
   onOpen(): void {
     const { contentEl } = this;
     contentEl.addClass('a-tl-modal');
-    const formatted = formatIsoForDisplay(this.date, this.plugin.language);
-    contentEl.createEl('h3', { text: this.plugin.t('mood.title', { date: formatted }) });
-
+    contentEl.addClass('a-tl-mood-modal');
+    const lang = this.plugin.language;
+    const formatted = formatIsoForDisplay(this.date, lang);
     const existing = this.plugin.moods.getRecord(this.date);
+
+    const header = contentEl.createDiv({ cls: 'a-tl-modal-header' });
+    header.createEl('h3', { text: this.plugin.t('mood.title', { date: formatted }) });
+    header.createDiv({ cls: 'a-tl-modal-subtitle', text: this.date });
+
     const options = contentEl.createDiv({ cls: 'a-tl-mood-options' });
     for (const option of MOOD_OPTIONS) {
-      const btn = options.createEl('button', { cls: 'a-tl-mood-option', attr: { type: 'button' } });
+      const selected = this.selected === option.score;
+      const btn = options.createEl('button', {
+        cls: 'a-tl-mood-option',
+        attr: { type: 'button', 'aria-pressed': selected ? 'true' : 'false', title: this.plugin.t(option.labelKey) },
+      });
+      btn.style.setProperty('--a-tl-mood-color', option.color);
       btn.createSpan({ cls: 'a-tl-mood-option-emoji', text: option.emoji });
       btn.createSpan({ cls: 'a-tl-mood-option-label', text: this.plugin.t(option.labelKey) });
-      btn.style.setProperty('--a-tl-mood-color', option.color);
-      if (this.selected === option.score) btn.addClass('is-selected');
-      btn.addEventListener('click', () => {
-        this.selected = option.score;
-        for (const el of this.optionButtons) el.removeClass('is-selected');
-        btn.addClass('is-selected');
-      });
+      if (selected) btn.addClass('is-selected');
+      btn.addEventListener('click', () => this.select(option.score));
       this.optionButtons.push(btn);
     }
 
-    const labelsInput = contentEl.createEl('input', {
+    const presets = this.plugin
+      .t('mood.presetLabels')
+      .split(',')
+      .map((label) => label.trim())
+      .filter(Boolean);
+    const currentLabels = existing ? existing.labels.map((label) => label.toLowerCase()) : [];
+    const presetWrap = contentEl.createDiv({ cls: 'a-tl-label-chips' });
+    for (const preset of presets) {
+      const active = currentLabels.includes(preset.toLowerCase());
+      const chip = presetWrap.createEl('button', {
+        cls: 'a-tl-label-chip',
+        text: preset,
+        attr: { type: 'button', 'aria-pressed': active ? 'true' : 'false' },
+      });
+      if (active) chip.addClass('is-selected');
+      chip.addEventListener('click', () => this.togglePresetLabel(preset));
+      this.chipButtons.set(preset.toLowerCase(), chip);
+    }
+
+    this.labelsInput = contentEl.createEl('input', {
       cls: 'a-tl-modal-input',
       attr: { type: 'text', placeholder: this.plugin.t('mood.labelsPlaceholder') },
     });
-    labelsInput.value = existing ? existing.labels.join(', ') : '';
+    this.labelsInput.value = existing ? existing.labels.join(', ') : '';
+    this.labelsInput.addEventListener('input', () => this.syncChipsFromInput());
 
-    const noteInput = contentEl.createEl('textarea', {
+    this.noteInput = contentEl.createEl('textarea', {
       cls: 'a-tl-modal-textarea',
       attr: { placeholder: this.plugin.t('mood.notePlaceholder'), rows: '3' },
     });
-    noteInput.value = existing?.note ?? '';
+    this.noteInput.value = existing?.note ?? '';
 
     const footer = contentEl.createDiv({ cls: 'a-tl-modal-footer' });
-    const save = footer.createEl('button', {
-      cls: 'mod-cta',
-      text: this.plugin.t('mood.save'),
-      attr: { type: 'button' },
-    });
-    save.addEventListener('click', () => {
-      void this.save(labelsInput.value, noteInput.value, formatted);
-    });
     if (existing) {
       const remove = footer.createEl('button', {
-        cls: 'mod-warning',
-        text: this.plugin.t('mood.remove'),
+        cls: 'a-tl-btn a-tl-btn-ghost-danger',
         attr: { type: 'button' },
       });
+      const removeIcon = remove.createSpan({ cls: 'a-tl-btn-icon' });
+      setIcon(removeIcon, 'trash-2');
+      remove.createSpan({ text: this.plugin.t('mood.remove') });
       remove.addEventListener('click', () => void this.remove(formatted));
     }
+    footer.createDiv({ cls: 'a-tl-modal-spacer' });
     const cancel = footer.createEl('button', {
+      cls: 'a-tl-btn a-tl-btn-ghost',
       text: this.plugin.t('mood.cancel'),
       attr: { type: 'button' },
     });
     cancel.addEventListener('click', () => this.close());
+    const save = footer.createEl('button', {
+      cls: 'a-tl-btn a-tl-btn-primary mod-cta',
+      attr: { type: 'button' },
+    });
+    const saveIcon = save.createSpan({ cls: 'a-tl-btn-icon' });
+    setIcon(saveIcon, 'check');
+    save.createSpan({ text: this.plugin.t('mood.save') });
+    save.addEventListener('click', () => void this.save(formatted));
   }
 
-  private async save(labelsRaw: string, note: string, formatted: string): Promise<void> {
+  private select(score: MoodScore): void {
+    this.selected = score;
+    for (const btn of this.optionButtons) {
+      btn.classList.remove('is-selected');
+      btn.setAttribute('aria-pressed', 'false');
+    }
+    const index = MOOD_OPTIONS.findIndex((option) => option.score === score);
+    const button = this.optionButtons[index];
+    if (button) {
+      button.addClass('is-selected');
+      button.setAttribute('aria-pressed', 'true');
+    }
+  }
+
+  private parseLabels(): string[] {
+    return (this.labelsInput?.value ?? '')
+      .split(/[,，]/)
+      .map((label) => label.trim())
+      .filter(Boolean);
+  }
+
+  private togglePresetLabel(preset: string): void {
+    const labels = this.parseLabels();
+    const key = preset.toLowerCase();
+    const existingIndex = labels.findIndex((label) => label.toLowerCase() === key);
+    if (existingIndex >= 0) labels.splice(existingIndex, 1);
+    else labels.push(preset);
+    if (this.labelsInput) this.labelsInput.value = labels.join(', ');
+    this.syncChipsFromInput();
+  }
+
+  private syncChipsFromInput(): void {
+    const keys = this.parseLabels().map((label) => label.toLowerCase());
+    for (const [key, chip] of this.chipButtons) {
+      const active = keys.includes(key);
+      chip.classList.toggle('is-selected', active);
+      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  private async save(formatted: string): Promise<void> {
     if (this.selected === null || !isMoodScore(this.selected)) {
       new Notice(this.plugin.t('mood.pickFirst'));
       return;
     }
-    const labels = labelsRaw
-      .split(/[,，]/)
-      .map((label) => label.trim())
-      .filter(Boolean);
     try {
-      await this.plugin.moods.setRecord(this.date, { score: this.selected, labels, note });
+      await this.plugin.moods.setRecord(this.date, {
+        score: this.selected,
+        labels: this.parseLabels(),
+        note: this.noteInput?.value ?? '',
+      });
       new Notice(this.plugin.t('mood.saved', { date: formatted }));
       this.close();
     } catch (error) {
