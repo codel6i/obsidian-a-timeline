@@ -1,0 +1,283 @@
+import type { JournalEntry } from './types';
+import { parseDateFromFileName, parseDateValue } from './date-utils';
+import { parseFrontmatter, splitFrontmatter } from './frontmatter';
+
+export interface NoteSource {
+  path: string;
+  basename: string;
+  content: string;
+  mtime: number;
+  /** Parsed frontmatter from Obsidian's metadata cache when available. */
+  frontmatter?: Record<string, unknown> | null;
+  /** Path relative to the daily folder, without extension (for nested date patterns). */
+  relativePath?: string;
+}
+
+export interface ParseOptions {
+  dateFormat: string;
+  dateField: string;
+}
+
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+const CJK_RE = /[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g;
+const DEFAULT_EXCERPT_LENGTH = 140;
+const INLINE_TAG_RE = /(^|[\s(])#([\p{L}\p{N}_][\p{L}\p{N}_/-]*)/gu;
+
+export function isTruthyFlag(value: unknown): boolean {
+  return value === true || value === 'true' || value === 1;
+}
+
+export function stripMarkdown(markdown: string): string {
+  return markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/!\[\[[^\]]*\]\]/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/[*_`~]/g, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function extractExcerpt(body: string, maxLength: number = DEFAULT_EXCERPT_LENGTH): string {
+  const text = stripMarkdown(body);
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength).trimEnd()}…`;
+}
+
+export function normalizeTag(raw: string): string {
+  return raw.trim().replace(/^#+/, '').replace(/[.,;:!?]+$/, '').trim();
+}
+
+export function extractTags(body: string, frontmatter: Record<string, unknown> | null | undefined): string[] {
+  const tags = new Map<string, string>();
+  const add = (raw: string): void => {
+    const tag = normalizeTag(raw);
+    if (!tag) return;
+    const key = tag.toLowerCase();
+    if (!tags.has(key)) tags.set(key, tag);
+  };
+  const frontmatterTags = frontmatter?.tags ?? frontmatter?.tag;
+  if (typeof frontmatterTags === 'string') {
+    for (const part of frontmatterTags.split(/[,\s]+/)) add(part);
+  } else if (Array.isArray(frontmatterTags)) {
+    for (const value of frontmatterTags) {
+      if (typeof value === 'string') add(value);
+    }
+  }
+  INLINE_TAG_RE.lastIndex = 0;
+  let match: RegExpExecArray | null = INLINE_TAG_RE.exec(body);
+  while (match !== null) {
+    add(match[2]);
+    match = INLINE_TAG_RE.exec(body);
+  }
+  return [...tags.values()];
+}
+
+function cleanLinkTarget(value: string): string {
+  return value.trim().replace(/^!?\[\[|\]\]$/g, '').split('|')[0].trim().replace(/^<|>$/g, '');
+}
+
+export function extractCover(body: string, frontmatter: Record<string, unknown> | null | undefined): string | null {
+  const frontmatterCover = frontmatter?.cover ?? frontmatter?.image ?? frontmatter?.thumbnail;
+  if (typeof frontmatterCover === 'string' && frontmatterCover.trim()) {
+    return cleanLinkTarget(frontmatterCover);
+  }
+  const wikiEmbed = /!\[\[([^\]]+)\]\]/g;
+  let match: RegExpExecArray | null = wikiEmbed.exec(body);
+  while (match !== null) {
+    const target = match[1].split('|')[0].trim();
+    if (IMAGE_EXT.test(target)) return target;
+    match = wikiEmbed.exec(body);
+  }
+  const markdownImage = /!\[[^\]]*\]\(([^)\s]+)[^)]*\)/g;
+  match = markdownImage.exec(body);
+  while (match !== null) {
+    const target = cleanLinkTarget(match[1]);
+    if (IMAGE_EXT.test(target) || /^https?:\/\//i.test(target)) return target;
+    match = markdownImage.exec(body);
+  }
+  return null;
+}
+
+export function extractTitle(
+  body: string,
+  frontmatter: Record<string, unknown> | null | undefined,
+  fallback: string,
+): string {
+  const frontmatterTitle = frontmatter?.title;
+  if (typeof frontmatterTitle === 'string' && frontmatterTitle.trim()) return frontmatterTitle.trim();
+  const heading = /^#{1,6}\s+(.+?)\s*#*\s*$/m.exec(body);
+  if (heading && heading[1].trim()) return heading[1].trim();
+  return fallback;
+}
+
+export function countWords(markdown: string): number {
+  const text = stripMarkdown(markdown);
+  const cjk = (text.match(CJK_RE) || []).length;
+  const latin = (text.replace(CJK_RE, ' ').match(/[A-Za-z0-9][A-Za-z0-9'_-]*/g) || []).length;
+  return cjk + latin;
+}
+
+export function resolveEntryDate(
+  source: NoteSource,
+  options: ParseOptions,
+  frontmatter?: Record<string, unknown> | null,
+): string | null {
+  const parsed = frontmatter ?? source.frontmatter ?? parseFrontmatter(source.content);
+  if (parsed) {
+    const configured = options.dateField ? parseDateValue(parsed[options.dateField]) : null;
+    if (configured) return configured;
+    if (options.dateField !== 'date') {
+      const fallbackField = parseDateValue(parsed.date);
+      if (fallbackField) return fallbackField;
+    }
+  }
+  if (source.relativePath) {
+    const fromRelative = parseDateFromFileName(source.relativePath, options.dateFormat);
+    if (fromRelative) return fromRelative;
+  }
+  return parseDateFromFileName(source.basename, options.dateFormat);
+}
+
+export function parseJournalNote(source: NoteSource, options: ParseOptions): JournalEntry | null {
+  const frontmatter = source.frontmatter ?? parseFrontmatter(source.content);
+  const date = resolveEntryDate(source, options, frontmatter);
+  if (!date) return null;
+  const { body } = splitFrontmatter(source.content);
+  const title = extractTitle(body, frontmatter, source.basename);
+  const frontmatterExcerpt =
+    typeof frontmatter.excerpt === 'string'
+      ? frontmatter.excerpt.trim()
+      : typeof frontmatter.summary === 'string'
+        ? frontmatter.summary.trim()
+        : '';
+  const excerpt = frontmatterExcerpt || extractExcerpt(body);
+  const tags = extractTags(body, frontmatter);
+  const favorite =
+    isTruthyFlag(frontmatter.favorite) || isTruthyFlag(frontmatter.starred) || isTruthyFlag(frontmatter.star);
+  const cover = extractCover(body, frontmatter);
+  const wordCount = countWords(body);
+  const searchText = [title, excerpt, body, tags.join(' ')].join('\n').toLowerCase();
+  return {
+    path: source.path,
+    basename: source.basename,
+    date,
+    title,
+    excerpt,
+    tags,
+    favorite,
+    cover,
+    wordCount,
+    mtime: source.mtime,
+    searchText,
+  };
+}
+
+function compareEntries(a: JournalEntry, b: JournalEntry): number {
+  return a.path.localeCompare(b.path);
+}
+
+/**
+ * In-memory index of journal entries, keyed by date and path.
+ * Pure data structure: the plugin feeds it parsed sources and subscribes to changes.
+ */
+export class JournalIndex {
+  private byDate = new Map<string, JournalEntry[]>();
+  private byPath = new Map<string, JournalEntry>();
+  private listeners = new Set<() => void>();
+
+  clear(): void {
+    this.byDate.clear();
+    this.byPath.clear();
+  }
+
+  replaceAll(entries: JournalEntry[]): void {
+    this.clear();
+    for (const entry of entries) this.insert(entry);
+    this.notify();
+  }
+
+  rebuild(sources: NoteSource[], options: ParseOptions): { indexed: number; skipped: number } {
+    const entries: JournalEntry[] = [];
+    let skipped = 0;
+    for (const source of sources) {
+      const entry = parseJournalNote(source, options);
+      if (entry) entries.push(entry);
+      else skipped += 1;
+    }
+    this.replaceAll(entries);
+    return { indexed: entries.length, skipped };
+  }
+
+  upsert(entry: JournalEntry): void {
+    this.removeFromDate(this.byPath.get(entry.path));
+    this.insert(entry);
+    this.notify();
+  }
+
+  removePath(path: string): boolean {
+    const existing = this.byPath.get(path);
+    if (!existing) return false;
+    this.removeFromDate(existing);
+    this.byPath.delete(path);
+    this.notify();
+    return true;
+  }
+
+  private removeFromDate(entry: JournalEntry | undefined): void {
+    if (!entry) return;
+    const list = this.byDate.get(entry.date);
+    if (!list) return;
+    const next = list.filter((item) => item.path !== entry.path);
+    if (next.length > 0) this.byDate.set(entry.date, next);
+    else this.byDate.delete(entry.date);
+  }
+
+  private insert(entry: JournalEntry): void {
+    this.byPath.set(entry.path, entry);
+    const list = this.byDate.get(entry.date) ?? [];
+    const next = [...list.filter((item) => item.path !== entry.path), entry].sort(compareEntries);
+    this.byDate.set(entry.date, next);
+  }
+
+  getByDate(date: string): JournalEntry[] {
+    return [...(this.byDate.get(date) ?? [])];
+  }
+
+  getPrimary(date: string): JournalEntry | null {
+    return this.byDate.get(date)?.[0] ?? null;
+  }
+
+  getByPath(path: string): JournalEntry | null {
+    return this.byPath.get(path) ?? null;
+  }
+
+  all(): JournalEntry[] {
+    return [...this.byPath.values()].sort(
+      (a, b) => b.date.localeCompare(a.date) || compareEntries(a, b),
+    );
+  }
+
+  dates(): string[] {
+    return [...this.byDate.keys()].sort();
+  }
+
+  count(): number {
+    return this.byPath.size;
+  }
+
+  onDidChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  notify(): void {
+    for (const listener of [...this.listeners]) listener();
+  }
+}

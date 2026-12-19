@@ -1,0 +1,2244 @@
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+
+// src/main.ts
+var main_exports = {};
+__export(main_exports, {
+  default: () => main_default
+});
+module.exports = __toCommonJS(main_exports);
+
+// src/plugin.ts
+var import_obsidian7 = require("obsidian");
+
+// src/paths.ts
+function normalizeFolder(folder) {
+  return (folder || "").trim().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^\/+|\/+$/g, "");
+}
+function normalizeVaultPath(path) {
+  return (path || "").trim().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^\/+/, "");
+}
+function isPathInFolder(path, folder) {
+  const normalized = normalizeFolder(folder);
+  if (!normalized) return true;
+  return path === normalized || path.startsWith(`${normalized}/`);
+}
+function stripExtension(name) {
+  const index = name.lastIndexOf(".");
+  return index <= 0 ? name : name.slice(0, index);
+}
+function parentFolder(path) {
+  const index = path.lastIndexOf("/");
+  return index < 0 ? "" : path.slice(0, index);
+}
+function relativeToFolder(path, folder) {
+  const normalized = normalizeFolder(folder);
+  if (!normalized) return path;
+  if (path === normalized) return "";
+  if (path.startsWith(normalized + "/")) return path.slice(normalized.length + 1);
+  return path;
+}
+
+// src/settings.ts
+var DEFAULT_SETTINGS = {
+  dailyFolder: "Timeline/Daily",
+  dateFormat: "YYYY-MM-DD",
+  dateField: "date",
+  templatePath: "",
+  weekStart: "monday",
+  language: "auto",
+  metadataPath: "Timeline/timeline-metadata.json",
+  showCalendarMood: true,
+  moodMarkerStyle: "dot",
+  showNoteCountBadge: true,
+  showExcerpt: true,
+  showCover: true,
+  showOnThisDay: true,
+  timelinePageSize: 50,
+  confirmCreate: true
+};
+function asBoolean(value, fallback) {
+  return typeof value === "boolean" ? value : fallback;
+}
+function asString(value, fallback) {
+  return typeof value === "string" ? value.trim() : fallback;
+}
+function normalizeSettings(input) {
+  const raw = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const language = raw.language === "zh" || raw.language === "en" || raw.language === "auto" ? raw.language : DEFAULT_SETTINGS.language;
+  const weekStart = raw.weekStart === "sunday" || raw.weekStart === "monday" ? raw.weekStart : DEFAULT_SETTINGS.weekStart;
+  const moodMarkerStyle = raw.moodMarkerStyle === "bar" || raw.moodMarkerStyle === "dot" ? raw.moodMarkerStyle : DEFAULT_SETTINGS.moodMarkerStyle;
+  const requestedPageSize = Number(raw.timelinePageSize);
+  const pageSize = Number.isFinite(requestedPageSize) ? Math.min(500, Math.max(10, Math.round(requestedPageSize))) : DEFAULT_SETTINGS.timelinePageSize;
+  const metadataPath = normalizeVaultPath(asString(raw.metadataPath, DEFAULT_SETTINGS.metadataPath));
+  return {
+    dailyFolder: normalizeFolder(asString(raw.dailyFolder, DEFAULT_SETTINGS.dailyFolder)),
+    dateFormat: asString(raw.dateFormat, DEFAULT_SETTINGS.dateFormat) || DEFAULT_SETTINGS.dateFormat,
+    dateField: asString(raw.dateField, DEFAULT_SETTINGS.dateField) || DEFAULT_SETTINGS.dateField,
+    templatePath: normalizeVaultPath(asString(raw.templatePath, DEFAULT_SETTINGS.templatePath)),
+    weekStart,
+    language,
+    metadataPath: metadataPath || DEFAULT_SETTINGS.metadataPath,
+    showCalendarMood: asBoolean(raw.showCalendarMood, DEFAULT_SETTINGS.showCalendarMood),
+    moodMarkerStyle,
+    showNoteCountBadge: asBoolean(raw.showNoteCountBadge, DEFAULT_SETTINGS.showNoteCountBadge),
+    showExcerpt: asBoolean(raw.showExcerpt, DEFAULT_SETTINGS.showExcerpt),
+    showCover: asBoolean(raw.showCover, DEFAULT_SETTINGS.showCover),
+    showOnThisDay: asBoolean(raw.showOnThisDay, DEFAULT_SETTINGS.showOnThisDay),
+    timelinePageSize: pageSize,
+    confirmCreate: asBoolean(raw.confirmCreate, DEFAULT_SETTINGS.confirmCreate)
+  };
+}
+
+// src/date-utils.ts
+var ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+var EN_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+];
+var ZH_WEEKDAYS = ["\u5468\u65E5", "\u5468\u4E00", "\u5468\u4E8C", "\u5468\u4E09", "\u5468\u56DB", "\u5468\u4E94", "\u5468\u516D"];
+var EN_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function pad2(value) {
+  return value < 10 ? `0${value}` : String(value);
+}
+function toIsoDate(date) {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+function fromIsoDate(iso) {
+  const parts = iso.split("-").map((n) => parseInt(n, 10));
+  const year = Number.isFinite(parts[0]) ? parts[0] : 1970;
+  const month = Number.isFinite(parts[1]) ? parts[1] : 1;
+  const day = Number.isFinite(parts[2]) ? parts[2] : 1;
+  return new Date(year, month - 1, day);
+}
+function daysInMonth(year, month) {
+  return new Date(year, month + 1, 0).getDate();
+}
+function isValidIsoDate(value) {
+  const match = ISO_RE.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12) return false;
+  if (day < 1 || day > daysInMonth(year, month - 1)) return false;
+  return true;
+}
+function todayIso(now = /* @__PURE__ */ new Date()) {
+  return toIsoDate(now);
+}
+function addDaysIso(iso, days) {
+  const date = fromIsoDate(iso);
+  date.setDate(date.getDate() + days);
+  return toIsoDate(date);
+}
+function shiftMonth(year, month, delta) {
+  const total = year * 12 + month + delta;
+  return { year: Math.floor(total / 12), month: (total % 12 + 12) % 12 };
+}
+function weekdayIndex(iso) {
+  return fromIsoDate(iso).getDay();
+}
+var TOKENS = ["YYYY", "YY", "MM", "M", "DD", "D"];
+function tokenizePattern(pattern) {
+  const parts = [];
+  let literal = "";
+  let index = 0;
+  while (index < pattern.length) {
+    const char = pattern[index];
+    if (char === "[") {
+      const close = pattern.indexOf("]", index + 1);
+      if (close > index) {
+        literal += pattern.slice(index + 1, close);
+        index = close + 1;
+        continue;
+      }
+    }
+    const token = TOKENS.find((candidate) => pattern.startsWith(candidate, index));
+    if (token) {
+      if (literal) {
+        parts.push({ text: literal });
+        literal = "";
+      }
+      parts.push({ token, text: token });
+      index += token.length;
+      continue;
+    }
+    literal += char;
+    index += 1;
+  }
+  if (literal) parts.push({ text: literal });
+  return parts;
+}
+function formatDateByPattern(date, pattern) {
+  return tokenizePattern(pattern).map((part) => {
+    switch (part.token) {
+      case "YYYY":
+        return String(date.getFullYear());
+      case "YY":
+        return pad2(date.getFullYear() % 100);
+      case "MM":
+        return pad2(date.getMonth() + 1);
+      case "M":
+        return String(date.getMonth() + 1);
+      case "DD":
+        return pad2(date.getDate());
+      case "D":
+        return String(date.getDate());
+      default:
+        return part.text;
+    }
+  }).join("");
+}
+var TOKEN_REGEX_SRC = {
+  YYYY: "(\\d{4})",
+  YY: "(\\d{2})",
+  MM: "(\\d{2})",
+  M: "(\\d{1,2})",
+  DD: "(\\d{2})",
+  D: "(\\d{1,2})"
+};
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function parseDateFromFileName(name, pattern) {
+  if (!pattern) return null;
+  const parts = tokenizePattern(pattern);
+  const tokens = [];
+  let source = "^";
+  for (const part of parts) {
+    if (part.token) {
+      source += TOKEN_REGEX_SRC[part.token];
+      tokens.push(part.token);
+    } else {
+      source += escapeRegExp(part.text);
+    }
+  }
+  const result = new RegExp(source).exec(name);
+  if (!result) return null;
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  tokens.forEach((token, index) => {
+    const value = parseInt(result[index + 1], 10);
+    if (token === "YYYY") year = value;
+    else if (token === "YY") year = 2e3 + value;
+    else if (token === "MM" || token === "M") month = value;
+    else if (token === "DD" || token === "D") day = value;
+  });
+  if (!year || !month || !day) return null;
+  const iso = `${String(year).padStart(4, "0")}-${pad2(month)}-${pad2(day)}`;
+  return isValidIsoDate(iso) ? iso : null;
+}
+function parseDateValue(value) {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : toIsoDate(value);
+  }
+  if (typeof value === "number") {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : toIsoDate(date);
+  }
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  if (!raw) return null;
+  let match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/.exec(raw);
+  if (!match) match = /^(\d{4})(\d{2})(\d{2})$/.exec(raw);
+  if (!match) return null;
+  const iso = `${match[1]}-${pad2(Number(match[2]))}-${pad2(Number(match[3]))}`;
+  return isValidIsoDate(iso) ? iso : null;
+}
+function formatIsoForDisplay(iso, lang) {
+  const date = fromIsoDate(iso);
+  if (lang === "zh") {
+    return `${date.getFullYear()}\u5E74${date.getMonth() + 1}\u6708${date.getDate()}\u65E5`;
+  }
+  return `${EN_MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+}
+function weekdayName(iso, lang) {
+  const index = weekdayIndex(iso);
+  return lang === "zh" ? ZH_WEEKDAYS[index] : EN_WEEKDAYS[index];
+}
+function formatMonthTitle(year, month, lang) {
+  if (lang === "zh") return `${year}\u5E74${month + 1}\u6708`;
+  return `${EN_MONTHS[month]} ${year}`;
+}
+function relativeDayLabel(iso, today, lang) {
+  if (!isValidIsoDate(iso) || !isValidIsoDate(today)) return null;
+  const diff = Math.round(
+    (Date.UTC(
+      Number(iso.slice(0, 4)),
+      Number(iso.slice(5, 7)) - 1,
+      Number(iso.slice(8, 10))
+    ) - Date.UTC(
+      Number(today.slice(0, 4)),
+      Number(today.slice(5, 7)) - 1,
+      Number(today.slice(8, 10))
+    )) / 864e5
+  );
+  if (lang === "zh") {
+    if (diff === 0) return "\u4ECA\u5929";
+    if (diff === -1) return "\u6628\u5929";
+    if (diff === 1) return "\u660E\u5929";
+    return null;
+  }
+  if (diff === 0) return "Today";
+  if (diff === -1) return "Yesterday";
+  if (diff === 1) return "Tomorrow";
+  return null;
+}
+
+// src/frontmatter.ts
+var import_obsidian = require("obsidian");
+function splitFrontmatter(content) {
+  const normalized = content.replace(/^\uFEFF/, "");
+  const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(normalized);
+  if (!match) return { frontmatter: null, body: normalized };
+  return { frontmatter: match[1], body: normalized.slice(match[0].length) };
+}
+function parseFrontmatter(content) {
+  const { frontmatter } = splitFrontmatter(content);
+  if (!frontmatter) return {};
+  try {
+    const parsed = (0, import_obsidian.parseYaml)(frontmatter);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed;
+    }
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+// src/note-index.ts
+var IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+var CJK_RE = /[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g;
+var DEFAULT_EXCERPT_LENGTH = 140;
+var INLINE_TAG_RE = /(^|[\s(])#([\p{L}\p{N}_][\p{L}\p{N}_/-]*)/gu;
+function isTruthyFlag(value) {
+  return value === true || value === "true" || value === 1;
+}
+function stripMarkdown(markdown) {
+  return markdown.replace(/```[\s\S]*?```/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/!\[\[[^\]]*\]\]/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2").replace(/^#{1,6}\s+/gm, "").replace(/^\s*>\s?/gm, "").replace(/[*_`~]/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/^\s*\d+\.\s+/gm, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+function extractExcerpt(body, maxLength = DEFAULT_EXCERPT_LENGTH) {
+  const text = stripMarkdown(body);
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength).trimEnd()}\u2026`;
+}
+function normalizeTag(raw) {
+  return raw.trim().replace(/^#+/, "").replace(/[.,;:!?]+$/, "").trim();
+}
+function extractTags(body, frontmatter) {
+  const tags = /* @__PURE__ */ new Map();
+  const add = (raw) => {
+    const tag = normalizeTag(raw);
+    if (!tag) return;
+    const key = tag.toLowerCase();
+    if (!tags.has(key)) tags.set(key, tag);
+  };
+  const frontmatterTags = frontmatter?.tags ?? frontmatter?.tag;
+  if (typeof frontmatterTags === "string") {
+    for (const part of frontmatterTags.split(/[,\s]+/)) add(part);
+  } else if (Array.isArray(frontmatterTags)) {
+    for (const value of frontmatterTags) {
+      if (typeof value === "string") add(value);
+    }
+  }
+  INLINE_TAG_RE.lastIndex = 0;
+  let match = INLINE_TAG_RE.exec(body);
+  while (match !== null) {
+    add(match[2]);
+    match = INLINE_TAG_RE.exec(body);
+  }
+  return [...tags.values()];
+}
+function cleanLinkTarget(value) {
+  return value.trim().replace(/^!?\[\[|\]\]$/g, "").split("|")[0].trim().replace(/^<|>$/g, "");
+}
+function extractCover(body, frontmatter) {
+  const frontmatterCover = frontmatter?.cover ?? frontmatter?.image ?? frontmatter?.thumbnail;
+  if (typeof frontmatterCover === "string" && frontmatterCover.trim()) {
+    return cleanLinkTarget(frontmatterCover);
+  }
+  const wikiEmbed = /!\[\[([^\]]+)\]\]/g;
+  let match = wikiEmbed.exec(body);
+  while (match !== null) {
+    const target = match[1].split("|")[0].trim();
+    if (IMAGE_EXT.test(target)) return target;
+    match = wikiEmbed.exec(body);
+  }
+  const markdownImage = /!\[[^\]]*\]\(([^)\s]+)[^)]*\)/g;
+  match = markdownImage.exec(body);
+  while (match !== null) {
+    const target = cleanLinkTarget(match[1]);
+    if (IMAGE_EXT.test(target) || /^https?:\/\//i.test(target)) return target;
+    match = markdownImage.exec(body);
+  }
+  return null;
+}
+function extractTitle(body, frontmatter, fallback) {
+  const frontmatterTitle = frontmatter?.title;
+  if (typeof frontmatterTitle === "string" && frontmatterTitle.trim()) return frontmatterTitle.trim();
+  const heading = /^#{1,6}\s+(.+?)\s*#*\s*$/m.exec(body);
+  if (heading && heading[1].trim()) return heading[1].trim();
+  return fallback;
+}
+function countWords(markdown) {
+  const text = stripMarkdown(markdown);
+  const cjk = (text.match(CJK_RE) || []).length;
+  const latin = (text.replace(CJK_RE, " ").match(/[A-Za-z0-9][A-Za-z0-9'_-]*/g) || []).length;
+  return cjk + latin;
+}
+function resolveEntryDate(source, options, frontmatter) {
+  const parsed = frontmatter ?? source.frontmatter ?? parseFrontmatter(source.content);
+  if (parsed) {
+    const configured = options.dateField ? parseDateValue(parsed[options.dateField]) : null;
+    if (configured) return configured;
+    if (options.dateField !== "date") {
+      const fallbackField = parseDateValue(parsed.date);
+      if (fallbackField) return fallbackField;
+    }
+  }
+  if (source.relativePath) {
+    const fromRelative = parseDateFromFileName(source.relativePath, options.dateFormat);
+    if (fromRelative) return fromRelative;
+  }
+  return parseDateFromFileName(source.basename, options.dateFormat);
+}
+function parseJournalNote(source, options) {
+  const frontmatter = source.frontmatter ?? parseFrontmatter(source.content);
+  const date = resolveEntryDate(source, options, frontmatter);
+  if (!date) return null;
+  const { body } = splitFrontmatter(source.content);
+  const title = extractTitle(body, frontmatter, source.basename);
+  const frontmatterExcerpt = typeof frontmatter.excerpt === "string" ? frontmatter.excerpt.trim() : typeof frontmatter.summary === "string" ? frontmatter.summary.trim() : "";
+  const excerpt = frontmatterExcerpt || extractExcerpt(body);
+  const tags = extractTags(body, frontmatter);
+  const favorite = isTruthyFlag(frontmatter.favorite) || isTruthyFlag(frontmatter.starred) || isTruthyFlag(frontmatter.star);
+  const cover = extractCover(body, frontmatter);
+  const wordCount = countWords(body);
+  const searchText = [title, excerpt, body, tags.join(" ")].join("\n").toLowerCase();
+  return {
+    path: source.path,
+    basename: source.basename,
+    date,
+    title,
+    excerpt,
+    tags,
+    favorite,
+    cover,
+    wordCount,
+    mtime: source.mtime,
+    searchText
+  };
+}
+function compareEntries(a, b) {
+  return a.path.localeCompare(b.path);
+}
+var JournalIndex = class {
+  constructor() {
+    __publicField(this, "byDate", /* @__PURE__ */ new Map());
+    __publicField(this, "byPath", /* @__PURE__ */ new Map());
+    __publicField(this, "listeners", /* @__PURE__ */ new Set());
+  }
+  clear() {
+    this.byDate.clear();
+    this.byPath.clear();
+  }
+  replaceAll(entries) {
+    this.clear();
+    for (const entry of entries) this.insert(entry);
+    this.notify();
+  }
+  rebuild(sources, options) {
+    const entries = [];
+    let skipped = 0;
+    for (const source of sources) {
+      const entry = parseJournalNote(source, options);
+      if (entry) entries.push(entry);
+      else skipped += 1;
+    }
+    this.replaceAll(entries);
+    return { indexed: entries.length, skipped };
+  }
+  upsert(entry) {
+    this.removeFromDate(this.byPath.get(entry.path));
+    this.insert(entry);
+    this.notify();
+  }
+  removePath(path) {
+    const existing = this.byPath.get(path);
+    if (!existing) return false;
+    this.removeFromDate(existing);
+    this.byPath.delete(path);
+    this.notify();
+    return true;
+  }
+  removeFromDate(entry) {
+    if (!entry) return;
+    const list = this.byDate.get(entry.date);
+    if (!list) return;
+    const next = list.filter((item) => item.path !== entry.path);
+    if (next.length > 0) this.byDate.set(entry.date, next);
+    else this.byDate.delete(entry.date);
+  }
+  insert(entry) {
+    this.byPath.set(entry.path, entry);
+    const list = this.byDate.get(entry.date) ?? [];
+    const next = [...list.filter((item) => item.path !== entry.path), entry].sort(compareEntries);
+    this.byDate.set(entry.date, next);
+  }
+  getByDate(date) {
+    return [...this.byDate.get(date) ?? []];
+  }
+  getPrimary(date) {
+    return this.byDate.get(date)?.[0] ?? null;
+  }
+  getByPath(path) {
+    return this.byPath.get(path) ?? null;
+  }
+  all() {
+    return [...this.byPath.values()].sort(
+      (a, b) => b.date.localeCompare(a.date) || compareEntries(a, b)
+    );
+  }
+  dates() {
+    return [...this.byDate.keys()].sort();
+  }
+  count() {
+    return this.byPath.size;
+  }
+  onDidChange(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  notify() {
+    for (const listener of [...this.listeners]) listener();
+  }
+};
+
+// src/mood.ts
+var MOOD_OPTIONS = [
+  { score: -2, labelKey: "mood.awful", color: "#d9534f", emoji: "\u{1F61E}" },
+  { score: -1, labelKey: "mood.bad", color: "#e8913a", emoji: "\u{1F615}" },
+  { score: 0, labelKey: "mood.neutral", color: "#9aa0a6", emoji: "\u{1F610}" },
+  { score: 1, labelKey: "mood.good", color: "#7cb342", emoji: "\u{1F642}" },
+  { score: 2, labelKey: "mood.great", color: "#2e9d5b", emoji: "\u{1F604}" }
+];
+function isMoodScore(value) {
+  return value === -2 || value === -1 || value === 0 || value === 1 || value === 2;
+}
+function moodColor(score) {
+  return MOOD_OPTIONS.find((option) => option.score === score)?.color ?? "#9aa0a6";
+}
+function moodOption(score) {
+  return MOOD_OPTIONS.find((option) => option.score === score) ?? MOOD_OPTIONS[2];
+}
+function normalizeLabels(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = /* @__PURE__ */ new Set();
+  const result = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const label = item.trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(label);
+    if (result.length >= 20) break;
+  }
+  return result;
+}
+function normalizeMoodRecord(raw, fallbackTime = "") {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw;
+  if (!isMoodScore(record.score)) return null;
+  const recordedAt = typeof record.recordedAt === "string" && record.recordedAt.trim() ? record.recordedAt : fallbackTime;
+  const updatedAt = typeof record.updatedAt === "string" && record.updatedAt.trim() ? record.updatedAt : recordedAt;
+  return {
+    score: record.score,
+    labels: normalizeLabels(record.labels),
+    note: typeof record.note === "string" ? record.note.trim().slice(0, 500) : "",
+    recordedAt,
+    updatedAt
+  };
+}
+function emptyMoodMetadata() {
+  return { version: 1, updatedAt: "", moods: {} };
+}
+function parseMoodMetadata(text) {
+  if (!text) return emptyMoodMetadata();
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return emptyMoodMetadata();
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptyMoodMetadata();
+  const source = raw;
+  const hasNestedMoods = source.moods && typeof source.moods === "object" && !Array.isArray(source.moods);
+  const candidate = hasNestedMoods ? source.moods : Object.keys(source).some((key) => isValidIsoDate(key)) ? source : null;
+  if (!candidate) return emptyMoodMetadata();
+  const moods = {};
+  for (const [date, value] of Object.entries(candidate)) {
+    if (!isValidIsoDate(date)) continue;
+    const record = normalizeMoodRecord(value);
+    if (record) moods[date] = record;
+  }
+  return {
+    version: 1,
+    updatedAt: typeof source.updatedAt === "string" ? source.updatedAt : "",
+    moods
+  };
+}
+function serializeMoodMetadata(records, updatedAt) {
+  const sorted = {};
+  for (const date of Object.keys(records).sort()) sorted[date] = records[date];
+  return `${JSON.stringify({ version: 1, updatedAt, moods: sorted }, null, 2)}
+`;
+}
+var MoodStore = class {
+  constructor(port, now = () => (/* @__PURE__ */ new Date()).toISOString()) {
+    this.port = port;
+    this.now = now;
+    __publicField(this, "records", {});
+    __publicField(this, "loaded", false);
+    __publicField(this, "listeners", /* @__PURE__ */ new Set());
+    __publicField(this, "pendingWrite", Promise.resolve());
+  }
+  get isLoaded() {
+    return this.loaded;
+  }
+  async load() {
+    const raw = await this.port.read();
+    this.records = parseMoodMetadata(raw).moods;
+    this.loaded = true;
+    this.notify();
+  }
+  getRecord(date) {
+    return this.records[date];
+  }
+  getScore(date) {
+    return this.records[date]?.score;
+  }
+  exportRecords() {
+    const copy = {};
+    for (const [date, record] of Object.entries(this.records)) {
+      copy[date] = { ...record, labels: [...record.labels] };
+    }
+    return copy;
+  }
+  count() {
+    return Object.keys(this.records).length;
+  }
+  async setRecord(date, input) {
+    if (!isValidIsoDate(date)) throw new Error(`Invalid date: ${date}`);
+    if (!isMoodScore(input.score)) throw new Error("Invalid mood score");
+    const now = this.now();
+    const existing = this.records[date];
+    const record = {
+      score: input.score,
+      labels: normalizeLabels(input.labels ?? existing?.labels ?? []),
+      note: (input.note ?? existing?.note ?? "").trim().slice(0, 500),
+      recordedAt: existing?.recordedAt ?? now,
+      updatedAt: now
+    };
+    this.records = { ...this.records, [date]: record };
+    await this.persist();
+    this.notify();
+    return record;
+  }
+  async removeRecord(date) {
+    if (!this.records[date]) return false;
+    const next = { ...this.records };
+    delete next[date];
+    this.records = next;
+    await this.persist();
+    this.notify();
+    return true;
+  }
+  /**
+   * Merge imported records into the store. "merge" skips records that are not
+   * newer than the local one; "replace" swaps the whole map.
+   */
+  async importRecords(input, mode = "merge") {
+    const now = this.now();
+    const clean = {};
+    for (const [date, raw] of Object.entries(input)) {
+      if (!isValidIsoDate(date)) continue;
+      const record = normalizeMoodRecord(raw, now);
+      if (record) clean[date] = record;
+    }
+    let added = 0;
+    let updated = 0;
+    if (mode === "replace") {
+      for (const date of Object.keys(clean)) {
+        if (this.records[date]) updated += 1;
+        else added += 1;
+      }
+      this.records = clean;
+    } else {
+      for (const [date, record] of Object.entries(clean)) {
+        const existing = this.records[date];
+        if (!existing) {
+          this.records = { ...this.records, [date]: record };
+          added += 1;
+        } else if (record.updatedAt > existing.updatedAt) {
+          this.records = { ...this.records, [date]: record };
+          updated += 1;
+        }
+      }
+    }
+    const imported = added + updated;
+    if (imported > 0 || mode === "replace") {
+      await this.persist();
+      this.notify();
+    }
+    return { imported, added, updated };
+  }
+  onChange(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  async flush() {
+    await this.pendingWrite.catch(() => void 0);
+  }
+  async persist() {
+    const payload = serializeMoodMetadata(this.records, this.now());
+    const run = this.pendingWrite.catch(() => void 0).then(() => this.port.write(payload));
+    this.pendingWrite = run;
+    await run;
+  }
+  notify() {
+    for (const listener of [...this.listeners]) listener();
+  }
+};
+
+// src/i18n.ts
+var ZH = {
+  "plugin.name": "A Timeline",
+  "ribbon.tooltip": "A Timeline\uFF1A\u6253\u5F00\u65E5\u5386",
+  "view.calendar": "\u65E5\u5386",
+  "view.timeline": "\u65F6\u95F4\u7EBF",
+  "cmd.openCalendar": "\u6253\u5F00\u65E5\u5386",
+  "cmd.openTimeline": "\u6253\u5F00\u65F6\u95F4\u7EBF",
+  "cmd.recordMoodToday": "\u8BB0\u5F55\u4ECA\u5929\u7684\u5FC3\u60C5",
+  "cmd.createTodayNote": "\u521B\u5EFA\u6216\u6253\u5F00\u4ECA\u5929\u7684\u65E5\u8BB0",
+  "cal.prev": "\u4E0A\u4E2A\u6708",
+  "cal.next": "\u4E0B\u4E2A\u6708",
+  "cal.today": "\u4ECA\u5929",
+  "cal.timeline": "\u65F6\u95F4\u7EBF",
+  "cal.moodTooltip": "\u8BB0\u5F55\u5FC3\u60C5",
+  "cal.editMoodTooltip": "\u7F16\u8F91\u5FC3\u60C5",
+  "cal.onThisDay": "\u5F80\u5E74\u4ECA\u65E5",
+  "cal.createTitle": "\u521B\u5EFA\u65E5\u8BB0",
+  "cal.createDesc": "{date} \u8FD8\u6CA1\u6709\u65E5\u8BB0\uFF0C\u8981\u6309\u6A21\u677F\u521B\u5EFA\u4E00\u7BC7\u5417\uFF1F",
+  "cal.createConfirm": "\u521B\u5EFA",
+  "cal.cancel": "\u53D6\u6D88",
+  "timeline.title": "\u65F6\u95F4\u7EBF",
+  "timeline.searchPlaceholder": "\u641C\u7D22\u6807\u9898\u3001\u6B63\u6587\u6216\u6807\u7B7E\u2026",
+  "timeline.from": "\u5F00\u59CB\u65E5\u671F",
+  "timeline.to": "\u7ED3\u675F\u65E5\u671F",
+  "timeline.tagAll": "\u5168\u90E8\u6807\u7B7E",
+  "timeline.favoriteOnly": "\u53EA\u770B\u6536\u85CF",
+  "timeline.coverAll": "\u5168\u90E8\u5C01\u9762",
+  "timeline.coverWith": "\u6709\u5C01\u9762",
+  "timeline.coverWithout": "\u65E0\u5C01\u9762",
+  "timeline.clear": "\u6E05\u9664\u7B5B\u9009",
+  "timeline.count": "\u5171 {count} \u6761\u8BB0\u5F55",
+  "timeline.loadMore": "\u52A0\u8F7D\u66F4\u591A\uFF08\u8FD8\u6709 {count} \u6761\uFF09",
+  "timeline.empty": "\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55",
+  "timeline.emptyHint": "\u8C03\u6574\u7B5B\u9009\u6761\u4EF6\uFF0C\u6216\u8005\u53BB\u65E5\u5386\u8BB0\u5F55\u4E00\u7BC7\u65B0\u7684\u65E5\u8BB0\u3002",
+  "timeline.recordMood": "\u8BB0\u5F55\u4ECA\u65E5\u5FC3\u60C5",
+  "timeline.streak": "\u8FDE\u7EED\u8BB0\u5F55 {days} \u5929",
+  "timeline.words": "{count} \u5B57",
+  "timeline.favoriteMark": "\u5DF2\u6536\u85CF",
+  "timeline.openEntry": "\u6253\u5F00\u65E5\u8BB0",
+  "mood.awful": "\u5F88\u7CDF",
+  "mood.bad": "\u4E0D\u597D",
+  "mood.neutral": "\u4E00\u822C",
+  "mood.good": "\u4E0D\u9519",
+  "mood.great": "\u5F88\u68D2",
+  "mood.title": "\u8BB0\u5F55 {date} \u7684\u5FC3\u60C5",
+  "mood.labelsPlaceholder": "\u5FC3\u60C5\u6807\u7B7E\uFF0C\u7528\u9017\u53F7\u5206\u9694\uFF08\u53EF\u9009\uFF09",
+  "mood.notePlaceholder": "\u5199\u70B9\u5907\u6CE8\uFF08\u53EF\u9009\uFF09",
+  "mood.save": "\u4FDD\u5B58",
+  "mood.remove": "\u5220\u9664\u8BB0\u5F55",
+  "mood.cancel": "\u53D6\u6D88",
+  "mood.saved": "\u5DF2\u4FDD\u5B58 {date} \u7684\u5FC3\u60C5",
+  "mood.removed": "\u5DF2\u5220\u9664 {date} \u7684\u5FC3\u60C5\u8BB0\u5F55",
+  "mood.pickFirst": "\u8BF7\u5148\u9009\u62E9\u4E00\u79CD\u5FC3\u60C5",
+  "notice.noteCreated": "\u5DF2\u521B\u5EFA\u65E5\u8BB0\uFF1A{path}",
+  "notice.createFailed": "\u521B\u5EFA\u65E5\u8BB0\u5931\u8D25\uFF1A{error}",
+  "notice.noMoodRecords": "\u8FD8\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u5FC3\u60C5\u8BB0\u5F55",
+  "notice.exported": "\u5DF2\u5BFC\u51FA\uFF1A{file}",
+  "settings.general": "\u5E38\u89C4",
+  "settings.language": "\u754C\u9762\u8BED\u8A00",
+  "settings.languageDesc": "\u63D2\u4EF6\u754C\u9762\u3001\u63D0\u793A\u548C\u65E5\u671F\u663E\u793A\u4F7F\u7528\u7684\u8BED\u8A00\u3002\u9ED8\u8BA4\u8DDF\u968F\u7CFB\u7EDF\u3002",
+  "settings.languageAuto": "\u8DDF\u968F\u7CFB\u7EDF",
+  "settings.weekStart": "\u6BCF\u5468\u8D77\u59CB\u65E5",
+  "settings.weekStartDesc": "\u65E5\u5386\u6BCF\u5468\u4ECE\u661F\u671F\u51E0\u5F00\u59CB\u3002",
+  "settings.weekStartMonday": "\u5468\u4E00",
+  "settings.weekStartSunday": "\u5468\u65E5",
+  "settings.journal": "\u65E5\u8BB0",
+  "settings.dailyFolder": "\u65E5\u8BB0\u76EE\u5F55",
+  "settings.dailyFolderDesc": "\u626B\u63CF\u8FD9\u4E2A\u76EE\u5F55\u4E0B\u7684 Markdown \u7B14\u8BB0\u4F5C\u4E3A\u65E5\u8BB0\u3002\u7559\u7A7A\u8868\u793A\u6574\u4E2A\u7B14\u8BB0\u5E93\u3002",
+  "settings.dateFormat": "\u65E5\u671F\u683C\u5F0F",
+  "settings.dateFormatDesc": "\u7528\u4E8E\u4ECE\u6587\u4EF6\u540D\u8BC6\u522B\u65E5\u671F\uFF0C\u540C\u65F6\u4E5F\u662F\u65B0\u5EFA\u65E5\u8BB0\u7684\u8DEF\u5F84\u683C\u5F0F\u3002\u4F8B\u5982 YYYY-MM-DD \u6216 YYYY/MM/YYYY-MM-DD\u3002",
+  "settings.dateField": "Frontmatter \u65E5\u671F\u5B57\u6BB5",
+  "settings.dateFieldDesc": "\u4F18\u5148\u8BFB\u53D6\u8BE5 frontmatter \u5B57\u6BB5\u4F5C\u4E3A\u65E5\u671F\uFF1B\u8BFB\u53D6\u4E0D\u5230\u65F6\u518D\u5C1D\u8BD5 date \u5B57\u6BB5\u548C\u6587\u4EF6\u540D\u3002\u9ED8\u8BA4 date\u3002",
+  "settings.templatePath": "\u65E5\u8BB0\u6A21\u677F",
+  "settings.templatePathDesc": "\u65B0\u5EFA\u65E5\u8BB0\u65F6\u4F7F\u7528\u7684\u6A21\u677F\u6587\u4EF6\uFF08\u7B14\u8BB0\u5E93\u5185\u8DEF\u5F84\uFF09\u3002\u652F\u6301 {{date}} \u548C {{title}} \u5360\u4F4D\u7B26\u3002\u7559\u7A7A\u5219\u4F7F\u7528\u5185\u7F6E\u6A21\u677F\u3002",
+  "settings.confirmCreate": "\u521B\u5EFA\u524D\u786E\u8BA4",
+  "settings.confirmCreateDesc": "\u70B9\u51FB\u6CA1\u6709\u65E5\u8BB0\u7684\u65E5\u671F\u65F6\uFF0C\u5148\u5F39\u7A97\u786E\u8BA4\u518D\u521B\u5EFA\u3002",
+  "settings.calendar": "\u65E5\u5386",
+  "settings.showCalendarMood": "\u663E\u793A\u65E5\u5386\u5FC3\u60C5\u6807\u8BB0",
+  "settings.showCalendarMoodDesc": "\u5728\u65E5\u671F\u683C\u663E\u793A\u5FC3\u60C5\u989C\u8272\u6807\u8BB0\uFF1B\u5173\u95ED\u540E\u4E0D\u4F1A\u5220\u9664\u5FC3\u60C5\u8BB0\u5F55\u3002",
+  "settings.moodMarkerStyle": "\u65E5\u5386\u5FC3\u60C5\u6837\u5F0F",
+  "settings.moodMarkerStyleDesc": "\u8272\u70B9\u653E\u5728\u65E5\u671F\u683C\u89D2\u843D\uFF0C\u8272\u6761\u8D34\u5728\u5E95\u90E8\u3002",
+  "settings.moodMarkerDot": "\u8272\u70B9",
+  "settings.moodMarkerBar": "\u8272\u6761",
+  "settings.showNoteCountBadge": "\u663E\u793A\u540C\u65E5\u8BB0\u5F55\u89D2\u6807",
+  "settings.showNoteCountBadgeDesc": "\u540C\u4E00\u5929\u6709\u591A\u7BC7\u65E5\u8BB0\u65F6\u663E\u793A\u989D\u5916\u7BC7\u6570\u3002",
+  "settings.showOnThisDay": "\u663E\u793A\u5F80\u5E74\u4ECA\u65E5",
+  "settings.showOnThisDayDesc": "\u5728\u65E5\u5386\u4E0B\u65B9\u5217\u51FA\u5F80\u5E74\u540C\u4E00\u5929\u7684\u65E5\u8BB0\u6458\u8981\u3002",
+  "settings.timeline": "\u65F6\u95F4\u7EBF",
+  "settings.showExcerpt": "\u663E\u793A\u65E5\u8BB0\u6458\u8981",
+  "settings.showExcerptDesc": "\u5728\u65E5\u5386\u683C\u5B50\u548C\u65F6\u95F4\u7EBF\u5361\u7247\u4E2D\u663E\u793A\u6458\u8981\u6216\u6807\u9898\u3002",
+  "settings.showCover": "\u663E\u793A\u5C01\u9762\u56FE\u7247",
+  "settings.showCoverDesc": "\u628A\u65E5\u8BB0\u91CC\u7684\u7B2C\u4E00\u5F20\u56FE\u7247\u4F5C\u4E3A\u65E5\u5386\u683C\u5B50\u80CC\u666F\u548C\u65F6\u95F4\u7EBF\u5361\u7247\u7F29\u7565\u56FE\u3002",
+  "settings.pageSize": "\u6BCF\u9875\u6761\u6570",
+  "settings.pageSizeDesc": "\u65F6\u95F4\u7EBF\u4E00\u6B21\u52A0\u8F7D\u7684\u65E5\u8BB0\u6570\u91CF\uFF0810-500\uFF09\u3002",
+  "settings.data": "\u6570\u636E\u4E0E\u7EF4\u62A4",
+  "settings.metadataPath": "\u5FC3\u60C5\u5143\u6570\u636E\u8DEF\u5F84",
+  "settings.metadataPathDesc": "\u5FC3\u60C5\u8BB0\u5F55\u4FDD\u5B58\u5230\u7B14\u8BB0\u5E93\u5185\u7684\u8FD9\u4E2A JSON \u6587\u4EF6\u3002\u5207\u6362\u540E\u8BF7\u91CD\u65B0\u52A0\u8F7D\u6216\u624B\u52A8\u8FC1\u79FB\u65E7\u6587\u4EF6\u3002",
+  "settings.export": "\u5BFC\u51FA\u5FC3\u60C5\u8BB0\u5F55",
+  "settings.exportDesc": "\u628A\u5168\u90E8\u5FC3\u60C5\u8BB0\u5F55\u5BFC\u51FA\u4E3A JSON \u5907\u4EFD\u6216 CSV \u8868\u683C\u3002",
+  "settings.exportJson": "\u5BFC\u51FA JSON",
+  "settings.exportCsv": "\u5BFC\u51FA CSV",
+  "settings.import": "\u5BFC\u5165\u5FC3\u60C5\u5907\u4EFD",
+  "settings.importDesc": "\u9009\u62E9\u4E4B\u524D\u5BFC\u51FA\u7684 JSON \u6587\u4EF6\uFF0C\u5408\u5E76\u5230\u5F53\u524D\u8BB0\u5F55\uFF08\u540C\u4E00\u5929\u4FDD\u7559\u66F4\u65B0\u65F6\u95F4\u8F83\u65B0\u7684\u90A3\u6761\uFF09\u3002",
+  "settings.importDone": "\u5DF2\u5BFC\u5165 {count} \u6761\u5FC3\u60C5\u8BB0\u5F55",
+  "settings.importFailed": "\u5BFC\u5165\u5931\u8D25\uFF1A{error}",
+  "settings.stats": "\u5F53\u524D\u5FC3\u60C5\u8BB0\u5F55",
+  "settings.statsValue": "\u5171 {count} \u6761 \xB7 \u8FDE\u7EED {streak} \u5929",
+  "settings.statsEmpty": "\u8FD8\u6CA1\u6709\u8BB0\u5F55\u4EFB\u4F55\u5FC3\u60C5"
+};
+var EN = {
+  "plugin.name": "A Timeline",
+  "ribbon.tooltip": "A Timeline: open calendar",
+  "view.calendar": "Calendar",
+  "view.timeline": "Timeline",
+  "cmd.openCalendar": "Open calendar",
+  "cmd.openTimeline": "Open timeline",
+  "cmd.recordMoodToday": "Record today's mood",
+  "cmd.createTodayNote": "Create or open today's daily note",
+  "cal.prev": "Previous month",
+  "cal.next": "Next month",
+  "cal.today": "Today",
+  "cal.timeline": "Timeline",
+  "cal.moodTooltip": "Record mood",
+  "cal.editMoodTooltip": "Edit mood",
+  "cal.onThisDay": "On this day",
+  "cal.createTitle": "Create daily note",
+  "cal.createDesc": "No note exists for {date}. Create one from the template?",
+  "cal.createConfirm": "Create",
+  "cal.cancel": "Cancel",
+  "timeline.title": "Timeline",
+  "timeline.searchPlaceholder": "Search title, body or tags\u2026",
+  "timeline.from": "From",
+  "timeline.to": "To",
+  "timeline.tagAll": "All tags",
+  "timeline.favoriteOnly": "Favorites only",
+  "timeline.coverAll": "Any cover",
+  "timeline.coverWith": "With cover",
+  "timeline.coverWithout": "Without cover",
+  "timeline.clear": "Clear filters",
+  "timeline.count": "{count} entries",
+  "timeline.loadMore": "Load more ({count} left)",
+  "timeline.empty": "No matching entries",
+  "timeline.emptyHint": "Adjust the filters or add a new note from the calendar.",
+  "timeline.recordMood": "Record today's mood",
+  "timeline.streak": "{days}-day streak",
+  "timeline.words": "{count} words",
+  "timeline.favoriteMark": "Favorite",
+  "timeline.openEntry": "Open note",
+  "mood.awful": "Awful",
+  "mood.bad": "Bad",
+  "mood.neutral": "Neutral",
+  "mood.good": "Good",
+  "mood.great": "Great",
+  "mood.title": "Mood for {date}",
+  "mood.labelsPlaceholder": "Mood labels, comma separated (optional)",
+  "mood.notePlaceholder": "Add a note (optional)",
+  "mood.save": "Save",
+  "mood.remove": "Remove",
+  "mood.cancel": "Cancel",
+  "mood.saved": "Saved mood for {date}",
+  "mood.removed": "Removed mood for {date}",
+  "mood.pickFirst": "Pick a mood first",
+  "notice.noteCreated": "Created daily note: {path}",
+  "notice.createFailed": "Could not create daily note: {error}",
+  "notice.noMoodRecords": "No mood records to export yet",
+  "notice.exported": "Exported: {file}",
+  "settings.general": "General",
+  "settings.language": "Interface language",
+  "settings.languageDesc": "Language used by the plugin UI, notices and dates. Defaults to the system language.",
+  "settings.languageAuto": "Follow system",
+  "settings.weekStart": "Week starts on",
+  "settings.weekStartDesc": "First day of the week in the calendar.",
+  "settings.weekStartMonday": "Monday",
+  "settings.weekStartSunday": "Sunday",
+  "settings.journal": "Journal",
+  "settings.dailyFolder": "Daily notes folder",
+  "settings.dailyFolderDesc": "Markdown notes under this folder are indexed as journal entries. Leave empty for the whole vault.",
+  "settings.dateFormat": "Date format",
+  "settings.dateFormatDesc": "Used to detect dates in file names and to build paths for new notes. e.g. YYYY-MM-DD or YYYY/MM/YYYY-MM-DD.",
+  "settings.dateField": "Frontmatter date field",
+  "settings.dateFieldDesc": "Frontmatter field read first; falls back to the date field and the filename. Default: date.",
+  "settings.templatePath": "Daily note template",
+  "settings.templatePathDesc": "Vault path of the template used for new notes. Supports {{date}} and {{title}}. Empty uses the built-in template.",
+  "settings.confirmCreate": "Confirm before creating",
+  "settings.confirmCreateDesc": "Ask before creating a diary entry when clicking a date without a note.",
+  "settings.calendar": "Calendar",
+  "settings.showCalendarMood": "Show mood markers in calendar",
+  "settings.showCalendarMoodDesc": "Colored mood marker on each day cell; turning it off keeps the records.",
+  "settings.moodMarkerStyle": "Mood marker style",
+  "settings.moodMarkerStyleDesc": "A dot in the corner or a bar along the bottom of the cell.",
+  "settings.moodMarkerDot": "Dot",
+  "settings.moodMarkerBar": "Bar",
+  "settings.showNoteCountBadge": "Show multi-note badge",
+  "settings.showNoteCountBadgeDesc": "Show how many extra notes exist when a day has more than one.",
+  "settings.showOnThisDay": "Show On this day",
+  "settings.showOnThisDayDesc": "List entries from the same day in previous years below the calendar.",
+  "settings.timeline": "Timeline",
+  "settings.showExcerpt": "Show excerpts",
+  "settings.showExcerptDesc": "Show a title or excerpt inside calendar cells and timeline cards.",
+  "settings.showCover": "Show cover images",
+  "settings.showCoverDesc": "Use the first image of a note as the calendar cell background and the timeline thumbnail.",
+  "settings.pageSize": "Page size",
+  "settings.pageSizeDesc": "Number of entries loaded at once in the timeline (10-500).",
+  "settings.data": "Data & maintenance",
+  "settings.metadataPath": "Mood metadata path",
+  "settings.metadataPathDesc": "JSON file inside the vault that stores mood records. Changing it does not migrate the old file.",
+  "settings.export": "Export mood records",
+  "settings.exportDesc": "Export all mood records as a JSON backup or a CSV table.",
+  "settings.exportJson": "Export JSON",
+  "settings.exportCsv": "Export CSV",
+  "settings.import": "Import mood backup",
+  "settings.importDesc": "Pick a previously exported JSON file to merge into the current records (newer record per day wins).",
+  "settings.importDone": "Imported {count} mood records",
+  "settings.importFailed": "Import failed: {error}",
+  "settings.stats": "Current mood records",
+  "settings.statsValue": "{count} records \xB7 {streak}-day streak",
+  "settings.statsEmpty": "No mood records yet"
+};
+function resolveLanguage(setting, navigatorLanguage) {
+  if (setting === "zh" || setting === "en") return setting;
+  return (navigatorLanguage || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+function translate(lang, key, vars) {
+  const dictionary = lang === "zh" ? ZH : EN;
+  let text = dictionary[key] ?? ZH[key] ?? key;
+  if (vars) {
+    for (const [name, value] of Object.entries(vars)) {
+      text = text.split(`{${name}}`).join(String(value));
+    }
+  }
+  return text;
+}
+
+// src/create-note.ts
+var TEMPLATE_TOKEN_RE = /\{\{\s*(date|title)\s*\}\}/g;
+function expandTemplate(template, date, title) {
+  const dateObject = fromIsoDate(date);
+  return template.replace(TEMPLATE_TOKEN_RE, (_match, token) => {
+    if (token === "title") return title;
+    if (token === "date") return dateObject ? formatDateByPattern(dateObject, "YYYY-MM-DD") : date;
+    return _match;
+  });
+}
+function buildDailyNotePath(folder, dateFormat, date) {
+  const normalized = normalizeFolder(folder);
+  const pattern = dateFormat || "YYYY-MM-DD";
+  const relative = `${formatDateByPattern(fromIsoDate(date), pattern)}.md`;
+  return normalized ? `${normalized}/${relative}` : relative;
+}
+function buildDefaultDailyNoteContent(date) {
+  return `---
+date: ${date}
+---
+
+# ${date}
+
+`;
+}
+
+// src/mood-export.ts
+function moodsToJson(records) {
+  return serializeMoodMetadata(records, (/* @__PURE__ */ new Date()).toISOString());
+}
+function csvEscape(value) {
+  if (/[",\r\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
+  return value;
+}
+function moodsToCsv(records) {
+  const lines = ["date,score,labels,note,recordedAt,updatedAt"];
+  for (const date of Object.keys(records).sort()) {
+    const record = records[date];
+    lines.push(
+      [
+        date,
+        String(record.score),
+        record.labels.join("|"),
+        record.note ?? "",
+        record.recordedAt,
+        record.updatedAt
+      ].map(csvEscape).join(",")
+    );
+  }
+  return `${lines.join("\n")}
+`;
+}
+function parseMoodImport(text) {
+  if (!text || !text.trim()) return { ok: false, error: "empty" };
+  try {
+    JSON.parse(text);
+  } catch {
+    return { ok: false, error: "invalid-json" };
+  }
+  const metadata = parseMoodMetadata(text);
+  if (Object.keys(metadata.moods).length === 0) return { ok: false, error: "no-records" };
+  return { ok: true, records: metadata.moods };
+}
+
+// src/download.ts
+function downloadText(filename, text, mime) {
+  const blob = new Blob([text], { type: `${mime};charset=utf-8` });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
+}
+
+// src/views/calendar-view.ts
+var import_obsidian2 = require("obsidian");
+
+// src/calendar-grid.ts
+function buildMonthGrid(year, month, weekStart, today) {
+  const firstIso = `${year}-${pad2(month + 1)}-01`;
+  const firstWeekday = weekdayIndex(firstIso);
+  const offset = weekStart === "monday" ? (firstWeekday + 6) % 7 : firstWeekday;
+  const total = daysInMonth(year, month);
+  const cellCount = Math.ceil((offset + total) / 7) * 7;
+  const startIso = addDaysIso(firstIso, -offset);
+  const monthKey = `${year}-${pad2(month + 1)}`;
+  const cells = [];
+  for (let i = 0; i < cellCount; i += 1) {
+    const date = addDaysIso(startIso, i);
+    cells.push({
+      date,
+      day: Number(date.slice(8, 10)),
+      inMonth: date.slice(0, 7) === monthKey,
+      isToday: date === today
+    });
+  }
+  return cells;
+}
+function weekdayHeaders(weekStart, lang) {
+  const zh = ["\u65E5", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D"];
+  const en = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const order = weekStart === "monday" ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
+  return order.map((index) => lang === "zh" ? `\u5468${zh[index]}` : en[index]);
+}
+
+// src/views/calendar-view.ts
+var VIEW_TYPE_CALENDAR = "a-timeline-calendar";
+var CalendarView = class extends import_obsidian2.ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    __publicField(this, "year");
+    __publicField(this, "month");
+    __publicField(this, "unsubscribe", null);
+    const now = /* @__PURE__ */ new Date();
+    this.year = now.getFullYear();
+    this.month = now.getMonth();
+  }
+  getViewType() {
+    return VIEW_TYPE_CALENDAR;
+  }
+  getDisplayText() {
+    return this.plugin.t("view.calendar");
+  }
+  getIcon() {
+    return "calendar-range";
+  }
+  async onOpen() {
+    this.contentEl.addClass("a-tl-calendar-view");
+    this.unsubscribe = this.plugin.onDataChange(() => this.render());
+    this.render();
+  }
+  async onClose() {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+  }
+  goMonth(delta) {
+    const next = shiftMonth(this.year, this.month, delta);
+    this.year = next.year;
+    this.month = next.month;
+    this.render();
+  }
+  render() {
+    const root = this.contentEl;
+    root.empty();
+    const lang = this.plugin.language;
+    const settings = this.plugin.settings;
+    const today = todayIso();
+    const toolbar = root.createDiv({ cls: "a-tl-cal-toolbar" });
+    const nav = toolbar.createDiv({ cls: "a-tl-cal-nav" });
+    const prev = nav.createEl("button", {
+      cls: "a-tl-icon-btn",
+      attr: { type: "button", "aria-label": this.plugin.t("cal.prev") }
+    });
+    (0, import_obsidian2.setIcon)(prev, "chevron-left");
+    prev.addEventListener("click", () => this.goMonth(-1));
+    nav.createDiv({ cls: "a-tl-cal-title", text: formatMonthTitle(this.year, this.month, lang) });
+    const next = nav.createEl("button", {
+      cls: "a-tl-icon-btn",
+      attr: { type: "button", "aria-label": this.plugin.t("cal.next") }
+    });
+    (0, import_obsidian2.setIcon)(next, "chevron-right");
+    next.addEventListener("click", () => this.goMonth(1));
+    const todayBtn = toolbar.createEl("button", {
+      cls: "a-tl-text-btn",
+      text: this.plugin.t("cal.today"),
+      attr: { type: "button" }
+    });
+    todayBtn.addEventListener("click", () => {
+      const now = /* @__PURE__ */ new Date();
+      this.year = now.getFullYear();
+      this.month = now.getMonth();
+      this.render();
+    });
+    const timelineBtn = toolbar.createEl("button", {
+      cls: "a-tl-text-btn",
+      text: this.plugin.t("cal.timeline"),
+      attr: { type: "button" }
+    });
+    timelineBtn.addEventListener("click", () => void this.plugin.openTimeline());
+    const weekdays = root.createDiv({ cls: "a-tl-cal-weekdays" });
+    for (const label of weekdayHeaders(settings.weekStart, lang)) {
+      weekdays.createDiv({ cls: "a-tl-cal-weekday", text: label });
+    }
+    const grid = root.createDiv({ cls: "a-tl-cal-grid" });
+    for (const cell of buildMonthGrid(this.year, this.month, settings.weekStart, today)) {
+      grid.appendChild(this.renderCell(cell, lang));
+    }
+    this.renderOnThisDay(root, today);
+  }
+  renderCell(cell, lang) {
+    const settings = this.plugin.settings;
+    const entries = this.plugin.index.getByDate(cell.date);
+    const mood = this.plugin.moods.getRecord(cell.date);
+    const el = createDiv({ cls: "a-tl-cal-cell" });
+    if (!cell.inMonth) el.addClass("is-outside");
+    if (cell.isToday) el.addClass("is-today");
+    if (entries.length > 0) el.addClass("has-entry");
+    if (mood) el.addClass("has-mood");
+    const primary = entries[0];
+    if (settings.showCover && primary?.cover) {
+      const url = this.plugin.resolveCoverUrl(primary);
+      if (url) {
+        el.addClass("has-cover");
+        el.style.backgroundImage = 'url("' + url.replace(/"/g, "%22") + '")';
+      }
+    }
+    el.createDiv({ cls: "a-tl-cal-day", text: String(cell.day) });
+    if (mood && settings.showCalendarMood) {
+      if (settings.moodMarkerStyle === "bar") {
+        const bar = el.createDiv({ cls: "a-tl-cal-mood-bar" });
+        bar.style.backgroundColor = moodColor(mood.score);
+        bar.setAttribute("aria-label", this.plugin.t("cal.moodTooltip") + ": " + this.plugin.moodLabel(mood.score));
+      } else {
+        const dot = el.createDiv({ cls: "a-tl-cal-mood-dot" });
+        dot.style.backgroundColor = moodColor(mood.score);
+        dot.setAttribute("aria-label", this.plugin.t("cal.moodTooltip") + ": " + this.plugin.moodLabel(mood.score));
+      }
+    }
+    if (entries.length > 1 && settings.showNoteCountBadge) {
+      el.createDiv({ cls: "a-tl-cal-count", text: "+" + String(entries.length - 1) });
+    }
+    if (primary && settings.showExcerpt) {
+      el.createDiv({ cls: "a-tl-cal-entry-title", text: primary.title });
+    }
+    const moodBtn = el.createEl("button", {
+      cls: "a-tl-cal-mood-btn",
+      text: mood ? "\u270E" : "+",
+      attr: {
+        type: "button",
+        "aria-label": mood ? this.plugin.t("cal.editMoodTooltip") : this.plugin.t("cal.moodTooltip")
+      }
+    });
+    moodBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this.plugin.openMoodModal(cell.date);
+    });
+    el.addEventListener("click", () => void this.plugin.handleDateClick(cell.date));
+    el.setAttribute("data-date", cell.date);
+    return el;
+  }
+  renderOnThisDay(root, today) {
+    if (!this.plugin.settings.showOnThisDay) return;
+    const monthDay = today.slice(5);
+    const currentYear = Number(today.slice(0, 4));
+    const matches = [];
+    for (const date of this.plugin.index.dates()) {
+      if (date.slice(5) !== monthDay) continue;
+      if (Number(date.slice(0, 4)) >= currentYear) continue;
+      for (const entry of this.plugin.index.getByDate(date)) matches.push({ date, entry });
+    }
+    if (matches.length === 0) return;
+    matches.sort((a, b) => b.date.localeCompare(a.date));
+    const section = root.createDiv({ cls: "a-tl-on-this-day" });
+    section.createDiv({ cls: "a-tl-section-title", text: this.plugin.t("cal.onThisDay") });
+    for (const { date, entry } of matches.slice(0, 6)) {
+      const row = section.createDiv({ cls: "a-tl-on-this-day-row" });
+      row.createSpan({ cls: "a-tl-on-this-day-year", text: String(date.slice(0, 4)) });
+      row.createSpan({
+        cls: "a-tl-on-this-day-text",
+        text: entry.excerpt ? entry.title + " \xB7 " + entry.excerpt : entry.title
+      });
+      row.addEventListener("click", () => void this.plugin.openEntry(entry));
+    }
+  }
+};
+
+// src/views/timeline-view.ts
+var import_obsidian3 = require("obsidian");
+
+// src/timeline-filters.ts
+var EMPTY_FILTERS = {
+  query: "",
+  from: "",
+  to: "",
+  moods: [],
+  favoriteOnly: false,
+  tag: "",
+  cover: "any"
+};
+function normalizeFilters(input) {
+  const raw = input ?? {};
+  const moods = Array.isArray(raw.moods) ? [...new Set(raw.moods.filter((value) => isMoodScore(value)))] : [];
+  const cover = raw.cover === "with" || raw.cover === "without" || raw.cover === "any" ? raw.cover : "any";
+  return {
+    query: typeof raw.query === "string" ? raw.query : "",
+    from: typeof raw.from === "string" && isValidIsoDate(raw.from) ? raw.from : "",
+    to: typeof raw.to === "string" && isValidIsoDate(raw.to) ? raw.to : "",
+    moods,
+    favoriteOnly: raw.favoriteOnly === true,
+    tag: typeof raw.tag === "string" ? raw.tag : "",
+    cover
+  };
+}
+function hasActiveFilters(filters) {
+  return filters.query.trim() !== "" || filters.from !== "" || filters.to !== "" || filters.moods.length > 0 || filters.favoriteOnly || filters.tag !== "" || filters.cover !== "any";
+}
+function searchTokens(query) {
+  return query.toLowerCase().split(/\s+/).map((token) => token.trim()).filter(Boolean);
+}
+function filterEntries(entries, filters, getMood) {
+  const normalized = normalizeFilters(filters);
+  const tokens = searchTokens(normalized.query);
+  const tagFilter = normalized.tag.trim().toLowerCase();
+  return entries.filter((entry) => {
+    if (normalized.from && entry.date < normalized.from) return false;
+    if (normalized.to && entry.date > normalized.to) return false;
+    if (normalized.favoriteOnly && !entry.favorite) return false;
+    if (tagFilter) {
+      if (!entry.tags.some((tag) => tag.toLowerCase() === tagFilter)) return false;
+    }
+    if (normalized.cover === "with" && !entry.cover) return false;
+    if (normalized.cover === "without" && entry.cover) return false;
+    if (normalized.moods.length > 0) {
+      const mood = getMood(entry.date);
+      if (!mood || !normalized.moods.includes(mood.score)) return false;
+    }
+    for (const token of tokens) {
+      if (token.startsWith("#")) {
+        const wanted = token.slice(1);
+        if (!wanted) continue;
+        if (!entry.tags.some((tag) => tag.toLowerCase() === wanted)) return false;
+      } else if (!entry.searchText.includes(token)) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+function groupEntriesByMonth(entries, lang) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const entry of entries) {
+    const key = entry.date.slice(0, 7);
+    const list = groups.get(key) ?? [];
+    list.push(entry);
+    groups.set(key, list);
+  }
+  return [...groups.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([key, list]) => ({
+    key,
+    label: formatMonthTitle(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, lang),
+    entries: [...list].sort(
+      (a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path)
+    )
+  }));
+}
+function availableTags(entries) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const entry of entries) {
+    for (const tag of entry.tags) {
+      const key = tag.toLowerCase();
+      const existing = counts.get(key);
+      if (existing) existing.count += 1;
+      else counts.set(key, { label: tag, count: 1 });
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).map((item) => item.label);
+}
+
+// src/mood-stats.ts
+function computeStreak(records, today) {
+  let cursor = today;
+  if (!records[cursor]) {
+    const yesterday = addDaysIso(today, -1);
+    if (!records[yesterday]) return 0;
+    cursor = yesterday;
+  }
+  let streak = 0;
+  while (records[cursor]) {
+    streak += 1;
+    cursor = addDaysIso(cursor, -1);
+  }
+  return streak;
+}
+
+// src/views/timeline-view.ts
+var VIEW_TYPE_TIMELINE = "a-timeline-timeline";
+var TimelineView = class extends import_obsidian3.ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    __publicField(this, "filters", { ...EMPTY_FILTERS, moods: [] });
+    __publicField(this, "limit", 50);
+    __publicField(this, "searchInput", null);
+    __publicField(this, "fromInput", null);
+    __publicField(this, "toInput", null);
+    __publicField(this, "tagSelect", null);
+    __publicField(this, "coverSelect", null);
+    __publicField(this, "favoriteBtn", null);
+    __publicField(this, "moodButtons", /* @__PURE__ */ new Map());
+    __publicField(this, "statsEl", null);
+    __publicField(this, "listEl", null);
+    __publicField(this, "unsubscribe", null);
+  }
+  getViewType() {
+    return VIEW_TYPE_TIMELINE;
+  }
+  getDisplayText() {
+    return this.plugin.t("view.timeline");
+  }
+  getIcon() {
+    return "list";
+  }
+  async onOpen() {
+    this.limit = this.plugin.settings.timelinePageSize;
+    this.contentEl.addClass("a-tl-timeline-view");
+    this.buildLayout();
+    this.unsubscribe = this.plugin.onDataChange(() => this.refresh());
+    this.refresh();
+  }
+  async onClose() {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+  }
+  resetLimit() {
+    this.limit = this.plugin.settings.timelinePageSize;
+  }
+  buildLayout() {
+    const root = this.contentEl;
+    root.empty();
+    const header = root.createDiv({ cls: "a-tl-timeline-header" });
+    header.createEl("h2", { cls: "a-tl-timeline-title", text: this.plugin.t("timeline.title") });
+    const recordBtn = header.createEl("button", {
+      cls: "a-tl-primary-btn",
+      text: this.plugin.t("timeline.recordMood"),
+      attr: { type: "button" }
+    });
+    recordBtn.addEventListener("click", () => this.plugin.openMoodModal(todayIso()));
+    const filterBox = root.createDiv({ cls: "a-tl-filters" });
+    this.searchInput = filterBox.createEl("input", {
+      cls: "a-tl-search",
+      attr: { type: "search", placeholder: this.plugin.t("timeline.searchPlaceholder") }
+    });
+    this.searchInput.addEventListener("input", () => {
+      this.filters = normalizeFilters({ ...this.filters, query: this.searchInput?.value ?? "" });
+      this.resetLimit();
+      this.renderList();
+    });
+    const dateRow = filterBox.createDiv({ cls: "a-tl-filter-row" });
+    dateRow.createSpan({ cls: "a-tl-filter-label", text: this.plugin.t("timeline.from") });
+    this.fromInput = dateRow.createEl("input", {
+      cls: "a-tl-date-input",
+      attr: { type: "date", "aria-label": this.plugin.t("timeline.from") }
+    });
+    this.fromInput.addEventListener("change", () => {
+      this.filters = normalizeFilters({ ...this.filters, from: this.fromInput?.value ?? "" });
+      this.resetLimit();
+      this.renderList();
+    });
+    dateRow.createSpan({ cls: "a-tl-filter-label", text: this.plugin.t("timeline.to") });
+    this.toInput = dateRow.createEl("input", {
+      cls: "a-tl-date-input",
+      attr: { type: "date", "aria-label": this.plugin.t("timeline.to") }
+    });
+    this.toInput.addEventListener("change", () => {
+      this.filters = normalizeFilters({ ...this.filters, to: this.toInput?.value ?? "" });
+      this.resetLimit();
+      this.renderList();
+    });
+    this.tagSelect = dateRow.createEl("select", { cls: "a-tl-select", attr: { "aria-label": this.plugin.t("timeline.tagAll") } });
+    this.tagSelect.addEventListener("change", () => {
+      this.filters = normalizeFilters({ ...this.filters, tag: this.tagSelect?.value ?? "" });
+      this.resetLimit();
+      this.renderList();
+    });
+    this.coverSelect = dateRow.createEl("select", { cls: "a-tl-select", attr: { "aria-label": this.plugin.t("timeline.coverAll") } });
+    this.coverSelect.createEl("option", { value: "any", text: this.plugin.t("timeline.coverAll") });
+    this.coverSelect.createEl("option", { value: "with", text: this.plugin.t("timeline.coverWith") });
+    this.coverSelect.createEl("option", { value: "without", text: this.plugin.t("timeline.coverWithout") });
+    this.coverSelect.addEventListener("change", () => {
+      const value = this.coverSelect?.value;
+      this.filters = normalizeFilters({
+        ...this.filters,
+        cover: value === "with" || value === "without" ? value : "any"
+      });
+      this.resetLimit();
+      this.renderList();
+    });
+    const moodRow = filterBox.createDiv({ cls: "a-tl-filter-row a-tl-mood-filter" });
+    for (const option of MOOD_OPTIONS) {
+      const btn = moodRow.createEl("button", {
+        cls: "a-tl-mood-chip",
+        text: option.emoji + " " + this.plugin.t(option.labelKey),
+        attr: { type: "button" }
+      });
+      btn.style.setProperty("--a-tl-mood-color", option.color);
+      btn.addEventListener("click", () => {
+        const active = this.filters.moods.includes(option.score);
+        const moods = active ? this.filters.moods.filter((score) => score !== option.score) : [...this.filters.moods, option.score];
+        this.filters = normalizeFilters({ ...this.filters, moods });
+        this.resetLimit();
+        this.syncControls();
+        this.renderList();
+      });
+      this.moodButtons.set(option.score, btn);
+    }
+    this.favoriteBtn = moodRow.createEl("button", {
+      cls: "a-tl-favorite-toggle",
+      text: this.plugin.t("timeline.favoriteOnly"),
+      attr: { type: "button" }
+    });
+    this.favoriteBtn.addEventListener("click", () => {
+      this.filters = normalizeFilters({ ...this.filters, favoriteOnly: !this.filters.favoriteOnly });
+      this.resetLimit();
+      this.syncControls();
+      this.renderList();
+    });
+    const clearBtn = moodRow.createEl("button", {
+      cls: "a-tl-clear-btn",
+      text: this.plugin.t("timeline.clear"),
+      attr: { type: "button" }
+    });
+    clearBtn.addEventListener("click", () => {
+      this.filters = normalizeFilters({ ...EMPTY_FILTERS, moods: [] });
+      this.resetLimit();
+      this.syncControls();
+      this.renderList();
+    });
+    this.statsEl = root.createDiv({ cls: "a-tl-timeline-summary" });
+    this.listEl = root.createDiv({ cls: "a-tl-timeline-list" });
+  }
+  refresh() {
+    this.fillTagOptions();
+    this.syncControls();
+    this.renderList();
+  }
+  syncControls() {
+    if (this.searchInput) this.searchInput.value = this.filters.query;
+    if (this.fromInput) this.fromInput.value = this.filters.from;
+    if (this.toInput) this.toInput.value = this.filters.to;
+    if (this.coverSelect) this.coverSelect.value = this.filters.cover;
+    if (this.favoriteBtn) this.favoriteBtn.classList.toggle("is-active", this.filters.favoriteOnly);
+    for (const [score, btn] of this.moodButtons) {
+      btn.classList.toggle("is-active", this.filters.moods.includes(score));
+    }
+    if (this.tagSelect) {
+      const wanted = this.filters.tag.toLowerCase();
+      const match = [...this.tagSelect.options].find((option) => option.value.toLowerCase() === wanted);
+      this.tagSelect.value = match ? match.value : "";
+      if (!match && this.filters.tag) {
+        this.filters = { ...this.filters, tag: "" };
+      }
+    }
+  }
+  fillTagOptions() {
+    const select = this.tagSelect;
+    if (!select) return;
+    const current = this.filters.tag;
+    const tags = availableTags(this.plugin.index.all());
+    select.empty();
+    select.createEl("option", { value: "", text: this.plugin.t("timeline.tagAll") });
+    for (const tag of tags) select.createEl("option", { value: tag, text: "#" + tag });
+    const match = tags.find((tag) => tag.toLowerCase() === current.toLowerCase());
+    select.value = match ?? "";
+    if (current && !match) this.filters = { ...this.filters, tag: "" };
+  }
+  renderList() {
+    const list = this.listEl;
+    if (!list) return;
+    const lang = this.plugin.language;
+    const all = this.plugin.index.all();
+    const filtered = filterEntries(all, this.filters, (date) => this.plugin.moods.getRecord(date));
+    this.renderStats(filtered.length, all.length);
+    list.empty();
+    if (filtered.length === 0) {
+      const empty = list.createDiv({ cls: "a-tl-empty" });
+      empty.createDiv({ cls: "a-tl-empty-title", text: this.plugin.t("timeline.empty") });
+      empty.createDiv({ cls: "a-tl-empty-hint", text: this.plugin.t("timeline.emptyHint") });
+      return;
+    }
+    const visible = filtered.slice(0, this.limit);
+    const groups = groupEntriesByMonth(visible, lang);
+    const today = todayIso();
+    for (const group of groups) {
+      const section = list.createDiv({ cls: "a-tl-group" });
+      section.createDiv({ cls: "a-tl-group-title", text: group.label });
+      for (const entry of group.entries) section.appendChild(this.renderCard(entry, today));
+    }
+    if (filtered.length > visible.length) {
+      const more = list.createEl("button", {
+        cls: "a-tl-load-more",
+        text: this.plugin.t("timeline.loadMore", { count: filtered.length - visible.length }),
+        attr: { type: "button" }
+      });
+      more.addEventListener("click", () => {
+        this.limit += this.plugin.settings.timelinePageSize;
+        this.renderList();
+      });
+    }
+  }
+  renderStats(filteredCount, totalCount) {
+    if (!this.statsEl) return;
+    this.statsEl.empty();
+    const count = hasActiveFilters(this.filters) ? filteredCount : totalCount;
+    this.statsEl.createSpan({ cls: "a-tl-count", text: this.plugin.t("timeline.count", { count }) });
+    const streak = computeStreak(this.plugin.moods.exportRecords(), todayIso());
+    if (streak > 0) {
+      this.statsEl.createSpan({ cls: "a-tl-streak", text: this.plugin.t("timeline.streak", { days: streak }) });
+    }
+  }
+  renderCard(entry, today) {
+    const settings = this.plugin.settings;
+    const lang = this.plugin.language;
+    const card = createDiv({ cls: "a-tl-card" });
+    card.setAttribute("tabindex", "0");
+    const dateCol = card.createDiv({ cls: "a-tl-card-date" });
+    dateCol.createDiv({ cls: "a-tl-card-day", text: String(Number(entry.date.slice(8, 10))) });
+    dateCol.createDiv({ cls: "a-tl-card-weekday", text: weekdayName(entry.date, lang) });
+    const relative = relativeDayLabel(entry.date, today, lang);
+    if (relative) dateCol.createDiv({ cls: "a-tl-card-relative", text: relative });
+    if (settings.showCover && entry.cover) {
+      const url = this.plugin.resolveCoverUrl(entry);
+      if (url) {
+        const img = card.createEl("img", { cls: "a-tl-card-cover", attr: { src: url, alt: "" } });
+        img.loading = "lazy";
+      }
+    }
+    const body = card.createDiv({ cls: "a-tl-card-body" });
+    const titleRow = body.createDiv({ cls: "a-tl-card-title-row" });
+    titleRow.createDiv({ cls: "a-tl-card-title", text: entry.title });
+    if (entry.favorite) {
+      const star = titleRow.createSpan({
+        cls: "a-tl-card-fav",
+        attr: { "aria-label": this.plugin.t("timeline.favoriteMark") }
+      });
+      (0, import_obsidian3.setIcon)(star, "star");
+    }
+    if (settings.showExcerpt && entry.excerpt) {
+      body.createDiv({ cls: "a-tl-card-excerpt", text: entry.excerpt });
+    }
+    const meta = body.createDiv({ cls: "a-tl-card-meta" });
+    const mood = this.plugin.moods.getRecord(entry.date);
+    if (mood) {
+      const option = moodOption(mood.score);
+      const pill = meta.createSpan({ cls: "a-tl-mood-pill" });
+      const dot = pill.createSpan({ cls: "a-tl-mood-dot" });
+      dot.style.backgroundColor = moodColor(mood.score);
+      pill.createSpan({ text: option.emoji + " " + this.plugin.t(option.labelKey) });
+    }
+    for (const tag of entry.tags) {
+      meta.createSpan({ cls: "a-tl-tag", text: "#" + tag });
+    }
+    meta.createSpan({ cls: "a-tl-words", text: this.plugin.t("timeline.words", { count: entry.wordCount }) });
+    const open = () => void this.plugin.openEntry(entry);
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        open();
+      }
+    });
+    return card;
+  }
+};
+
+// src/modals/mood-modal.ts
+var import_obsidian4 = require("obsidian");
+var MoodModal = class extends import_obsidian4.Modal {
+  constructor(app, plugin, date) {
+    super(app);
+    this.plugin = plugin;
+    this.date = date;
+    __publicField(this, "selected");
+    __publicField(this, "optionButtons", []);
+    this.selected = plugin.moods.getScore(date) ?? null;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("a-tl-modal");
+    const formatted = formatIsoForDisplay(this.date, this.plugin.language);
+    contentEl.createEl("h3", { text: this.plugin.t("mood.title", { date: formatted }) });
+    const existing = this.plugin.moods.getRecord(this.date);
+    const options = contentEl.createDiv({ cls: "a-tl-mood-options" });
+    for (const option of MOOD_OPTIONS) {
+      const btn = options.createEl("button", { cls: "a-tl-mood-option", attr: { type: "button" } });
+      btn.createSpan({ cls: "a-tl-mood-option-emoji", text: option.emoji });
+      btn.createSpan({ cls: "a-tl-mood-option-label", text: this.plugin.t(option.labelKey) });
+      btn.style.setProperty("--a-tl-mood-color", option.color);
+      if (this.selected === option.score) btn.addClass("is-selected");
+      btn.addEventListener("click", () => {
+        this.selected = option.score;
+        for (const el of this.optionButtons) el.removeClass("is-selected");
+        btn.addClass("is-selected");
+      });
+      this.optionButtons.push(btn);
+    }
+    const labelsInput = contentEl.createEl("input", {
+      cls: "a-tl-modal-input",
+      attr: { type: "text", placeholder: this.plugin.t("mood.labelsPlaceholder") }
+    });
+    labelsInput.value = existing ? existing.labels.join(", ") : "";
+    const noteInput = contentEl.createEl("textarea", {
+      cls: "a-tl-modal-textarea",
+      attr: { placeholder: this.plugin.t("mood.notePlaceholder"), rows: "3" }
+    });
+    noteInput.value = existing?.note ?? "";
+    const footer = contentEl.createDiv({ cls: "a-tl-modal-footer" });
+    const save = footer.createEl("button", {
+      cls: "mod-cta",
+      text: this.plugin.t("mood.save"),
+      attr: { type: "button" }
+    });
+    save.addEventListener("click", () => {
+      void this.save(labelsInput.value, noteInput.value, formatted);
+    });
+    if (existing) {
+      const remove = footer.createEl("button", {
+        cls: "mod-warning",
+        text: this.plugin.t("mood.remove"),
+        attr: { type: "button" }
+      });
+      remove.addEventListener("click", () => void this.remove(formatted));
+    }
+    const cancel = footer.createEl("button", {
+      text: this.plugin.t("mood.cancel"),
+      attr: { type: "button" }
+    });
+    cancel.addEventListener("click", () => this.close());
+  }
+  async save(labelsRaw, note, formatted) {
+    if (this.selected === null || !isMoodScore(this.selected)) {
+      new import_obsidian4.Notice(this.plugin.t("mood.pickFirst"));
+      return;
+    }
+    const labels = labelsRaw.split(/[,，]/).map((label) => label.trim()).filter(Boolean);
+    try {
+      await this.plugin.moods.setRecord(this.date, { score: this.selected, labels, note });
+      new import_obsidian4.Notice(this.plugin.t("mood.saved", { date: formatted }));
+      this.close();
+    } catch (error) {
+      new import_obsidian4.Notice(String(error));
+    }
+  }
+  async remove(formatted) {
+    try {
+      await this.plugin.moods.removeRecord(this.date);
+      new import_obsidian4.Notice(this.plugin.t("mood.removed", { date: formatted }));
+      this.close();
+    } catch (error) {
+      new import_obsidian4.Notice(String(error));
+    }
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+
+// src/modals/create-note-modal.ts
+var import_obsidian5 = require("obsidian");
+var CreateNoteModal = class extends import_obsidian5.Modal {
+  constructor(app, plugin, date) {
+    super(app);
+    this.plugin = plugin;
+    this.date = date;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("a-tl-modal");
+    contentEl.createEl("h3", { text: this.plugin.t("cal.createTitle") });
+    contentEl.createEl("p", {
+      text: this.plugin.t("cal.createDesc", {
+        date: formatIsoForDisplay(this.date, this.plugin.language)
+      })
+    });
+    const footer = contentEl.createDiv({ cls: "a-tl-modal-footer" });
+    const confirm = footer.createEl("button", {
+      cls: "mod-cta",
+      text: this.plugin.t("cal.createConfirm"),
+      attr: { type: "button" }
+    });
+    confirm.addEventListener("click", () => {
+      this.close();
+      void this.plugin.createDailyNote(this.date);
+    });
+    const cancel = footer.createEl("button", {
+      text: this.plugin.t("cal.cancel"),
+      attr: { type: "button" }
+    });
+    cancel.addEventListener("click", () => this.close());
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+
+// src/settings-tab.ts
+var import_obsidian6 = require("obsidian");
+var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+  display() {
+    const { containerEl } = this;
+    containerEl.empty();
+    const t = (key, vars) => this.plugin.t(key, vars);
+    containerEl.createEl("h2", { text: t("plugin.name") });
+    containerEl.createEl("h3", { text: t("settings.general") });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.language")).setDesc(t("settings.languageDesc")).addDropdown((dropdown) => {
+      dropdown.addOption("auto", t("settings.languageAuto")).addOption("zh", "\u7B80\u4F53\u4E2D\u6587").addOption("en", "English").setValue(this.plugin.settings.language).onChange(async (value) => {
+        await this.plugin.saveSettings({ language: value });
+        this.display();
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.weekStart")).setDesc(t("settings.weekStartDesc")).addDropdown((dropdown) => {
+      dropdown.addOption("monday", t("settings.weekStartMonday")).addOption("sunday", t("settings.weekStartSunday")).setValue(this.plugin.settings.weekStart).onChange(async (value) => {
+        await this.plugin.saveSettings({ weekStart: value });
+      });
+    });
+    containerEl.createEl("h3", { text: t("settings.journal") });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.dailyFolder")).setDesc(t("settings.dailyFolderDesc")).addText((text) => {
+      text.setPlaceholder("Timeline/Daily").setValue(this.plugin.settings.dailyFolder);
+      text.onChange(async (value) => {
+        await this.plugin.saveSettings({ dailyFolder: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.dateFormat")).setDesc(t("settings.dateFormatDesc")).addText((text) => {
+      text.setPlaceholder("YYYY-MM-DD").setValue(this.plugin.settings.dateFormat);
+      text.onChange(async (value) => {
+        await this.plugin.saveSettings({ dateFormat: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.dateField")).setDesc(t("settings.dateFieldDesc")).addText((text) => {
+      text.setPlaceholder("date").setValue(this.plugin.settings.dateField);
+      text.onChange(async (value) => {
+        await this.plugin.saveSettings({ dateField: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.templatePath")).setDesc(t("settings.templatePathDesc")).addText((text) => {
+      text.setPlaceholder("Templates/Daily.md").setValue(this.plugin.settings.templatePath);
+      text.onChange(async (value) => {
+        await this.plugin.saveSettings({ templatePath: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.confirmCreate")).setDesc(t("settings.confirmCreateDesc")).addToggle((toggle) => {
+      toggle.setValue(this.plugin.settings.confirmCreate).onChange(async (value) => {
+        await this.plugin.saveSettings({ confirmCreate: value });
+      });
+    });
+    containerEl.createEl("h3", { text: t("settings.calendar") });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.showCalendarMood")).setDesc(t("settings.showCalendarMoodDesc")).addToggle((toggle) => {
+      toggle.setValue(this.plugin.settings.showCalendarMood).onChange(async (value) => {
+        await this.plugin.saveSettings({ showCalendarMood: value });
+        this.display();
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.moodMarkerStyle")).setDesc(t("settings.moodMarkerStyleDesc")).addDropdown((dropdown) => {
+      dropdown.addOption("dot", t("settings.moodMarkerDot")).addOption("bar", t("settings.moodMarkerBar")).setValue(this.plugin.settings.moodMarkerStyle).onChange(async (value) => {
+        await this.plugin.saveSettings({ moodMarkerStyle: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.showNoteCountBadge")).setDesc(t("settings.showNoteCountBadgeDesc")).addToggle((toggle) => {
+      toggle.setValue(this.plugin.settings.showNoteCountBadge).onChange(async (value) => {
+        await this.plugin.saveSettings({ showNoteCountBadge: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.showOnThisDay")).setDesc(t("settings.showOnThisDayDesc")).addToggle((toggle) => {
+      toggle.setValue(this.plugin.settings.showOnThisDay).onChange(async (value) => {
+        await this.plugin.saveSettings({ showOnThisDay: value });
+      });
+    });
+    containerEl.createEl("h3", { text: t("settings.timeline") });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.showExcerpt")).setDesc(t("settings.showExcerptDesc")).addToggle((toggle) => {
+      toggle.setValue(this.plugin.settings.showExcerpt).onChange(async (value) => {
+        await this.plugin.saveSettings({ showExcerpt: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.showCover")).setDesc(t("settings.showCoverDesc")).addToggle((toggle) => {
+      toggle.setValue(this.plugin.settings.showCover).onChange(async (value) => {
+        await this.plugin.saveSettings({ showCover: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.pageSize")).setDesc(t("settings.pageSizeDesc")).addSlider((slider) => {
+      slider.setLimits(10, 200, 10).setValue(this.plugin.settings.timelinePageSize).setDynamicTooltip().onChange(async (value) => {
+        await this.plugin.saveSettings({ timelinePageSize: value });
+      });
+    });
+    containerEl.createEl("h3", { text: t("settings.data") });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.metadataPath")).setDesc(t("settings.metadataPathDesc")).addText((text) => {
+      text.setPlaceholder("Timeline/timeline-metadata.json").setValue(this.plugin.settings.metadataPath);
+      text.inputEl.addEventListener("blur", () => {
+        void this.plugin.saveSettings({ metadataPath: text.getValue() });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.export")).setDesc(t("settings.exportDesc")).addButton((button) => {
+      button.setButtonText(t("settings.exportJson")).onClick(() => void this.plugin.exportMoods("json"));
+    }).addButton((button) => {
+      button.setButtonText(t("settings.exportCsv")).onClick(() => void this.plugin.exportMoods("csv"));
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.import")).setDesc(t("settings.importDesc"));
+    const fileInput = containerEl.createEl("input", {
+      cls: "a-tl-import-input",
+      attr: { type: "file", accept: ".json,application/json" }
+    });
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      void file.text().then(async (text) => {
+        await this.plugin.importMoodBackup(text);
+        fileInput.value = "";
+        this.display();
+      });
+    });
+    const records = this.plugin.moods.exportRecords();
+    const count = Object.keys(records).length;
+    const streak = computeStreak(records, todayIso());
+    new import_obsidian6.Setting(containerEl).setName(t("settings.stats")).setDesc(count > 0 ? t("settings.statsValue", { count, streak }) : t("settings.statsEmpty"));
+  }
+};
+
+// src/plugin.ts
+var ATimelinePlugin = class extends import_obsidian7.Plugin {
+  constructor() {
+    super(...arguments);
+    __publicField(this, "settings", { ...DEFAULT_SETTINGS });
+    __publicField(this, "index", new JournalIndex());
+    __publicField(this, "moods");
+    __publicField(this, "language", "zh");
+    __publicField(this, "dataListeners", /* @__PURE__ */ new Set());
+    __publicField(this, "pendingPaths", /* @__PURE__ */ new Set());
+    __publicField(this, "refreshTimer", null);
+    __publicField(this, "scheduledRefresh", null);
+    // ------------------------------------------------------------ vault index
+    __publicField(this, "vaultEventsRegistered", false);
+  }
+  async onload() {
+    await this.loadSettings();
+    this.language = resolveLanguage(this.settings.language, this.navigatorLanguage());
+    this.initMoodStore();
+    await this.moods.load();
+    this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new CalendarView(leaf, this));
+    this.registerView(VIEW_TYPE_TIMELINE, (leaf) => new TimelineView(leaf, this));
+    this.addRibbonIcon("calendar-range", this.t("ribbon.tooltip"), () => {
+      void this.openCalendar();
+    });
+    this.addCommand({
+      id: "open-calendar",
+      name: this.t("cmd.openCalendar"),
+      callback: () => void this.openCalendar()
+    });
+    this.addCommand({
+      id: "open-timeline",
+      name: this.t("cmd.openTimeline"),
+      callback: () => void this.openTimeline()
+    });
+    this.addCommand({
+      id: "record-mood-today",
+      name: this.t("cmd.recordMoodToday"),
+      callback: () => this.openMoodModal(todayIso())
+    });
+    this.addCommand({
+      id: "create-today-note",
+      name: this.t("cmd.createTodayNote"),
+      callback: () => void this.createDailyNote(todayIso())
+    });
+    this.addSettingTab(new ATimelineSettingTab(this.app, this));
+    this.registerVaultEvents();
+    this.moods.onChange(() => this.emitDataChange());
+    this.app.workspace.onLayoutReady(() => {
+      void this.refreshIndex();
+    });
+  }
+  onunload() {
+    if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
+    if (this.scheduledRefresh !== null) window.clearTimeout(this.scheduledRefresh);
+    this.refreshTimer = null;
+    this.scheduledRefresh = null;
+  }
+  // ---------------------------------------------------------------- settings
+  async loadSettings() {
+    const raw = await this.loadData();
+    this.settings = normalizeSettings(raw);
+  }
+  async saveSettings(patch) {
+    const previous = this.settings;
+    const next = patch ? normalizeSettings({ ...previous, ...patch }) : previous;
+    this.settings = next;
+    await this.saveData(this.settings);
+    this.language = resolveLanguage(next.language, this.navigatorLanguage());
+    if (next.metadataPath !== previous.metadataPath) {
+      await this.reloadMoodStore();
+    }
+    if (next.dailyFolder !== previous.dailyFolder || next.dateFormat !== previous.dateFormat || next.dateField !== previous.dateField) {
+      this.scheduleRefresh();
+    }
+    this.emitDataChange();
+  }
+  navigatorLanguage() {
+    if (typeof navigator !== "undefined" && typeof navigator.language === "string") {
+      return navigator.language;
+    }
+    return "zh";
+  }
+  // ------------------------------------------------------------------- i18n
+  t(key, vars) {
+    return translate(this.language, key, vars);
+  }
+  moodLabel(score) {
+    return this.t(moodOption(score).labelKey);
+  }
+  // ------------------------------------------------------------------- mood
+  initMoodStore() {
+    const adapter = this.app.vault.adapter;
+    this.moods = new MoodStore({
+      read: async () => {
+        const path = (0, import_obsidian7.normalizePath)(this.settings.metadataPath);
+        if (!await adapter.exists(path)) return null;
+        return adapter.read(path);
+      },
+      write: async (text) => {
+        const path = (0, import_obsidian7.normalizePath)(this.settings.metadataPath);
+        const folder = parentFolder(path);
+        if (folder) await this.ensureFolder(folder);
+        await adapter.write(path, text);
+      }
+    });
+  }
+  async reloadMoodStore() {
+    this.initMoodStore();
+    await this.moods.load();
+    this.emitDataChange();
+  }
+  // ------------------------------------------------------------ data change
+  onDataChange(listener) {
+    this.dataListeners.add(listener);
+    return () => this.dataListeners.delete(listener);
+  }
+  emitDataChange() {
+    for (const listener of [...this.dataListeners]) listener();
+  }
+  registerVaultEvents() {
+    if (this.vaultEventsRegistered) return;
+    this.vaultEventsRegistered = true;
+    const queue = (file) => {
+      if (file.extension !== "md") return;
+      this.pendingPaths.add(file.path);
+      if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
+      this.refreshTimer = window.setTimeout(() => {
+        this.refreshTimer = null;
+        void this.flushPendingPaths();
+      }, 400);
+    };
+    this.registerEvent(
+      this.app.vault.on("create", (file) => {
+        if (file instanceof import_obsidian7.TFile) queue(file);
+      })
+    );
+    this.registerEvent(
+      this.app.vault.on("modify", (file) => {
+        if (file instanceof import_obsidian7.TFile) queue(file);
+      })
+    );
+    this.registerEvent(
+      this.app.vault.on("delete", (file) => {
+        if (file instanceof import_obsidian7.TFile) {
+          if (this.index.removePath(file.path)) this.emitDataChange();
+        }
+      })
+    );
+    this.registerEvent(
+      this.app.vault.on("rename", (file, oldPath) => {
+        if (this.index.removePath(oldPath)) this.emitDataChange();
+        if (file instanceof import_obsidian7.TFile) queue(file);
+      })
+    );
+  }
+  async flushPendingPaths() {
+    const paths = [...this.pendingPaths];
+    this.pendingPaths.clear();
+    for (const path of paths) {
+      const abstractFile = this.app.vault.getAbstractFileByPath(path);
+      if (abstractFile instanceof import_obsidian7.TFile) await this.reindexFile(abstractFile);
+      else if (this.index.removePath(path)) this.emitDataChange();
+    }
+  }
+  parseOptions() {
+    return { dateFormat: this.settings.dateFormat, dateField: this.settings.dateField };
+  }
+  async refreshIndex() {
+    const files = this.app.vault.getMarkdownFiles().filter((file) => isPathInFolder(file.path, this.settings.dailyFolder));
+    const sources = [];
+    for (const file of files) {
+      try {
+        const content = await this.app.vault.cachedRead(file);
+        const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter ?? null;
+        sources.push({
+          path: file.path,
+          basename: file.basename,
+          content,
+          mtime: file.stat.mtime,
+          frontmatter,
+          relativePath: stripExtension(relativeToFolder(file.path, this.settings.dailyFolder))
+        });
+      } catch (error) {
+        console.error("[A Timeline] failed to read", file.path, error);
+      }
+    }
+    this.index.rebuild(sources, this.parseOptions());
+    this.emitDataChange();
+  }
+  scheduleRefresh() {
+    if (this.scheduledRefresh !== null) window.clearTimeout(this.scheduledRefresh);
+    this.scheduledRefresh = window.setTimeout(() => {
+      this.scheduledRefresh = null;
+      void this.refreshIndex();
+    }, 600);
+  }
+  async reindexFile(file) {
+    if (!isPathInFolder(file.path, this.settings.dailyFolder)) {
+      if (this.index.removePath(file.path)) this.emitDataChange();
+      return;
+    }
+    try {
+      const content = await this.app.vault.cachedRead(file);
+      const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter ?? null;
+      const source = {
+        path: file.path,
+        basename: file.basename,
+        content,
+        mtime: file.stat.mtime,
+        frontmatter,
+        relativePath: stripExtension(relativeToFolder(file.path, this.settings.dailyFolder))
+      };
+      const entry = parseJournalNote(source, this.parseOptions());
+      if (entry) this.index.upsert(entry);
+      else this.index.removePath(file.path);
+      this.emitDataChange();
+    } catch (error) {
+      console.error("[A Timeline] failed to reindex", file.path, error);
+    }
+  }
+  // ------------------------------------------------------------------- files
+  async ensureFolder(folder) {
+    const normalized = (0, import_obsidian7.normalizePath)(folder).replace(/^\/+|\/+$/g, "");
+    if (!normalized || normalized === ".") return;
+    const parts = normalized.split("/");
+    let current = "";
+    for (const part of parts) {
+      current = current ? current + "/" + part : part;
+      if (this.app.vault.getAbstractFileByPath(current)) continue;
+      try {
+        await this.app.vault.createFolder(current);
+      } catch (error) {
+        if (!this.app.vault.getAbstractFileByPath(current)) throw error;
+      }
+    }
+  }
+  resolveCoverUrl(entry) {
+    const cover = entry.cover;
+    if (!cover) return null;
+    if (/^https?:\/\//i.test(cover)) return cover;
+    try {
+      const file = this.app.metadataCache.getFirstLinkpathDest(cover, entry.path);
+      if (!file) return null;
+      return this.app.vault.adapter.getResourcePath(file.path);
+    } catch (error) {
+      console.error("[A Timeline] failed to resolve cover", cover, error);
+      return null;
+    }
+  }
+  async openFile(file) {
+    const leaf = this.app.workspace.getLeaf("tab");
+    await leaf.openFile(file);
+  }
+  async openEntry(entry) {
+    const file = this.app.vault.getAbstractFileByPath(entry.path);
+    if (file instanceof import_obsidian7.TFile) await this.openFile(file);
+  }
+  async handleDateClick(date) {
+    const entries = this.index.getByDate(date);
+    if (entries.length > 0) {
+      await this.openEntry(entries[0]);
+      return;
+    }
+    if (this.settings.confirmCreate) {
+      new CreateNoteModal(this.app, this, date).open();
+    } else {
+      await this.createDailyNote(date);
+    }
+  }
+  async createDailyNote(date) {
+    const path = (0, import_obsidian7.normalizePath)(buildDailyNotePath(this.settings.dailyFolder, this.settings.dateFormat, date));
+    const existing = this.app.vault.getAbstractFileByPath(path);
+    if (existing instanceof import_obsidian7.TFile) {
+      await this.openFile(existing);
+      return existing;
+    }
+    try {
+      const folder = parentFolder(path);
+      if (folder) await this.ensureFolder(folder);
+      let content = buildDefaultDailyNoteContent(date);
+      if (this.settings.templatePath) {
+        const templateFile = this.app.vault.getAbstractFileByPath((0, import_obsidian7.normalizePath)(this.settings.templatePath));
+        if (templateFile instanceof import_obsidian7.TFile) {
+          content = expandTemplate(await this.app.vault.cachedRead(templateFile), date, date);
+        }
+      }
+      const file = await this.app.vault.create(path, content);
+      await this.reindexFile(file);
+      new import_obsidian7.Notice(this.t("notice.noteCreated", { path: file.path }));
+      await this.openFile(file);
+      return file;
+    } catch (error) {
+      console.error("[A Timeline] failed to create daily note", error);
+      new import_obsidian7.Notice(this.t("notice.createFailed", { error: String(error) }));
+      return null;
+    }
+  }
+  // ------------------------------------------------------------------ views
+  async openCalendar() {
+    const leaf = await this.ensureLeaf(VIEW_TYPE_CALENDAR, "right");
+    if (leaf) await this.app.workspace.revealLeaf(leaf);
+  }
+  async openTimeline() {
+    const leaf = await this.ensureLeaf(VIEW_TYPE_TIMELINE, "tab");
+    if (leaf) await this.app.workspace.revealLeaf(leaf);
+  }
+  async ensureLeaf(type, location) {
+    const existing = this.app.workspace.getLeavesOfType(type)[0];
+    if (existing) return existing;
+    let leaf;
+    if (location === "right") {
+      leaf = this.app.workspace.getRightLeaf(false);
+      if (!leaf) return null;
+    } else {
+      leaf = this.app.workspace.getLeaf("tab");
+    }
+    await leaf.setViewState({ type, active: true });
+    return leaf;
+  }
+  openMoodModal(date) {
+    new MoodModal(this.app, this, date).open();
+  }
+  // --------------------------------------------------------------- mood data
+  async exportMoods(format) {
+    const records = this.moods.exportRecords();
+    if (Object.keys(records).length === 0) {
+      new import_obsidian7.Notice(this.t("notice.noMoodRecords"));
+      return;
+    }
+    const filename = format === "json" ? "a-timeline-moods.json" : "a-timeline-moods.csv";
+    const payload = format === "json" ? moodsToJson(records) : moodsToCsv(records);
+    downloadText(filename, payload, format === "json" ? "application/json" : "text/csv");
+    new import_obsidian7.Notice(this.t("notice.exported", { file: filename }));
+  }
+  async importMoodBackup(text) {
+    const result = parseMoodImport(text);
+    if (!result.ok) {
+      new import_obsidian7.Notice(this.t("settings.importFailed", { error: result.error }));
+      return;
+    }
+    try {
+      const summary = await this.moods.importRecords(result.records, "merge");
+      new import_obsidian7.Notice(this.t("settings.importDone", { count: summary.imported }));
+    } catch (error) {
+      new import_obsidian7.Notice(this.t("settings.importFailed", { error: String(error) }));
+    }
+  }
+};
+
+// src/main.ts
+var main_default = ATimelinePlugin;
