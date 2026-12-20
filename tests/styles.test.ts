@@ -82,5 +82,8 @@ describe('styles.css', () => {
     expect(css).not.toContain('.a-tl-tl-actions .a-tl-icon-btn');
     expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-summary');
     expect(css).toContain('.a-tl-card--rail .a-tl-card-date');
+    // rail is indented away from the left edge of the pane
+    const railRule = /\.a-tl-timeline-rail\s*\{([^}]*)\}/.exec(css);
+    expect(railRule?.[1]).toContain('padding-left: 24px');
   });
 });

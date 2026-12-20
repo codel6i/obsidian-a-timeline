@@ -3,6 +3,17 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.4.1] - 2026-12-20
+
+### Fixed（时间线轨道太贴左边缘）
+
+- 轨道模式的时间轴此前紧贴内容区左边缘（内容 padding 12px + 轨道 28px 列，线心距窗口边约 26px）。给 `.a-tl-timeline-rail` 增加 `padding-left: 24px`，整条时间轴（月份节点、连线、条目节点与日期/卡片）整体右移，距内容左边缘留出呼吸空间（线心约 50px）。
+- 版本 0.4.1（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 117,405 字节（JS 未变，仅样式与版本）。
+
+### Tests
+
+- `tests/styles.test.ts`：补充回归断言 `.a-tl-timeline-rail { padding-left: 24px }`。全套 15 文件 / 224 用例通过；`tsc` 0 错误；测试库 `verify` 23/23 通过并同步 v0.4.1。
+
 ## [0.4.0] - 2026-12-20
 
 ### Added（时间线轨道视图）
