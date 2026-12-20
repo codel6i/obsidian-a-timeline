@@ -496,10 +496,10 @@ describe('TimelineView (UI interactions)', () => {
   it('switches to the timeline rail view with month markers, mood nodes and gap hints', async () => {
     const index = new JournalIndex();
     index.replaceAll([
-      makeEntry('2026-12-19'),
-      makeEntry('2026-12-16'),
-      makeEntry('2026-12-12'),
-      makeEntry('2026-11-02'),
+      makeEntry('2026-12-19', { wordCount: 60 }),
+      makeEntry('2026-12-16', { wordCount: 20 }),
+      makeEntry('2026-12-12', { wordCount: 40 }),
+      makeEntry('2026-11-02', { wordCount: 10 }),
     ]);
     const plugin = fakePlugin(index, { '2026-12-19': mood(2) });
     const view = new TimelineView({} as never, plugin);
@@ -536,6 +536,10 @@ describe('TimelineView (UI interactions)', () => {
     const todayNode = todayItem.querySelector('.a-tl-rail-node') as HTMLElement;
     expect(todayNode.classList.contains('has-mood')).toBe(true);
     expect(todayNode.style.getPropertyValue('--a-tl-mood-color')).toBe('#2e9d5b');
+    // node offset is driven by the diary word count (maxWords=60)
+    expect(todayNode.style.getPropertyValue('--a-tl-node-shift')).toBe('40px');
+    const smallerNode = items[1].querySelector('.a-tl-rail-node') as HTMLElement;
+    expect(smallerNode.style.getPropertyValue('--a-tl-node-shift')).toBe('-26px');
     expect(todayItem.querySelector('.a-tl-rail-relative')?.textContent).toBe('今天');
     expect(todayItem.querySelector('.a-tl-rail-date')?.textContent).toBe('2026年12月19日');
 

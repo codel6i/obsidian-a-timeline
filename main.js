@@ -1564,6 +1564,33 @@ function moodTrend(records, endIso, days = 7) {
   return points;
 }
 
+// src/rail-curve.ts
+var RAIL_CURVE_MAX_SHIFT = 40;
+function railNodeShift(wordCount, maxWords, side) {
+  const ratio = maxWords > 0 ? Math.min(1, Math.max(0, wordCount / maxWords)) : 0;
+  const amplitude = RAIL_CURVE_MAX_SHIFT * (0.2 + 0.8 * Math.sqrt(ratio));
+  const shift = Math.round(amplitude);
+  return side === "is-right" ? shift : -shift;
+}
+function buildSmoothPath(points) {
+  if (points.length === 0) return "";
+  const first = points[0];
+  if (points.length === 1) return "M " + first.x.toFixed(1) + " " + first.y.toFixed(1);
+  let d = "M " + first.x.toFixed(1) + " " + first.y.toFixed(1);
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    d += " C " + c1x.toFixed(1) + " " + c1y.toFixed(1) + " " + c2x.toFixed(1) + " " + c2y.toFixed(1) + " " + p2.x.toFixed(1) + " " + p2.y.toFixed(1);
+  }
+  return d;
+}
+
 // src/views/timeline-view.ts
 var VIEW_TYPE_TIMELINE = "a-timeline-timeline";
 var COLLAPSE_STORAGE_KEY = "a-timeline:timeline-topbar-collapsed";
@@ -1591,6 +1618,8 @@ var TimelineView = class extends import_obsidian3.ItemView {
     __publicField(this, "statsEl", null);
     __publicField(this, "listEl", null);
     __publicField(this, "unsubscribe", null);
+    __publicField(this, "railCurveFrame", null);
+    __publicField(this, "resizeObserver", null);
   }
   getViewType() {
     return VIEW_TYPE_TIMELINE;
@@ -1608,12 +1637,22 @@ var TimelineView = class extends import_obsidian3.ItemView {
     this.collapsed = this.readCollapsedPreference();
     this.viewMode = this.readViewMode();
     this.buildLayout();
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => this.scheduleRailCurve());
+      this.resizeObserver.observe(this.contentEl);
+    }
     this.unsubscribe = this.plugin.onDataChange(() => this.refresh());
     this.refresh();
   }
   async onClose() {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    if (this.railCurveFrame !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.railCurveFrame);
+    }
+    this.railCurveFrame = null;
   }
   resetLimit() {
     this.limit = this.plugin.settings.timelinePageSize;
@@ -1964,9 +2003,64 @@ var TimelineView = class extends import_obsidian3.ItemView {
       });
     }
   }
+  scheduleRailCurve() {
+    if (typeof requestAnimationFrame !== "function") {
+      this.drawRailCurve();
+      return;
+    }
+    if (this.railCurveFrame !== null) cancelAnimationFrame(this.railCurveFrame);
+    this.railCurveFrame = requestAnimationFrame(() => {
+      this.railCurveFrame = null;
+      this.drawRailCurve();
+    });
+  }
+  drawRailCurve() {
+    const rail = this.listEl?.querySelector(".a-tl-timeline-rail");
+    if (!rail) return;
+    const railRect = rail.getBoundingClientRect();
+    const width = rail.clientWidth || railRect.width;
+    const height = railRect.height;
+    if (!width || !height) return;
+    const anchors = rail.querySelectorAll(
+      ".a-tl-rail-month-label, .a-tl-rail-gap-label, .a-tl-rail-node"
+    );
+    if (anchors.length === 0) return;
+    const points = [];
+    anchors.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      points.push({
+        x: r.left - railRect.left + r.width / 2,
+        y: r.top - railRect.top + r.height / 2
+      });
+    });
+    const d = buildSmoothPath([
+      { x: points[0].x, y: 0 },
+      ...points,
+      { x: points[points.length - 1].x, y: height }
+    ]);
+    if (!d) return;
+    const svgNS = "http://www.w3.org/2000/svg";
+    let svg = rail.querySelector(".a-tl-rail-curve");
+    if (!svg) {
+      svg = document.createElementNS(svgNS, "svg");
+      svg.classList.add("a-tl-rail-curve");
+      svg.setAttribute("aria-hidden", "true");
+      rail.insertBefore(svg, rail.firstChild);
+    }
+    svg.setAttribute("width", String(width));
+    svg.setAttribute("height", String(height));
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    let path = svg.querySelector("path");
+    if (!path) {
+      path = document.createElementNS(svgNS, "path");
+      svg.appendChild(path);
+    }
+    path.setAttribute("d", d);
+  }
   renderRailList(list, groups, today) {
     const rail = list.createDiv({ cls: "a-tl-timeline-rail" });
     rail.setAttribute("aria-label", this.plugin.t("timeline.timelineAria"));
+    const maxWords = Math.max(1, ...groups.flatMap((group) => group.entries.map((entry) => entry.wordCount)));
     for (const group of groups) {
       const section = rail.createDiv({ cls: "a-tl-rail-group" });
       const monthRow = section.createDiv({ cls: "a-tl-rail-month" });
@@ -1988,11 +2082,14 @@ var TimelineView = class extends import_obsidian3.ItemView {
             gapLabel.createSpan({ text: this.plugin.t("timeline.gapDays", { days: gap }) });
           }
         }
-        section.appendChild(this.renderRailItem(entry, today, index % 2 === 0 ? "is-right" : "is-left"));
+        section.appendChild(
+          this.renderRailItem(entry, today, index % 2 === 0 ? "is-right" : "is-left", maxWords)
+        );
       });
     }
+    this.scheduleRailCurve();
   }
-  renderRailItem(entry, today, side) {
+  renderRailItem(entry, today, side, maxWords) {
     const lang = this.plugin.language;
     const item = createDiv({ cls: "a-tl-rail-item " + side });
     item.setAttribute("role", "listitem");
@@ -2000,6 +2097,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
     if (entry.date === today) item.addClass("is-today");
     const axis = item.createDiv({ cls: "a-tl-rail-axis" });
     const node = axis.createSpan({ cls: "a-tl-rail-node" });
+    node.style.setProperty("--a-tl-node-shift", railNodeShift(entry.wordCount, maxWords, side) + "px");
     const mood = this.plugin.moods.getRecord(entry.date);
     if (mood) {
       node.addClass("has-mood");

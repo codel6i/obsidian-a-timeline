@@ -47,6 +47,7 @@ describe('styles.css', () => {
       'a-tl-rail-month',
       'a-tl-rail-gap',
       'a-tl-card--rail',
+      'a-tl-rail-curve',
     ]) {
       expect(css).toContain('.' + cls);
     }
@@ -85,7 +86,9 @@ describe('styles.css', () => {
     // timeline rail is centred with alternating cards
     const railRule = /\.a-tl-timeline-rail\s*\{([^}]*)\}/.exec(css);
     expect(railRule?.[1]).toContain('max-width: 900px');
-    expect(css).toMatch(/\.a-tl-timeline-rail::before\s*\{[^}]*left:\s*50%/);
+    expect(css).not.toContain('.a-tl-timeline-rail::before');
+    expect(css).toContain('.a-tl-rail-curve path');
+    expect(css).toMatch(/\.a-tl-rail-node\s*\{[^}]*transform:\s*translateX\(var\(--a-tl-node-shift/);
     expect(css).toContain('.a-tl-rail-item.is-left .a-tl-rail-content');
     expect(css).toContain('@container (max-width: 560px)');
   });

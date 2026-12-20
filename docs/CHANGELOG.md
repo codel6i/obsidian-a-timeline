@@ -3,6 +3,23 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.6.0] - 2026-12-20
+
+### Added（按字数起伏的曲线时间线）
+
+- 把轨道模式的**直线**换成 SVG 曲线：`.a-tl-timeline-rail` 删掉 `::before` 直线，新增 `<svg class="a-tl-rail-curve">` 覆盖层（`position:absolute; inset:0; z-index:0; pointer-events:none`），`path { fill:none; stroke: var(--a-tl-border); stroke-width:2; stroke-linecap:round }`。
+- **节点水平偏移由字数决定**：新增纯函数 `railNodeShift(wordCount, maxWords, side)`（`src/rail-curve.ts`）：`ratio = wordCount / maxWords`，`amplitude = 40 × (0.2 + 0.8 × √ratio)`，右栏为正、左栏为负（`RAIL_CURVE_MAX_SHIFT = 40`）；节点用 `transform: translateX(var(--a-tl-node-shift))` 移动（0.2s 过渡），因此字数越多，曲线在该处越向外鼓。
+- **平滑路径**：`buildSmoothPath(points)` 用 Catmull-Rom → 三次贝塞尔，依次穿过「顶部 → 月份胶囊 → 节点 → 间隔胶囊 → … → 底部」；`drawRailCurve()` 用 `getBoundingClientRect()` 量取锚点中心（含已偏移的节点），在 `requestAnimationFrame` 中重画；`ResizeObserver`（观察 contentEl）在窗口/侧栏宽度变化时重绘；`renderRailList()` 每次重渲染后调度。
+- 窄容器（`@container (max-width: 560px)`）里 `.a-tl-rail-node { transform: none }`，曲线贴回单列左侧；
+- 版本 0.6.0；`main.js` 121,122 字节。
+
+### Tests
+
+- 新增 `tests/rail-curve.test.ts`（4 用例）：偏移随字数单调、左右符号相反、0 字保留最小摆动 8px、封顶 40px、`buildSmoothPath` 端点到点/贝塞尔段数/无 NaN、空与单点输入。测试文件 15 → **16**，用例 225 → **229**。
+- `tests/views.test.ts`：轨道用例的条目设定字数 60/20/40/10，断言 `--a-tl-node-shift` 为 `40px` / `-26px`。
+- `tests/styles.test.ts`：断言不再有 `.a-tl-timeline-rail::before`、存在 `.a-tl-rail-curve path` 与节点 `translateX(var(--a-tl-node-shift))` 规则。
+- 结果：`tsc` 0 错误；`vitest` 16 文件 / 229 用例通过；测试库 `verify` 23/23 并同步 v0.6.0。
+
 ## [0.5.1] - 2026-12-20
 
 ### Fixed（字体与 Obsidian 系统/界面字体一致）

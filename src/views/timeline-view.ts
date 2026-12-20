@@ -13,6 +13,7 @@ import {
 import { daysBetween, formatIsoForDisplay, relativeDayLabel, todayIso, weekdayName } from '../date-utils';
 import { MOOD_OPTIONS, moodColor, moodOption } from '../mood';
 import { computeStreak, moodTrend } from '../mood-stats';
+import { buildSmoothPath, railNodeShift, type RailPoint } from '../rail-curve';
 import type { JournalEntry, MoodScore } from '../types';
 
 export const VIEW_TYPE_TIMELINE = 'a-timeline-timeline';
@@ -42,6 +43,8 @@ export class TimelineView extends ItemView {
   private statsEl: HTMLElement | null = null;
   private listEl: HTMLElement | null = null;
   private unsubscribe: (() => void) | null = null;
+  private railCurveFrame: number | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: ATimelinePlugin) {
     super(leaf);
@@ -66,6 +69,10 @@ export class TimelineView extends ItemView {
     this.collapsed = this.readCollapsedPreference();
     this.viewMode = this.readViewMode();
     this.buildLayout();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.scheduleRailCurve());
+      this.resizeObserver.observe(this.contentEl);
+    }
     this.unsubscribe = this.plugin.onDataChange(() => this.refresh());
     this.refresh();
   }
@@ -73,6 +80,12 @@ export class TimelineView extends ItemView {
   async onClose(): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    if (this.railCurveFrame !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.railCurveFrame);
+    }
+    this.railCurveFrame = null;
   }
 
   private resetLimit(): void {
@@ -466,9 +479,68 @@ export class TimelineView extends ItemView {
     }
   }
 
+  private scheduleRailCurve(): void {
+    if (typeof requestAnimationFrame !== 'function') {
+      this.drawRailCurve();
+      return;
+    }
+    if (this.railCurveFrame !== null) cancelAnimationFrame(this.railCurveFrame);
+    this.railCurveFrame = requestAnimationFrame(() => {
+      this.railCurveFrame = null;
+      this.drawRailCurve();
+    });
+  }
+
+  private drawRailCurve(): void {
+    const rail = this.listEl?.querySelector('.a-tl-timeline-rail') as HTMLElement | null;
+    if (!rail) return;
+    const railRect = rail.getBoundingClientRect();
+    const width = rail.clientWidth || railRect.width;
+    const height = railRect.height;
+    if (!width || !height) return; // no layout yet (e.g. jsdom)
+
+    const anchors = rail.querySelectorAll<HTMLElement>(
+      '.a-tl-rail-month-label, .a-tl-rail-gap-label, .a-tl-rail-node',
+    );
+    if (anchors.length === 0) return;
+    const points: RailPoint[] = [];
+    anchors.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      points.push({
+        x: r.left - railRect.left + r.width / 2,
+        y: r.top - railRect.top + r.height / 2,
+      });
+    });
+    const d = buildSmoothPath([
+      { x: points[0].x, y: 0 },
+      ...points,
+      { x: points[points.length - 1].x, y: height },
+    ]);
+    if (!d) return;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    let svg = rail.querySelector('.a-tl-rail-curve') as SVGSVGElement | null;
+    if (!svg) {
+      svg = document.createElementNS(svgNS, 'svg') as SVGSVGElement;
+      svg.classList.add('a-tl-rail-curve');
+      svg.setAttribute('aria-hidden', 'true');
+      rail.insertBefore(svg, rail.firstChild);
+    }
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    let path = svg.querySelector('path');
+    if (!path) {
+      path = document.createElementNS(svgNS, 'path');
+      svg.appendChild(path);
+    }
+    path.setAttribute('d', d);
+  }
+
   private renderRailList(list: HTMLElement, groups: TimelineGroup[], today: string): void {
     const rail = list.createDiv({ cls: 'a-tl-timeline-rail' });
     rail.setAttribute('aria-label', this.plugin.t('timeline.timelineAria'));
+    const maxWords = Math.max(1, ...groups.flatMap((group) => group.entries.map((entry) => entry.wordCount)));
     for (const group of groups) {
       const section = rail.createDiv({ cls: 'a-tl-rail-group' });
       const monthRow = section.createDiv({ cls: 'a-tl-rail-month' });
@@ -491,12 +563,20 @@ export class TimelineView extends ItemView {
             gapLabel.createSpan({ text: this.plugin.t('timeline.gapDays', { days: gap }) });
           }
         }
-        section.appendChild(this.renderRailItem(entry, today, index % 2 === 0 ? 'is-right' : 'is-left'));
+        section.appendChild(
+          this.renderRailItem(entry, today, index % 2 === 0 ? 'is-right' : 'is-left', maxWords),
+        );
       });
     }
+    this.scheduleRailCurve();
   }
 
-  private renderRailItem(entry: JournalEntry, today: string, side: 'is-left' | 'is-right'): HTMLElement {
+  private renderRailItem(
+    entry: JournalEntry,
+    today: string,
+    side: 'is-left' | 'is-right',
+    maxWords: number,
+  ): HTMLElement {
     const lang = this.plugin.language;
     const item = createDiv({ cls: 'a-tl-rail-item ' + side });
     item.setAttribute('role', 'listitem');
@@ -505,6 +585,7 @@ export class TimelineView extends ItemView {
 
     const axis = item.createDiv({ cls: 'a-tl-rail-axis' });
     const node = axis.createSpan({ cls: 'a-tl-rail-node' });
+    node.style.setProperty('--a-tl-node-shift', railNodeShift(entry.wordCount, maxWords, side) + 'px');
     const mood = this.plugin.moods.getRecord(entry.date);
     if (mood) {
       node.addClass('has-mood');

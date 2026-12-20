@@ -552,6 +552,38 @@
 
 - `Ctrl+R` 重载后，在 Obsidian 设置→外观→字体里换界面字体，插件视图、弹窗、搜索框、日期输入的字体会跟着变。
 
+## 21. 按字数起伏的曲线时间线（AT-TR-016）
+
+- 日期：2026-12-20 · 版本：v0.6.0 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 21.1 需求
+
+- 用户：时间线不要直线，要按每篇日记字数多少设计成曲线。
+
+### 21.2 实现
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 节点偏移 | `railNodeShift(wordCount, maxWords, side)`：`40 × (0.2 + 0.8 × √(words/maxWords))`，右正左负，封顶 `RAIL_CURVE_MAX_SHIFT = 40` | `src/rail-curve.ts` |
+| 平滑曲线 | `buildSmoothPath(points)` Catmull-Rom → cubic Bezier | `src/rail-curve.ts` |
+| 绘制 | `scheduleRailCurve()`（rAF）+ `drawRailCurve()`（getBoundingClientRect 量锚点、插 `<svg class="a-tl-rail-curve"><path>`）；`ResizeObserver` 重绘 | `src/views/timeline-view.ts` |
+| 样式 | 删除 `.a-tl-timeline-rail::before` 直线；`.a-tl-rail-curve` 绝对定位 z-index 0；`.a-tl-rail-node { transform: translateX(var(--a-tl-node-shift, 0px)); transition: transform .2s }`；`.a-tl-rail-item { position:relative; z-index:1 }`；窄容器 `transform:none` | `styles.css` |
+| 测试 | 新增 `tests/rail-curve.test.ts`（4）；views 轨道用例设定字数并断言节点偏移 `40px`/`-26px`；styles 断言曲线/偏移规则、无 `::before` | `tests/` |
+| 测试库 | 同步 v0.6.0；verify 样式检查加入 `.a-tl-rail-curve`，23/23 | 测试库 |
+
+### 21.3 执行结果（2026-12-20 11:38）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 16 文件 / **229** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 121,122 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 21.4 待人工确认
+
+- `Ctrl+R` 重载后切轨道模式：曲线应随着字数多的条目（如 12-20 的 59 字、12-19 的 65 字）向外鼓，字数少的（20 字左右）贴近中线；拉伸窗口宽度/侧栏后曲线自动重画。
+
 ---
 
 ### 变更记录（本文件）
@@ -573,3 +605,4 @@
 | 2026-12-20 | 追加 AT-TR-013 | v0.4.1：时间线轨道整体右移（rail padding-left: 24px）；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-014 | v0.5.0：时间线轨道改居中交替布局（最大 900px、左右交替、居中胶囊、窄容器单列）；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-015 | v0.5.1：字体统一绑定 Obsidian 界面字体（`var(--font-interface)`），表单控件继承；225 用例通过、verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-016 | v0.6.0：时间线轨道改按字数起伏的 SVG 曲线（节点偏移 ±40px 封顶）；16 文件 / 229 用例、verify 23/23 |
