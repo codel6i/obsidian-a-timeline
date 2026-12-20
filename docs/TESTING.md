@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.2.0 · 最后更新：2026-12-19
+> 版本：v0.2.1 · 最后更新：2026-12-20
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -37,7 +37,7 @@ npm run build       # esbuild 打包
 
 ## 4. 用例清单
 
-> 当前合计：**14 个测试文件 / 212 个用例**（v0.2.0）。
+> 当前合计：**15 个测试文件 / 216 个用例**（v0.2.1）。
 
 ### 4.1 date-utils.test.ts（27）
 
@@ -123,7 +123,14 @@ npm run build       # esbuild 打包
 | CalendarView（UI 交互） | 月度摘要与 5 色图例、周末类、键盘提示；`role=gridcell` 与 aria-label（日期/今天/篇数/心情）、`data-date`；roving tabindex 唯一且方向键移动；跨月方向键切月并聚焦；PageUp/PageDown 与 `M` 快捷键；点击非本月格子切月不触发打开；Enter 激活；工具栏打开时间线 |
 | TimelineView（UI 交互） | 7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
 
-### 4.14 modals.test.ts（9，jsdom）
+### 4.14 styles.test.ts（4，node）
+
+- CSS 括号配平；
+- `:where(.a-tl-view, .a-tl-modal) button` 重置规则存在并包含 `height: auto` / `min-height: 0` / `white-space: normal`，且不存在旧的 `.a-tl-view button,\n.a-tl-modal button {` 高特异性覆盖（回归「趋势条/心情选项内容折叠」）；
+- 视图/弹窗主 UI 类名存在（cal-cell、mood-trend、trend-day、mood-options、mood-option、card、empty、load-more、modal-footer 等）；
+- `@container`、`prefers-reduced-motion`、`:focus-visible` 兜底保留。
+
+### 4.15 modals.test.ts（9，jsdom）
 
 | 弹窗 | 覆盖点 |
 | --- | --- |
@@ -138,7 +145,7 @@ npm run build       # esbuild 打包
 - [ ] M1 安装：把 `main.js`/`manifest.json`/`styles.css` 放入 `<vault>/.obsidian/plugins/a-timeline/`，启用成功，无控制台报错。
 - [ ] M2 命令：命令面板能看到并执行「打开日历」「打开时间线」「记录今天的心情」「创建或打开今天的日记」；ribbon 图标可打开日历。
 - [ ] M3 日历：月份切换、回到今天正确；周起始日切换后表头与格子同步；窄侧栏下格子不溢出。
-- [ ] M4 索引：在日记目录新增/修改/删除/重命名 `YYYY-MM-DD.md`，日历与时间线在约 0.5 秒内更新；目录外文件不进入索引。
+- [ ] M4 索引：在日记目录（年/月文件夹 `Timeline/Daily/<YYYY>/<MM>/`，`dateFormat: YYYY/MM/YYYY-MM-DD`）新增/修改/删除/重命名 `YYYY-MM-DD.md`，日历与时间线在约 0.5 秒内更新；目录外文件不进入索引。
 - [ ] M5 日期解析：无 frontmatter 日期时按文件名识别；frontmatter `date` 优先；`YYYY/MM/YYYY-MM-DD` 嵌套目录可识别。
 - [ ] M6 打开/新建：点有日记的日期打开正确笔记；点空日期弹确认框，确认后按模板创建并打开；模板里的 `{{date}}`/`{{title}}` 被替换。
 - [ ] M7 心情：日历 `+`/`✎` 打开弹窗；保存后格子出现色点/色条；编辑保留；删除后消失；JSON 文件内容正确；重启 Obsidian 后仍在。
@@ -151,6 +158,7 @@ npm run build       # esbuild 打包
 - [ ] M14 键盘：日历方向键/PageUp·PageDown/Enter/M 行为正确，焦点环可见，roving tabindex 不丢焦点；时间线卡片 Enter/Space 打开笔记。
 - [ ] M15 时间线趋势条：显示近 7 天、今天高亮、有心情的日子着色/emoji、点击某天打开对应日期的心情弹窗。
 - [ ] M16 弹窗与设置：心情弹窗预设标签 chips 点击/输入双向同步；创建确认弹窗显示路径预览；设置页分组标题、心情图例、恢复默认设置生效且不删除数据。
+- [ ] M17 宿主按钮样式（v0.2.1）：时间线 7 天趋势条的星期文字完整显示、心情弹窗五级卡片高度正常、标签 chips 完整；新建 2026-12-18 日记生成在 `Timeline/Daily/2026/12/` 目录下。
 
 ## 6. 未覆盖 / 已知测试盲区
 

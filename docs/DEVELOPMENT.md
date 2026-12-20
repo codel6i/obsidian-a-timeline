@@ -1,6 +1,6 @@
 # 开发文档 — A Timeline
 
-> 版本：v0.2.0 · 最后更新：2026-12-19
+> 版本：v0.2.1 · 最后更新：2026-12-20
 > 相关文档：[README](../README.md) · [CHANGELOG](./CHANGELOG.md) · [TESTING](./TESTING.md) · [TEST-REPORT](./TEST-REPORT.md)
 
 ## 1. 目标与范围
@@ -203,7 +203,7 @@ interface MoodMetadata { version: 1; updatedAt: string; moods: Record<'YYYY-MM-D
 
 ### 8.1 本地测试库（vault）
 
-本地开发测试使用独立 vault：`D:\dev\obsidian_dev\a-timeline-test-vault`（独立 git 仓库，仅本地测试，不放真实笔记）。
+本地开发测试使用独立 vault：`D:\dev\obsidian_dev\a-timeline-test-vault`（独立 git 仓库，仅本地测试，不放真实笔记）。日记按**年/月文件夹** `Timeline/Daily/<YYYY>/<MM>/<YYYY-MM-DD>.md` 存放，设置 `dateFormat: YYYY/MM/YYYY-MM-DD`（插件通过 `relativePath` 匹配嵌套日期模式，新建笔记自动创建年/月目录）。
 
 1. 在插件仓库 `npm run build`。
 2. 在测试库 `npm run sync`（即 `node scripts/install-plugin.mjs`，复制 `main.js` / `manifest.json` / `styles.css` 到 `.obsidian/plugins/a-timeline`）。
@@ -239,6 +239,7 @@ interface MoodMetadata { version: 1; updatedAt: string; moods: Record<'YYYY-MM-D
 4. **反馈**：可点击元素 hover 有边界色/上浮阴影，点击有 `scale(0.98)`，focus-visible 有 2px 强调色焦点环；`prefers-reduced-motion` 时关闭过渡。
 5. **无障碍**：格子为 `role="gridcell"` 且带完整 `aria-label`；弹窗选项与标签 chips 使用 `aria-pressed`；卡片 `role="link"` + `aria-label`；颜色信息都配有文字/aria 描述；键盘可完成全部核心操作。
 6. **响应式**：`.a-tl-view { container-type: inline-size }`，用 `@container` 在窄侧栏（≤420px / ≤300px）隐藏次要文本、缩小格子/封面、隐藏图例，不产生横向滚动。
+7. **宿主样式兼容（v0.2.1）**：Obsidian 的全局 `button` 规则固定了 `height: var(--input-height)` 与 `white-space: nowrap`，多行自定义按钮（趋势条日按钮、心情选项、标签 chips）会被裁切/折叠。必须用**零特异性**选择器 `:where(.a-tl-view, .a-tl-modal) button { height: auto; min-height: 0; white-space: normal; box-shadow: none; text-shadow: none; font-family: inherit; line-height: 1.4; }` 重置，单行胶囊按钮再显式 `white-space: nowrap`；不要用 `.a-tl-view button`（特异性高于单类选择器，会覆盖 `.a-tl-cal-mood-btn` 的 20px 尺寸）。
 
 ### 11.2 日历
 

@@ -3,6 +3,31 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.2.1] - 2026-12-20
+
+### Fixed（UI）
+
+- **按钮内容被折叠/裁剪**：Obsidian 的全局 `button` 规则为所有按钮设置了固定高度 `height: var(--input-height)` 与 `white-space: nowrap`，导致插件里多行自定义按钮（时间线顶部「近 7 天心情」趋势条、心情弹窗五级选项、标签 chips 等）的文字被截断/折叠。修复：`styles.css` 用**零特异性**重置 `:where(.a-tl-view, .a-tl-modal) button { height: auto; min-height: 0; box-shadow: none; text-shadow: none; white-space: normal; line-height: 1.4; text-transform: none; letter-spacing: normal; font-family: inherit; }`，单行胶囊按钮（`.a-tl-btn`、`.a-tl-mood-chip`、`.a-tl-favorite-toggle`、`.a-tl-clear-btn`、`.a-tl-label-chip`、`.a-tl-mood-option-label`）再显式 `white-space: nowrap`。`.a-tl-cal-mood-btn` 的 20×20 尺寸由类规则覆盖，不受影响。
+- 版本 0.2.0 → 0.2.1（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 重新构建（109,769 字节）。
+
+### Added
+
+- `tests/styles.test.ts`（4 用例）：CSS 括号配平；按钮高度重置规则存在且为 `:where(...)` 零特异性；主要 UI 类名存在；`@container` / `prefers-reduced-motion` / `:focus-visible` 兜底保留。
+
+### Changed（本地测试库）
+
+- `D:\dev\obsidian_dev\a-timeline-test-vault` 日记改为**年/月二级文件夹**：`Timeline/Daily/<YYYY>/<MM>/<YYYY-MM-DD>.md`（2026/12:7、2026/11:2、2026/10:2、2025/12:1、2024/12:1）；`ideas.md` 与 `2026-02-30.md` 保留在 `Timeline/Daily` 根目录作为跳过夹具。
+- 测试库插件设置 `dateFormat` 改为 `YYYY/MM/YYYY-MM-DD`（`data.json` 与 `scripts/data.default.json`）；新建 2026-12-18 的路径变为 `Timeline/Daily/2026/12/2026-12-18.md`（自动建年/月目录）。
+- `scripts/verify-vault.mjs` 升级：递归扫描 + 按 `dateFormat` 解析相对路径 + 年/月结构/篇数检查，共 22 项；测试库同步插件 v0.2.1 并提交（`3be4b29`）。
+- 清理手动测试在测试库根目录产生的空笔记 `2026-12-20.md`；纳入 Obsidian 生成的 `appearance.json` / `core-plugins.json`。
+
+### Tests
+
+- `npx tsc --noEmit`：0 错误。
+- `npx vitest run`：15 个测试文件 / 216 个用例全部通过（新增 styles 4）。
+- `node build.mjs`：`main.js` 109,769 字节。
+- 测试库夹具自检：22/22 通过；插件真实逻辑对嵌套年/月目录校验：14/14 通过（索引 13 / 跳过 2、嵌套路径日期解析、frontmatter 优先、筛选、分组、创建路径、模板）。
+
 ## [Unreleased]
 
 ### Added（本地测试库，2026-12-20）

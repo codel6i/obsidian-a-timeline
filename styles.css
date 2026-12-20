@@ -27,10 +27,20 @@
   display: none !important;
 }
 
-.a-tl-view button,
-.a-tl-modal button {
-  font-family: inherit;
+/* Obsidian gives every <button> a fixed height (--input-height) and nowrap.
+   Our custom buttons (trend days, mood options, chips) stack multi-line
+   content, so reset the box with zero added specificity and let each class
+   opt back into its own sizing. */
+:where(.a-tl-view, .a-tl-modal) button {
+  height: auto;
+  min-height: 0;
   box-shadow: none;
+  text-shadow: none;
+  font-family: inherit;
+  white-space: normal;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .a-tl-view button:focus-visible,
@@ -55,6 +65,7 @@
   color: var(--text-normal);
   font-size: 0.84em;
   line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
 }
@@ -796,6 +807,7 @@
   color: var(--text-muted);
   font-size: 0.76em;
   line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease, transform 0.1s ease;
 }
@@ -824,6 +836,7 @@
   color: var(--text-muted);
   font-size: 0.76em;
   line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
 }
@@ -858,6 +871,7 @@
   color: var(--text-muted);
   font-size: 0.76em;
   line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -1248,6 +1262,7 @@
 .a-tl-mood-option-label {
   font-size: 0.78em;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .a-tl-mood-option.is-selected .a-tl-mood-option-label {
@@ -1270,6 +1285,7 @@
   color: var(--text-muted);
   font-size: 0.76em;
   line-height: 1.5;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
 }

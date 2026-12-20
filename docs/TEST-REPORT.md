@@ -174,6 +174,41 @@
 - 未在 Obsidian GUI 中实际打开该测试库（已登记到本机仓库列表并备份 `obsidian.json`）；界面渲染/点击/拖拽等交互仍按 §5 手工清单在测试库中人工确认。
 - 测试库已独立 git 管理（commit `47471a8` init + gitattributes），插件产物同步后需重新 `npm run sync`。
 
+## 9. UI 修复与测试库年/月目录（AT-TR-004）
+
+- 日期：2026-12-20 · 版本：v0.2.1 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 9.1 问题
+
+- 测试库实机截图显示：时间线顶部「共 13 条记录 / 连续记录 3 天 + 近 7 天心情」区域（红框）内容被折叠 —— 星期文字被裁剪。根因：Obsidian 全局 `button { height: var(--input-height); white-space: nowrap; }` 限制了我们多行自定义按钮（`.a-tl-trend-day`、`.a-tl-mood-option` 等）的高度。
+- 需求：测试库日记目录改为**年文件夹/月文件夹**（`Timeline/Daily/<YYYY>/<MM>/`）。
+
+### 9.2 修复 / 变更
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 按钮高度重置 | `:where(.a-tl-view, .a-tl-modal) button { height: auto; min-height: 0; white-space: normal; box-shadow: none; text-shadow: none; font-family: inherit; line-height: 1.4; text-transform: none; letter-spacing: normal; }`（零特异性，不覆盖单类尺寸） | `styles.css` |
+| 单行按钮 nowrap | `.a-tl-btn` / `.a-tl-mood-chip` / `.a-tl-favorite-toggle` / `.a-tl-clear-btn` / `.a-tl-label-chip` / `.a-tl-mood-option-label` | `styles.css` |
+| CSS 回归测试 | 新增 `tests/styles.test.ts`（4 用例） | `tests/styles.test.ts` |
+| 版本 / 构建 | 0.2.0 → 0.2.1；`main.js` 109,769 字节；同步到测试库 | `manifest.json` / `package.json` / `main.js` |
+| 测试库目录 | 笔记迁入 `Timeline/Daily/<YYYY>/<MM>/`（2026/12:7、2026/11:2、2026/10:2、2025/12:1、2024/12:1）；`dateFormat` → `YYYY/MM/YYYY-MM-DD`；新建 12-18 路径 → `Timeline/Daily/2026/12/2026-12-18.md` | 测试库 |
+| 夹具自检 | `verify-vault.mjs` 升级为递归扫描 + 相对路径日期解析 + 年/月结构检查，22 项 | 测试库 `scripts/` |
+| 清理 | 删除手动测试产生的根目录空文件 `2026-12-20.md` | 测试库 |
+
+### 9.3 执行结果（2026-12-20）
+
+| 检查项 | 命令 | 结果 |
+| --- | --- | --- |
+| 类型检查 | `npx tsc --noEmit` | ✅ 0 错误 |
+| 测试 | `npx vitest run` | ✅ 15 个文件 / 216 个用例通过（新增 styles 4） |
+| 构建 | `node build.mjs` | ✅ `main.js` 109,769 字节 |
+| 测试库夹具自检 | `cd ../a-timeline-test-vault && npm run verify` | ✅ 22/22 通过 |
+| 插件逻辑（嵌套年/月目录） | esbuild 临时脚本导入 `src` 模块读取 vault | ✅ 14/14 通过：索引 13 / 跳过 2；`2026/12/2026-12-20.md`；`2025/12`、`2024/12` 往年今日；`2026-12-10.md→12-11`；收藏 3 / 封面 4；心情 12 / 连续 3；筛选工作=3、#travel=3、心情2=3、收藏=3、封面=4、12月=7、work+心情1=12-19；分组 7/2/2/1/1；创建路径 `Timeline/Daily/2026/12/2026-12-18.md`；模板展开成功 |
+
+### 9.4 待人工确认
+
+- 测试库所在 Obsidian 进程在修复期间处于运行状态：需 `Ctrl+R`（Reload app without saving）或停用/启用 **A Timeline** 以加载 v0.2.1 与新的 `dateFormat` 设置，然后确认趋势条星期文字与心情弹窗选项不再折叠、年/月目录索引正常。
+
 ---
 
 ### 变更记录（本文件）
@@ -183,3 +218,4 @@
 | 2026-12-19 | 创建本报告 | 记录 v0.1.0 首轮/复测结果与缺陷修复 |
 | 2026-12-19 | 追加 AT-TR-002 | 记录 v0.2.0 UI 优化：212 用例通过、构建 109,769 字节、无失败 |
 | 2026-12-20 | 追加 AT-TR-003 | 记录本地测试库创建与验证：夹具自检 21/21、插件逻辑校验 26/26 |
+| 2026-12-20 | 追加 AT-TR-004 | v0.2.1：修复按钮高度折叠、测试库年/月目录、216 用例通过、夹具自检 22/22、逻辑校验 14/14 |
