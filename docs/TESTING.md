@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.2.2 · 最后更新：2026-12-20
+> 版本：v0.2.3 · 最后更新：2026-12-20
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -37,7 +37,7 @@ npm run build       # esbuild 打包
 
 ## 4. 用例清单
 
-> 当前合计：**15 个测试文件 / 217 个用例**（v0.2.2）。
+> 当前合计：**15 个测试文件 / 218 个用例**（v0.2.3）。
 
 ### 4.1 date-utils.test.ts（27）
 
@@ -123,12 +123,13 @@ npm run build       # esbuild 打包
 | CalendarView（UI 交互） | 月度摘要与 5 色图例、周末类、键盘提示；`role=gridcell` 与 aria-label（日期/今天/篇数/心情）、`data-date`；roving tabindex 唯一且方向键移动；跨月方向键切月并聚焦；PageUp/PageDown 与 `M` 快捷键；点击非本月格子切月不触发打开；Enter 激活；工具栏打开时间线；「今天」按钮从其它月份回到当前月、聚焦今天、`is-today-pulse` 脉冲（900ms 后移除）与 `title` 提示 |
 | TimelineView（UI 交互） | 7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
 
-### 4.14 styles.test.ts（4，node）
+### 4.14 styles.test.ts（5，node）
 
 - CSS 括号配平；
 - `:where(.a-tl-view, .a-tl-modal) button` 重置规则存在并包含 `height: auto` / `min-height: 0` / `white-space: normal`，且不存在旧的 `.a-tl-view button,\n.a-tl-modal button {` 高特异性覆盖（回归「趋势条/心情选项内容折叠」）；
 - 视图/弹窗主 UI 类名存在（cal-cell、mood-trend、trend-day、mood-options、mood-option、card、empty、load-more、modal-footer 等）；
-- `@container`、`prefers-reduced-motion`、`:focus-visible` 兜底保留。
+- `@container`、`prefers-reduced-motion`、`:focus-visible` 兜底保留；
+- 覆盖 Obsidian `.workspace-leaf-content .view-content` 内边距的规则存在（v0.2.3）：`.workspace-leaf-content .view-content.a-tl-view`、时间线变体含 `padding-top: 0`，且 `.a-tl-tl-topbar` 为 `position: sticky; top: 0`（回归粘性顶栏上方空白/穿透）。
 
 ### 4.15 modals.test.ts（9，jsdom）
 

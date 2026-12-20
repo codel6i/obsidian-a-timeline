@@ -22,6 +22,20 @@
   container-type: inline-size;
 }
 
+/* Obsidian sets `.workspace-leaf-content .view-content { padding: var(--size-4-3) ...;
+   overflow: auto }` (specificity 0,2,0). Our view class lives on that same element,
+   so a plain `.a-tl-view` padding rule loses: the leftover top padding keeps the
+   sticky timeline topbar ~12px below the scrollport, leaving a blank gap at the top
+   of the view and letting scrolled cards show above the topbar. Match Obsidian's
+   specificity so the padding we intend actually applies (timeline top padding = 0). */
+.workspace-leaf-content .view-content.a-tl-view {
+  padding: 10px 12px 28px;
+}
+
+.workspace-leaf-content .view-content.a-tl-view.a-tl-timeline-view {
+  padding-top: 0;
+}
+
 .a-tl-view .is-hidden,
 .a-tl-modal .is-hidden {
   display: none !important;

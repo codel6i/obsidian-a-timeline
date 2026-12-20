@@ -243,6 +243,36 @@
 
 - 在 Obsidian 中 `Ctrl+R` 重载：点「今天」看脉冲与提示；文件浏览器中年/月文件夹显示日历图标（若未显示，检查 设置 → 外观 → CSS 代码片段 → `timeline-folder-icons` 是否启用）。
 
+## 11. 修复时间线粘性顶栏上方空白 / 卡片穿透（AT-TR-006）
+
+- 日期：2026-12-20 · 版本：v0.2.3 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 11.1 现象与根因
+
+- 截图显示：时间线未滚动时，「时间线」标题上方有一段空白（红框）；向下滚动后，卡片内容从顶栏上方透出（红框）。
+- 根因：Obsidian `.workspace-leaf-content .view-content { padding: var(--size-4-3) ...; }`（特异性 0,2,0）覆盖插件 `.a-tl-view`（0,1,0）的 padding → 滚动容器保留 12px 顶部内边距；sticky 顶栏不能越过包含块 content box 上界，停在滚动口下方 12px。
+
+### 11.2 修复
+
+| 文件 | 内容 |
+| --- | --- |
+| `styles.css` | 新增 `.workspace-leaf-content .view-content.a-tl-view { padding: 10px 12px 28px; }` 与 `.workspace-leaf-content .view-content.a-tl-view.a-tl-timeline-view { padding-top: 0; }` |
+| `tests/styles.test.ts` | 新增回归用例（+1 → 5，套件总计 218）：规则存在、`padding-top: 0`、顶栏 `position: sticky; top: 0` |
+| 测试库 | 同步 v0.2.3；`verify-vault.mjs` 样式检查加入该规则，仍 23/23 通过 |
+
+### 11.3 执行结果（2026-12-20 10:54）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / 218 用例通过 |
+| `node build.mjs` | ✅ `main.js` 110,477 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 11.4 待人工确认
+
+- Obsidian 中 `Ctrl+R` 重载后：时间线顶部不再有空白；向下滚动时卡片不会出现在顶栏上方（顶栏贴住滚动口、背景不透明）；日历视图左右/上下内边距为 12/10/28。
+
 ---
 
 ### 变更记录（本文件）
@@ -254,3 +284,4 @@
 | 2026-12-20 | 追加 AT-TR-003 | 记录本地测试库创建与验证：夹具自检 21/21、插件逻辑校验 26/26 |
 | 2026-12-20 | 追加 AT-TR-004 | v0.2.1：修复按钮高度折叠、测试库年/月目录、216 用例通过、夹具自检 22/22、逻辑校验 14/14 |
 | 2026-12-20 | 追加 AT-TR-005 | v0.2.2：「今天」按钮提示/脉冲（217 用例通过）、测试库文件夹图标 snippet、verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-006 | v0.2.3：修复时间线粘性顶栏上方空白/穿透（view-content padding 优先级），218 用例通过 |

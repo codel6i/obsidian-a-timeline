@@ -3,6 +3,23 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.2.3] - 2026-12-20
+
+### Fixed（时间线粘性顶栏上方的空白 / 内容穿透）
+
+- **现象**：时间线视图顶部出现一段空白（红框）；向下滚动时，卡片内容会出现在「时间线」标题栏上方，粘性顶栏没有贴住滚动口顶部。
+- **根因**：Obsidian 内置规则 `.workspace-leaf-content .view-content { padding: var(--size-4-3) ...; overflow: auto; }` 特异性为 0,2,0，覆盖了我们 0,1,0 的 `.a-tl-view { padding: 10px 12px 28px; }` 与 `.a-tl-timeline-view { padding-top: 0; }`。滚动容器保留了 12px 顶部内边距；sticky 子元素不能越过包含块（content box）上界，于是 `.a-tl-tl-topbar`（`top: 0`）停在滚动口下方 12px：顶部露出空白、滚动内容从它上面透出。
+- **修复**：新增同等/更高特异性规则：
+  - `.workspace-leaf-content .view-content.a-tl-view { padding: 10px 12px 28px; }`
+  - `.workspace-leaf-content .view-content.a-tl-view.a-tl-timeline-view { padding-top: 0; }`
+  这样日历视图的内边距也终于按预期生效；时间线顶栏贴住顶部，顶栏的 `margin: 0 -12px` 仍与两侧 12px 内边距对齐。
+- 版本 0.2.3（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 重新构建（110,477 字节）。
+
+### Tests
+
+- `tests/styles.test.ts` 新增回归用例「overrides Obsidian view-content padding with matching specificity」：断言存在 `.workspace-leaf-content .view-content.a-tl-view` 规则、时间线规则含 `padding-top: 0`、顶栏仍为 `position: sticky; top: 0`。测试总数 217 → **218**（15 文件）。
+- 结果：`tsc` 0 错误；`vitest` 15 文件 / 218 用例通过；`node build.mjs` 110,477 字节；测试库 `verify` 23/23 通过（样式检查扩展了该规则）；同步插件 v0.2.3。
+
 ## [0.2.2] - 2026-12-20
 
 ### Changed（日历「今天」按钮）

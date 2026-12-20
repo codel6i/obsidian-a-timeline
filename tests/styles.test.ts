@@ -48,4 +48,15 @@ describe('styles.css', () => {
     expect(css).toContain('prefers-reduced-motion');
     expect(css).toContain(':focus-visible');
   });
+
+  it('overrides Obsidian view-content padding with matching specificity', () => {
+    // Only an equally specific rule can override .workspace-leaf-content .view-content.
+    // Without it, the sticky timeline topbar sits ~12px below the scrollport: blank gap
+    // at top and scrolled cards visible above the topbar.
+    expect(css).toContain('.workspace-leaf-content .view-content.a-tl-view');
+    const timelineRule = /\.workspace-leaf-content \.view-content\.a-tl-view\.a-tl-timeline-view\s*\{([^}]*)\}/.exec(css);
+    expect(timelineRule).not.toBeNull();
+    expect(timelineRule?.[1]).toContain('padding-top: 0');
+    expect(css).toMatch(/\.a-tl-tl-topbar\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0;/);
+  });
 });
