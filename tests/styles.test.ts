@@ -89,4 +89,13 @@ describe('styles.css', () => {
     expect(css).toContain('.a-tl-rail-item.is-left .a-tl-rail-content');
     expect(css).toContain('@container (max-width: 560px)');
   });
+
+  it('uses the Obsidian interface font everywhere instead of a hard-coded family', () => {
+    const families = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim());
+    expect(families.length).toBeGreaterThan(0);
+    for (const family of families) expect(['inherit', 'var(--font-interface)']).toContain(family);
+    expect(/\.a-tl-view\s*\{[^}]*font-family:\s*var\(--font-interface\)/.test(css)).toBe(true);
+    expect(/\.a-tl-modal\s*\{[^}]*font-family:\s*var\(--font-interface\)/.test(css)).toBe(true);
+    expect(css).toContain(':where(.a-tl-view, .a-tl-modal) :is(input, select, textarea)');
+  });
 });

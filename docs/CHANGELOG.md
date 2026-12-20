@@ -3,6 +3,20 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.5.1] - 2026-12-20
+
+### Fixed（字体与 Obsidian 系统/界面字体一致）
+
+- `.a-tl-view` 与 `.a-tl-modal` 显式声明 `font-family: var(--font-interface)`，跟随 Obsidian 设置里的「界面字体」；不再依赖继承偶然值。
+- 表单控件字体统一：新增 `:where(.a-tl-view, .a-tl-modal) :is(input, select, textarea) { font-family: inherit; font-size: inherit; letter-spacing: normal; text-transform: none; }`（此前输入框/下拉走浏览器默认字体，与界面字体不一致）；`button` 的 `font-family: inherit` 保留。
+- 全文件核查：`styles.css` 中 `font-family` 只有两种取值——`var(--font-interface)` 与 `inherit`，无硬编码字体名。
+- 版本 0.5.1；`main.js` 117,334 字节（JS 未变）。
+
+### Tests
+
+- `tests/styles.test.ts` 新增用例「uses the Obsidian interface font everywhere instead of a hard-coded family」：收集所有 `font-family` 取值只允许 `var(--font-interface)`/`inherit`，并断言 `.a-tl-view`、`.a-tl-modal` 及各表单控件继承规则存在。styles 6 → 7；总数 224 → **225**。
+- 结果：`tsc` 0 错误；`vitest` 15 文件 / 225 用例通过；测试库 `verify` 23/23 并同步 v0.5.1。
+
 ## [0.5.0] - 2026-12-20
 
 ### Changed（时间线轨道改为居中交替布局）

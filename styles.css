@@ -19,6 +19,7 @@
 .a-tl-view {
   padding: 10px 12px 28px;
   color: var(--text-normal);
+  font-family: var(--font-interface);
   container-type: inline-size;
 }
 
@@ -55,6 +56,13 @@
   line-height: 1.4;
   text-transform: none;
   letter-spacing: normal;
+}
+
+:where(.a-tl-view, .a-tl-modal) :is(input, select, textarea) {
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .a-tl-view button:focus-visible,
@@ -1232,6 +1240,7 @@
 .a-tl-modal {
   padding: 2px;
   color: var(--text-normal);
+  font-family: var(--font-interface);
 }
 
 .a-tl-modal h3 {

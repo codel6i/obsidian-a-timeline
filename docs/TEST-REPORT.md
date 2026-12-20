@@ -521,6 +521,37 @@
 
 - `Ctrl+R` 重载后看轨道模式：竖轴居中、卡片左右交替、卡片宽度为半栏（最大 900px 居中）；月份胶囊与「间隔 N 天」在轴中间；把面板拉窄到 ≤560px 会回落单列。
 
+## 20. 字体统一为 Obsidian 界面字体（AT-TR-015）
+
+- 日期：2026-12-20 · 版本：v0.5.1 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 20.1 背景
+
+- 用户要求插件字体与软件系统/界面字体一致，能被主体插件应用。核查：Obsidian body 用 `font-family: var(--font-interface)`；我们的视图片段没有 `font-family` 覆盖（继承应生效），但 `input`/`select`/`textarea` 没有继承声明（Obsidian 全局只给 `select` 设了字体，文本输入走浏览器默认字体），且未显式绑定 `--font-interface`。
+
+### 20.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 视图/弹窗绑定界面字体 | `.a-tl-view`、`.a-tl-modal` 加 `font-family: var(--font-interface)` | `styles.css` |
+| 表单控件继承 | `:where(.a-tl-view, .a-tl-modal) :is(input, select, textarea) { font-family: inherit; font-size: inherit; letter-spacing: normal; text-transform: none; }` | `styles.css` |
+| 字体取值核查 | 全部 `font-family` 只有 `var(--font-interface)` / `inherit`，无硬编码字体 | `styles.css` |
+| 测试 | styles 新增字体用例（fonts 取值白名单、视图/弹窗绑定、控件继承）→ 7 用例，总数 225 | `tests/styles.test.ts` |
+| 测试库 | 同步 v0.5.1；verify 23/23 | 测试库 |
+
+### 20.3 执行结果（2026-12-20 11:35）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / **225** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 117,334 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 20.4 待人工确认
+
+- `Ctrl+R` 重载后，在 Obsidian 设置→外观→字体里换界面字体，插件视图、弹窗、搜索框、日期输入的字体会跟着变。
+
 ---
 
 ### 变更记录（本文件）
@@ -541,3 +572,4 @@
 | 2026-12-20 | 追加 AT-TR-012 | v0.4.0：新增时间线轨道视图（列表⇄轨道切换、竖轴/节点/月份/间隔、记忆）；224 用例通过、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-013 | v0.4.1：时间线轨道整体右移（rail padding-left: 24px）；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-014 | v0.5.0：时间线轨道改居中交替布局（最大 900px、左右交替、居中胶囊、窄容器单列）；verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-015 | v0.5.1：字体统一绑定 Obsidian 界面字体（`var(--font-interface)`），表单控件继承；225 用例通过、verify 23/23 |
