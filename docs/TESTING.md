@@ -133,6 +133,7 @@ npm run build       # esbuild 打包
 ## 5. 手工验收清单（真实 Obsidian 环境）
 
 > 无法在 CI 中自动化的宿主行为，发版前逐项勾选，结果记录到 `docs/TEST-REPORT.md`。
+> 手工验收使用本地测试库 `D:\dev\obsidian_dev\a-timeline-test-vault`（预装插件与全套夹具，见其 `README.md`；`npm run verify` 做夹具自检）。
 
 - [ ] M1 安装：把 `main.js`/`manifest.json`/`styles.css` 放入 `<vault>/.obsidian/plugins/a-timeline/`，启用成功，无控制台报错。
 - [ ] M2 命令：命令面板能看到并执行「打开日历」「打开时间线」「记录今天的心情」「创建或打开今天的日记」；ribbon 图标可打开日历。

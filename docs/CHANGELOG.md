@@ -5,7 +5,17 @@
 
 ## [Unreleased]
 
-（暂无）
+### Added（本地测试库，2026-12-20）
+
+- 在 `D:\dev\obsidian_dev\a-timeline-test-vault` 新建**本地 Obsidian 测试 vault**（独立 git 仓库，仅用于本地开发测试）：
+  - `.obsidian/plugins/a-timeline` 预装 v0.2.0 构建产物 + 测试用 `data.json`（`dailyFolder=Timeline/Daily`、`templatePath=Templates/Daily.md`、`metadataPath=Timeline/timeline-metadata.json`）；`community-plugins.json` 预启用插件；`app.json` 设 `safeMode: false`
+  - `Timeline/Daily`：13 篇可索引日记（覆盖 frontmatter 日期优先 `2026-12-10.md→12-11`、同日两篇 `2026-12-12`、往年今日 `2025-12-20`/`2024-12-20`、收藏 `favorite`/`star`、封面 wiki 与 markdown 图片、缺日期 `2026-12-18`）+ `ideas.md`/`2026-02-30.md` 跳过夹具 + `Outside/` 目录外反例
+  - `Timeline/timeline-metadata.json`：12 条心情记录（五级齐全、连续 3 天 12-18/19/20、有心情无日记的 12-18/12-01）
+  - `Templates/Daily.md`、`assets/cover-{sun,forest,ocean,mountain}.svg`
+  - `scripts/install-plugin.mjs`（`npm run sync`）、`scripts/verify-vault.mjs`（21 项夹具自检）、`scripts/data.default.json`、`README.md`（测试点与验收清单）
+  - 已登记到本机 Obsidian 仓库列表（`obsidian.json` 已备份为 `obsidian.json.bak-20261220`，原有仓库条目未改动）
+- **验证**：`node scripts/verify-vault.mjs` 21/21 通过；用插件真实源码模块（esbuild 打包临时脚本）对该 vault 执行 26 项逻辑校验全部通过（索引 13 篇 / 跳过 2 篇、心情 12 条 / 连续 3 天、搜索/筛选/分组/封面/模板展开/创建路径/往年今日）。
+- 文档：README 增加「本地测试库」章节；DEVELOPMENT §8 补充测试库流程；TESTING §5 注明手工验收使用该测试库；TEST-REPORT 新增 AT-TR-003 记录。
 
 ## [0.2.0] - 2026-12-19
 

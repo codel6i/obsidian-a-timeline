@@ -201,6 +201,16 @@ interface MoodMetadata { version: 1; updatedAt: string; moods: Record<'YYYY-MM-D
 - 发布清单：`main.js`、`manifest.json`、`styles.css`；`manifest.json` 的 `id` 固定为 `a-timeline`。
 - 版本号同时更新 `manifest.json`、`package.json`、`docs/CHANGELOG.md`。
 
+### 8.1 本地测试库（vault）
+
+本地开发测试使用独立 vault：`D:\dev\obsidian_dev\a-timeline-test-vault`（独立 git 仓库，仅本地测试，不放真实笔记）。
+
+1. 在插件仓库 `npm run build`。
+2. 在测试库 `npm run sync`（即 `node scripts/install-plugin.mjs`，复制 `main.js` / `manifest.json` / `styles.css` 到 `.obsidian/plugins/a-timeline`）。
+3. Obsidian 打开测试库（`Ctrl/Cmd+R` 或停用/启用插件）。
+4. `npm run verify` 做夹具自检（插件文件、日记日期解析、封面链接、模板、心情数据、连续天数）。
+5. 夹具变更后：测试库 `git commit`；插件文档同步更新 `docs/CHANGELOG.md` 与 `docs/TEST-REPORT.md`。
+
 ## 9. 已知限制
 
 1. 文件名日期解析只匹配「相对日记目录的路径前缀」；文件名中日期不在开头时无法识别。

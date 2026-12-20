@@ -99,6 +99,16 @@ a-timeline/
 └─ docs/                 # 开发文档、变更记录、测试文档与报告
 ```
 
+## 本地测试库（vault）
+
+`D:\dev\obsidian_dev\a-timeline-test-vault` 是专门为本地开发准备的 Obsidian 测试 vault（独立 git 仓库，不存放真实笔记）：
+
+- 已预装本插件（`.obsidian/plugins/a-timeline`）并在 `community-plugins.json` 中启用，测试用 `data.json` 已配置日记目录/模板/元数据路径
+- 夹具：13 篇可索引日记 + 2 篇应跳过（无日期/非法日期）+ 目录外反例 + 4 张 SVG 封面 + 模板 + 12 条心情记录（五级齐全、连续 3 天、有心情无日记的日期、往年今日两条）
+- 更新插件：`npm run build` 后执行 `cd ../a-timeline-test-vault && npm run sync`，再在 Obsidian 里 `Ctrl/Cmd+R` 重载
+- 夹具自检：`cd ../a-timeline-test-vault && npm run verify`
+- 已登记到本机 Obsidian 仓库列表；详细测试点与验收清单见该测试库的 `README.md`
+
 ### 文档索引
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) —— 开发文档：目标、架构、模块、数据模型、关键流程、约定与路线图
