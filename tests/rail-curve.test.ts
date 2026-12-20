@@ -17,16 +17,21 @@ describe('rail-curve helpers', () => {
     expect(railNodeShift(999, 100, 'is-right')).toBe(RAIL_CURVE_MAX_SHIFT);
   });
 
-  it('builds a cubic bezier path through every point', () => {
+  it('builds a smooth path with vertical tangents at every anchor', () => {
     const d = buildSmoothPath([
       { x: 10, y: 0 },
       { x: 30, y: 40 },
       { x: 5, y: 90 },
     ]);
-    expect(d.startsWith('M 10.0 0.0')).toBe(true);
-    expect(d.endsWith('5.0 90.0')).toBe(true);
-    expect(d.split('C').length - 1).toBe(2);
+    expect(d).toBe(
+      'M 10.0 0.0 C 10.0 13.3 30.0 26.7 30.0 40.0 C 30.0 56.7 5.0 73.3 5.0 90.0',
+    );
+    // every segment's trailing control point sits straight above its anchor (vertical tangent)
+    for (const m of d.matchAll(/C ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/g)) {
+      expect(m[3]).toBe(m[5]);
+    }
     expect(d).not.toContain('NaN');
+    expect(d.match(/ C /g)?.length).toBe(2);
   });
 
   it('handles empty and single point inputs', () => {
