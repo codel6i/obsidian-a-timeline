@@ -684,6 +684,43 @@
 
 - 升版本 0.6.3 后已在 GitHub 打 tag/Release，回到 community.obsidian.md 的 entry 页面点「Check for new releases」重新触发审核。
 
+## 25. 设置页 UI 优化（AT-TR-020）
+
+- 日期：2026-12-20 · 版本：v0.6.4 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 25.1 背景
+
+- 用户截图红框标出设置页 4 处：
+  1. 「每周起始日」原生下拉（周一/周日）
+  2. 「日历心情样式」原生下拉（色点/色条）
+  3. 「心情颜色图例」5 色图例
+  4. 「导入心情备份」浏览器原生「选择文件 / 未选择任何文件」控件
+
+- 另确认：`D:\AME\日记` 里笔记没有按年月拆文件夹**不是插件 bug**——是安装时按该库原有平铺结构把 `dateFormat` 设成了 `YYYY-MM-DD`（插件用同一项设置既解析日期也决定新建笔记路径）。改为 `YYYY/MM/YYYY-MM-DD` 并把 3 篇笔记移进 `Calendar/Daily/2026/12/` 即可；设置界面要 Ctrl+R 重载后才显示新值。
+
+### 25.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 分段控件 | 新增 `segmented(...)` 助手（`.a-tl-segmented` + `.a-tl-segment`，`is-active`/`aria-pressed`，点击保存并 `display()`）；「每周起始日」「日历心情样式」改用分段控件；心情样式带 `.a-tl-segment-preview.is-dot/.is-bar` | `src/settings-tab.ts`、`styles.css` |
+| 图例 | `.a-tl-legend-chip` 胶囊样式 + `--a-tl-mood-color` 变量 + `.a-tl-legend-dot` 10px | `src/settings-tab.ts`、`styles.css` |
+| 导入 | `<input type=file>` 隐藏，新增「选择备份文件…」按钮（`upload` 图标）与 `.a-tl-import-file` 文件名状态；新 i18n `settings.importChoose` / `settings.importNoFile` | `src/settings-tab.ts`、`src/i18n.ts`、`styles.css` |
+| 测试 | 新增 `tests/settings-tab.test.ts`（3）；obsidian 桩补 `PluginSettingTab`/`Setting` 全套组件 | `tests/` |
+| 测试库 | 同步 v0.6.4；verify 23/23 | 测试库 |
+
+### 25.3 执行结果（2026-12-20 12:44）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 17 文件 / **233** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 123,476 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 25.4 待人工确认
+
+- 真库 `D:\AME\日记` 已覆盖安装 v0.6.4（只换 main.js/manifest/styles，保留 data.json）；Ctrl+R 后看设置页 4 处是否已优化，且「日期格式」显示为 `YYYY/MM/YYYY-MM-DD`。
+
 ---
 
 ### 变更记录（本文件）
@@ -709,3 +746,4 @@
 | 2026-12-20 | 追加 AT-TR-017 | v0.6.1：曲线改为竖直切线的三次 Hermite（光滑 S 形）＋中列加宽 80px 避免节点压字；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-018 | v0.6.2：月份/间隔胶囊不再锚定曲线，改为跟随曲线偏移；230 用例通过、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-019 | v0.6.3：按社区审核意见修样式赋值 / minAppVersion / createEl；verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-020 | v0.6.4：设置页 UI 优化（分段控件 / 胶囊图例 / 导入按钮）；17 文件 / 233 用例、verify 23/23 |

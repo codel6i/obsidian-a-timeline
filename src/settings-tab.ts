@@ -22,6 +22,30 @@ export class ATimelineSettingTab extends PluginSettingTab {
       new Setting(containerEl).setName(t(key)).setHeading();
     };
 
+    // Two-option (or few-option) segmented control — replaces native <select> for binary choices.
+    const segmented = (
+      nameKey: string,
+      descKey: string,
+      options: Array<{ value: string; label: string; preview?: string }>,
+      current: string,
+      onSelect: (value: string) => Promise<void> | void,
+    ): void => {
+      const setting = new Setting(containerEl).setName(t(nameKey)).setDesc(t(descKey));
+      const group = setting.controlEl.createDiv({ cls: 'a-tl-segmented' });
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', t(nameKey));
+      for (const option of options) {
+        const active = option.value === current;
+        const button = group.createEl('button', {
+          cls: 'a-tl-segment' + (active ? ' is-active' : ''),
+          attr: { type: 'button', 'aria-pressed': active ? 'true' : 'false' },
+        });
+        if (option.preview) button.createSpan({ cls: 'a-tl-segment-preview ' + option.preview });
+        button.createSpan({ text: option.label });
+        button.addEventListener('click', () => void onSelect(option.value));
+      }
+    };
+
     new Setting(containerEl).setName(t('plugin.name')).setHeading();
     containerEl.createEl('p', { cls: 'setting-item-description a-tl-settings-intro', text: t('settings.intro') });
 
@@ -40,18 +64,20 @@ export class ATimelineSettingTab extends PluginSettingTab {
             this.display();
           });
       });
-    new Setting(containerEl)
-      .setName(t('settings.weekStart'))
-      .setDesc(t('settings.weekStartDesc'))
-      .addDropdown((dropdown) => {
-        dropdown
-          .addOption('monday', t('settings.weekStartMonday'))
-          .addOption('sunday', t('settings.weekStartSunday'))
-          .setValue(settings.weekStart)
-          .onChange(async (value) => {
-            await this.plugin.saveSettings({ weekStart: value as WeekStart });
-          });
-      });
+    segmented(
+      'settings.weekStart',
+      'settings.weekStartDesc',
+      [
+        { value: 'monday', label: t('settings.weekStartMonday') },
+        { value: 'sunday', label: t('settings.weekStartSunday') },
+      ],
+      settings.weekStart,
+      async (value) => {
+        if (value === settings.weekStart) return;
+        await this.plugin.saveSettings({ weekStart: value as WeekStart });
+        this.display();
+      },
+    );
 
     heading('settings.journal');
     new Setting(containerEl)
@@ -109,18 +135,20 @@ export class ATimelineSettingTab extends PluginSettingTab {
           this.display();
         });
       });
-    new Setting(containerEl)
-      .setName(t('settings.moodMarkerStyle'))
-      .setDesc(t('settings.moodMarkerStyleDesc'))
-      .addDropdown((dropdown) => {
-        dropdown
-          .addOption('dot', t('settings.moodMarkerDot'))
-          .addOption('bar', t('settings.moodMarkerBar'))
-          .setValue(settings.moodMarkerStyle)
-          .onChange(async (value) => {
-            await this.plugin.saveSettings({ moodMarkerStyle: value as MoodMarkerStyle });
-          });
-      });
+    segmented(
+      'settings.moodMarkerStyle',
+      'settings.moodMarkerStyleDesc',
+      [
+        { value: 'dot', label: t('settings.moodMarkerDot'), preview: 'is-dot' },
+        { value: 'bar', label: t('settings.moodMarkerBar'), preview: 'is-bar' },
+      ],
+      settings.moodMarkerStyle,
+      async (value) => {
+        if (value === settings.moodMarkerStyle) return;
+        await this.plugin.saveSettings({ moodMarkerStyle: value as MoodMarkerStyle });
+        this.display();
+      },
+    );
     new Setting(containerEl)
       .setName(t('settings.showNoteCountBadge'))
       .setDesc(t('settings.showNoteCountBadgeDesc'))
@@ -175,9 +203,9 @@ export class ATimelineSettingTab extends PluginSettingTab {
     const legend = containerEl.createDiv({ cls: 'a-tl-settings-legend' });
     for (const option of MOOD_OPTIONS) {
       const chip = legend.createDiv({ cls: 'a-tl-legend-chip' });
-      const dot = chip.createSpan({ cls: 'a-tl-legend-dot' });
-      dot.setCssStyles({ backgroundColor: option.color });
-      chip.createSpan({ text: this.plugin.t(option.labelKey) });
+      chip.setCssProps({ '--a-tl-mood-color': option.color });
+      chip.createSpan({ cls: 'a-tl-legend-dot' });
+      chip.createSpan({ cls: 'a-tl-legend-label', text: this.plugin.t(option.labelKey) });
     }
     new Setting(containerEl)
       .setName(t('settings.metadataPath'))
@@ -197,14 +225,27 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .addButton((button) => {
         button.setButtonText(t('settings.exportCsv')).onClick(() => void this.plugin.exportMoods('csv'));
       });
-    new Setting(containerEl).setName(t('settings.import')).setDesc(t('settings.importDesc'));
     const fileInput = containerEl.createEl('input', {
       cls: 'a-tl-import-input',
       attr: { type: 'file', accept: '.json,application/json' },
     });
+    const importSetting = new Setting(containerEl)
+      .setName(t('settings.import'))
+      .setDesc(t('settings.importDesc'))
+      .addButton((button) => {
+        button
+          .setButtonText(t('settings.importChoose'))
+          .setIcon('upload')
+          .onClick(() => fileInput.click());
+      });
+    const importFile = importSetting.controlEl.createSpan({
+      cls: 'a-tl-import-file',
+      text: t('settings.importNoFile'),
+    });
     fileInput.addEventListener('change', () => {
       const file = fileInput.files?.[0];
       if (!file) return;
+      importFile.textContent = file.name;
       void file.text().then(async (text) => {
         await this.plugin.importMoodBackup(text);
         fileInput.value = '';

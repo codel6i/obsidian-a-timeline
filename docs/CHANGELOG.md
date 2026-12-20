@@ -3,6 +3,21 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.6.4] - 2026-12-20
+
+### Changed（设置页 UI 优化）
+
+- **每周起始日 / 日历心情样式**：由原生 `<select>` 下拉改为**分段切换控件**（`.a-tl-segmented` / `.a-tl-segment`，当前项 `is-active` + `aria-pressed`）；日历心情样式的两个选项带 `.a-tl-segment-preview.is-dot` / `.is-bar` 小预览。点选后保存并刷新设置页。
+- **心情颜色图例**：`.a-tl-legend-chip` 改成胶囊（边框 + 主背景 + 圆角 999px），颜色改为 `--a-tl-mood-color` CSS 变量驱动，圆点 `.a-tl-legend-dot` 10px。
+- **导入心情备份**：不再直接暴露浏览器原生的「选择文件 / 未选择文件」控件——`<input type=file>` 隐藏（`.a-tl-import-input { display: none }`），改为带 `upload` 图标的按钮 **「选择备份文件…」**，旁边显示当前选中文件名（`.a-tl-import-file`，默认「未选择文件」）。新 i18n 词条 `settings.importChoose` / `settings.importNoFile`（136 → 138）。
+- 版本 0.6.4；`main.js` 123,476 字节。
+
+### Tests
+
+- 新增 `tests/settings-tab.test.ts`（3 用例，jsdom）：两个分段控件渲染与点击保存（`weekStart: 'sunday'` / `moodMarkerStyle: 'bar'`）、5 个图例 chip 带 `--a-tl-mood-color`、导入按钮文案与隐藏的 file input。测试文件 16 → **17**，用例 230 → **233**。
+- `tests/stubs/obsidian.ts` 补齐 `PluginSettingTab` / `Setting`（含 dropdown/text/toggle/slider/button 组件桩）。
+- 结果：`tsc` 0 错误；`vitest` 17 文件 / 233 用例通过；测试库 `verify` 23/23 并同步 v0.6.4。
+
 ## [0.6.3] - 2026-12-20
 
 ### Fixed（按 Obsidian 社区目录审核意见修复）

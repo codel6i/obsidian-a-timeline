@@ -138,7 +138,9 @@ const ZH: Record<string, string> = {
   "timeline.timelineAria": "时间线轨道",
   "timeline.switchToTimeline": "切换到时间线视图",
   "timeline.switchToList": "切换到列表视图",
-  "timeline.gapDays": "间隔 {days} 天"
+  "timeline.gapDays": "间隔 {days} 天",
+  "settings.importChoose": "选择备份文件…",
+  "settings.importNoFile": "未选择文件"
 };
 
 const EN: Record<string, string> = {
@@ -277,7 +279,9 @@ const EN: Record<string, string> = {
   "timeline.timelineAria": "Timeline rail",
   "timeline.switchToTimeline": "Switch to timeline view",
   "timeline.switchToList": "Switch to list view",
-  "timeline.gapDays": "{days} days apart"
+  "timeline.gapDays": "{days} days apart",
+  "settings.importChoose": "Choose backup file…",
+  "settings.importNoFile": "No file selected"
 };
 
 export function resolveLanguage(setting: LanguageSetting, navigatorLanguage: string): ResolvedLanguage {

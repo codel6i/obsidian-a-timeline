@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { ATimelineSettingTab } from '../src/settings-tab';
+import { DEFAULT_SETTINGS, normalizeSettings } from '../src/settings';
+import { translate } from '../src/i18n';
+
+function makePlugin(overrides: Partial<typeof DEFAULT_SETTINGS> = {}) {
+  const plugin: any = {
+    settings: normalizeSettings(overrides),
+    t: (key: string, vars?: Record<string, string | number>) => translate('zh', key, vars),
+    saveSettings: vi.fn(async (patch: Record<string, unknown>) => Object.assign(plugin.settings, patch)),
+    exportMoods: vi.fn(),
+    importMoodBackup: vi.fn(async () => {}),
+    moods: { exportRecords: () => ({}) },
+  };
+  return plugin;
+}
+
+describe('ATimelineSettingTab', () => {
+  it('renders segmented controls for week start and mood marker style', () => {
+    const plugin = makePlugin();
+    const tab = new ATimelineSettingTab({} as never, plugin as never);
+    tab.display();
+    const groups = tab.containerEl.querySelectorAll('.a-tl-segmented');
+    expect(groups).toHaveLength(2);
+    const week = groups[0];
+    expect(week.querySelectorAll('.a-tl-segment')).toHaveLength(2);
+    expect(week.querySelector('.a-tl-segment.is-active')?.textContent).toContain('周一');
+    const sunday = [...week.querySelectorAll('.a-tl-segment')].find((el) =>
+      el.textContent?.includes('周日'),
+    ) as HTMLElement;
+    sunday.click();
+    expect(plugin.saveSettings).toHaveBeenCalledWith({ weekStart: 'sunday' });
+
+    const style = tab.containerEl.querySelectorAll('.a-tl-segmented')[1];
+    expect(style.querySelectorAll('.a-tl-segment-preview')).toHaveLength(2);
+    const bar = [...style.querySelectorAll('.a-tl-segment')].find((el) =>
+      el.textContent?.includes('色条'),
+    ) as HTMLElement;
+    bar.click();
+    expect(plugin.saveSettings).toHaveBeenCalledWith({ moodMarkerStyle: 'bar' });
+  });
+
+  it('renders the five-level legend as coloured chips driven by a CSS variable', () => {
+    const plugin = makePlugin();
+    const tab = new ATimelineSettingTab({} as never, plugin as never);
+    tab.display();
+    const chips = [...tab.containerEl.querySelectorAll('.a-tl-legend-chip')] as HTMLElement[];
+    expect(chips).toHaveLength(5);
+    for (const chip of chips) {
+      expect(chip.style.getPropertyValue('--a-tl-mood-color')).toMatch(/^#/);
+      expect(chip.querySelector('.a-tl-legend-dot')).not.toBeNull();
+    }
+  });
+
+  it('hides the raw file input behind an import button and shows the chosen file state', () => {
+    const plugin = makePlugin();
+    const tab = new ATimelineSettingTab({} as never, plugin as never);
+    tab.display();
+    const input = tab.containerEl.querySelector('.a-tl-import-input') as HTMLInputElement;
+    expect(input.type).toBe('file');
+    const button = [...tab.containerEl.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('选择备份文件'),
+    ) as HTMLButtonElement;
+    expect(button).toBeTruthy();
+    expect(tab.containerEl.querySelector('.a-tl-import-file')?.textContent).toBe('未选择文件');
+  });
+});
