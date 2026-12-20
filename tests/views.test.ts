@@ -161,6 +161,9 @@ describe('TimelineView', () => {
     expect(root.querySelectorAll('.a-tl-group')).toHaveLength(3);
     expect(root.querySelector('.a-tl-count')?.textContent).toBe('共 3 条记录');
     expect(root.querySelector('.a-tl-mood-pill')?.textContent).toContain('不错');
+    // summary sits below the header so the title row and action buttons share one centered row
+    expect(root.querySelector('.a-tl-timeline-header .a-tl-timeline-summary')).toBeNull();
+    expect(root.querySelector('.a-tl-tl-topbar > .a-tl-timeline-summary')).not.toBeNull();
   });
 
   it('filters cards as the search query changes', async () => {

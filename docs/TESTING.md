@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.3.1 · 最后更新：2026-12-20
+> 版本：v0.3.2 · 最后更新：2026-12-20
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -37,7 +37,7 @@ npm run build       # esbuild 打包
 
 ## 4. 用例清单
 
-> 当前合计：**15 个测试文件 / 220 个用例**（v0.3.0）。
+> 当前合计：**15 个测试文件 / 221 个用例**（v0.3.2）。
 
 ### 4.1 date-utils.test.ts（27）
 
@@ -123,12 +123,13 @@ npm run build       # esbuild 打包
 | CalendarView（UI 交互） | 月度摘要与 5 色图例、周末类、键盘提示；`role=gridcell` 与 aria-label（日期/今天/篇数/心情）、`data-date`；roving tabindex 唯一且方向键移动；跨月方向键切月并聚焦；PageUp/PageDown 与 `M` 快捷键；点击非本月格子切月不触发打开；Enter 激活；工具栏打开时间线；「今天」按钮从其它月份回到当前月、聚焦今天、`is-today-pulse` 脉冲（900ms 后移除）与 `title` 提示 |
 | TimelineView（UI 交互） | 顶栏折叠按钮（chevron 切换、`aria-expanded`/`aria-label`、`is-topbar-collapsed` 类、折叠后显示「筛选已折叠」提示、localStorage 记忆与恢复）；7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
 
-### 4.14 styles.test.ts（5，node）
+### 4.14 styles.test.ts（6，node）
 
 - CSS 括号配平；
 - `:where(.a-tl-view, .a-tl-modal) button` 重置规则存在并包含 `height: auto` / `min-height: 0` / `white-space: normal`，且不存在旧的 `.a-tl-view button,\n.a-tl-modal button {` 高特异性覆盖（回归「趋势条/心情选项内容折叠」）；
 - 视图/弹窗主 UI 类名存在（cal-cell、mood-trend、trend-day、mood-options、mood-option、card、empty、load-more、modal-footer 等）；
 - `@container`、`prefers-reduced-motion`、`:focus-visible` 兜底保留；
+- 顶栏对齐（v0.3.2）：`.a-tl-timeline-header` / `.a-tl-tl-actions` 均 `align-items: center`，记录按钮与折叠按钮共用 `height: 32px` 规则，折叠态隐藏 `.a-tl-timeline-summary`；
 - 覆盖 Obsidian `.workspace-leaf-content .view-content` 内边距的规则存在（v0.2.3）：`.workspace-leaf-content .view-content.a-tl-view`、时间线变体含 `padding-top: 0`，且 `.a-tl-tl-topbar` 为 `position: sticky; top: 0`（回归粘性顶栏上方空白/穿透）。
 
 ### 4.15 modals.test.ts（9，jsdom）
@@ -162,6 +163,7 @@ npm run build       # esbuild 打包
 - [ ] M17 宿主按钮样式（v0.2.1）：时间线 7 天趋势条的星期文字完整显示、心情弹窗五级卡片高度正常、标签 chips 完整；新建 2026-12-18 日记生成在 `Timeline/Daily/2026/12/` 目录下。
 - [ ] M18 「今天」按钮与文件夹图标（v0.2.2）：切换月份后点「今天」回到当前月且今天格子有脉冲高亮，hover 有「回到今天」提示；年/月文件夹显示 calendar 图标（`timeline-folder-icons` snippet 已启用）。
 - [ ] M19 时间线顶栏折叠（v0.3.1）：点右上角 chevron 折叠趋势条、筛选区以及标题/统计/记录按钮（只剩「筛选已折叠」提示 + 展开图标）；再次点击展开；重载或重新打开视图后保持折叠状态；折叠时滚动列表正常。
+- [ ] M20 顶栏对齐（v0.3.2）：左侧「时间线」标题与右侧「记录今日心情」+ 折叠按钮在同一行垂直居中，两按钮等高（32px）；统计行在标题行下方独占一行。
 
 ## 6. 未覆盖 / 已知测试盲区
 

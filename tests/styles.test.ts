@@ -65,4 +65,13 @@ describe('styles.css', () => {
     expect(timelineRule?.[1]).toContain('padding-top: 0');
     expect(css).toMatch(/\.a-tl-tl-topbar\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0;/);
   });
+
+  it('aligns the timeline title row with equal-height action buttons', () => {
+    const headerRule = /\.a-tl-timeline-header\s*\{([^}]*)\}/.exec(css);
+    expect(headerRule?.[1]).toContain('align-items: center');
+    const actionsRule = /\.a-tl-tl-actions\s*\{([^}]*)\}/.exec(css);
+    expect(actionsRule?.[1]).toContain('align-items: center');
+    expect(css).toMatch(/\.a-tl-tl-actions \.a-tl-primary-btn,\s*\.a-tl-collapse-btn\s*\{[^}]*height:\s*32px/);
+    expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-summary');
+  });
 });

@@ -91,7 +91,6 @@ export class TimelineView extends ItemView {
     const titleIcon = titleRow.createSpan({ cls: 'a-tl-tl-title-icon' });
     setIcon(titleIcon, 'list');
     titleRow.createEl('h2', { cls: 'a-tl-timeline-title', text: this.plugin.t('timeline.title') });
-    this.statsEl = heading.createDiv({ cls: 'a-tl-timeline-summary' });
 
     const collapsedHint = header.createDiv({ cls: 'a-tl-tl-collapsed-hint' });
     const hintIcon = collapsedHint.createSpan({ cls: 'a-tl-btn-icon' });
@@ -113,6 +112,8 @@ export class TimelineView extends ItemView {
       attr: { type: 'button' },
     });
     this.collapseBtn.addEventListener('click', () => this.setCollapsed(!this.collapsed));
+
+    this.statsEl = topbar.createDiv({ cls: 'a-tl-timeline-summary' });
 
     const collapsible = topbar.createDiv({ cls: 'a-tl-tl-collapsible' });
     this.trendEl = collapsible.createDiv({ cls: 'a-tl-mood-trend' });

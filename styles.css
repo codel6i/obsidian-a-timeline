@@ -570,10 +570,10 @@
 
 .a-tl-timeline-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
 }
 
 .a-tl-tl-heading {
@@ -609,7 +609,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 8px;
-  margin-top: 2px;
+  margin: 0 0 8px;
   font-size: 0.76em;
   color: var(--text-muted);
 }
@@ -627,16 +627,25 @@
 .a-tl-tl-actions {
   display: flex;
   flex: 0 0 auto;
-  align-items: flex-start;
+  align-items: center;
   gap: 4px;
 }
 
-.a-tl-timeline-header .a-tl-primary-btn {
-  margin-top: 2px;
+.a-tl-tl-actions .a-tl-primary-btn,
+.a-tl-collapse-btn {
+  box-sizing: border-box;
+  height: 32px;
+  margin-top: 0;
+}
+
+.a-tl-tl-actions .a-tl-primary-btn {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .a-tl-collapse-btn {
-  margin-top: 2px;
+  width: 32px;
+  padding: 0;
   border: 1px solid var(--a-tl-border);
   background: var(--background-primary);
 }
@@ -669,6 +678,7 @@
 }
 
 .a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-heading,
+.a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-summary,
 .a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-actions .a-tl-primary-btn {
   display: none;
 }

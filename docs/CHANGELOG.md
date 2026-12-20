@@ -3,6 +3,23 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.3.2] - 2026-12-20
+
+### Fixed（时间线顶栏未对齐）
+
+- **现象**：时间线顶栏里左侧「时间线」标题行与右侧「记录今日心情」+ 折叠图标不在同一水平线上；两个按钮高度不一致（记录按钮约 33px、折叠按钮 28px）且顶对齐，底边也参差。
+- **修复**：
+  - 把统计行 `.a-tl-timeline-summary` 从 `.a-tl-tl-heading` 移出，作为 topbar 下的独立一行；`.a-tl-tl-heading` 只保留标题行，这样 `.a-tl-timeline-header { align-items: center }` 能让标题行与右侧按钮组垂直居中于同一行。
+  - `.a-tl-tl-actions { align-items: center }`；记录按钮与折叠按钮统一 `height: 32px; box-sizing: border-box`（折叠按钮 `width: 32px; padding: 0`；记录按钮上下 padding 置 0 由 flex 居中），去掉两者的 `margin-top`。
+  - 统计行改为 `margin: 0 0 8px`，header `margin-bottom: 2px`；折叠时新增隐藏 `.a-tl-timeline-summary`。
+- 版本 0.3.2（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 112,658 字节。
+
+### Tests
+
+- `tests/views.test.ts`：时间线渲染用例补充断言——`.a-tl-timeline-summary` 不再是 `.a-tl-timeline-header` 的子元素，而是 `.a-tl-tl-topbar` 的直接子元素。
+- `tests/styles.test.ts` 新增用例「aligns the timeline title row with equal-height action buttons」：header/actions 均 `align-items: center`、两按钮共用 `height: 32px` 规则、折叠态隐藏统计行。测试总数 220 → **221**（15 文件 / styles 6）。
+- 结果：`tsc` 0 错误；`vitest` 15 文件 / 221 用例通过；`node build.mjs` 112,658 字节；测试库 `verify` 23/23 通过并同步 v0.3.2。
+
 ## [0.3.1] - 2026-12-20
 
 ### Changed（时间线折叠状态再收紧）

@@ -335,6 +335,38 @@
 
 - `Ctrl+R` 重载后：点折叠 → 只显示「筛选已折叠」+ 向下箭头的一行；再点展开恢复完整顶栏。
 
+## 14. 修复时间线顶栏标题与按钮不齐（AT-TR-009）
+
+- 日期：2026-12-20 · 版本：v0.3.2 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 14.1 现象与测量
+
+- 截图红框：左侧「时间线」标题行与右侧「记录今日心情」+ 折叠按钮不在同一水平中心（标题文字 y≈115–138，center≈127；按钮内容 y≈127–142，center≈134.5）。
+- 两个按钮高度不一致：记录按钮约 33–36px，折叠按钮 28px（icon-btn），`align-items: flex-start` 顶对齐导致底边参差。
+
+### 14.2 修复
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 标题行与按钮同行居中 | `.a-tl-timeline-summary` 移出 `.a-tl-tl-heading` 成独立行；`.a-tl-timeline-header { align-items: center; margin-bottom: 2px }`；`.a-tl-tl-actions { align-items: center }` | `src/views/timeline-view.ts`、`styles.css` |
+| 按钮等高 | 记录按钮与折叠按钮共用 `height: 32px; box-sizing: border-box; margin-top: 0`；折叠按钮 `width: 32px; padding: 0`；记录按钮上下 padding 0 | `styles.css` |
+| 统计行布局 | `.a-tl-timeline-summary { margin: 0 0 8px }`；折叠态隐藏 `.a-tl-timeline-summary` | `styles.css` |
+| 回归测试 | views 断言 summary 不在 header 内而在 topbar 下；styles 新增对齐用例（221 通过） | `tests/` |
+| 测试库 | 同步 v0.3.2；verify 23/23 | 测试库 |
+
+### 14.3 执行结果（2026-12-20 11:02）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / **221** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 112,658 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 14.4 待人工确认
+
+- `Ctrl+R` 重载后：标题「时间线」与右侧两按钮垂直居中对齐、两按钮同高；统计行在下方单独一行；折叠/展开仍正常。
+
 ---
 
 ### 变更记录（本文件）
@@ -349,3 +381,4 @@
 | 2026-12-20 | 追加 AT-TR-006 | v0.2.3：修复时间线粘性顶栏上方空白/穿透（view-content padding 优先级），218 用例通过 |
 | 2026-12-20 | 追加 AT-TR-007 | v0.3.0：时间线顶栏可折叠（chevron 图标 + localStorage 记忆），220 用例通过、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-008 | v0.3.1：折叠时一并收起标题/统计/记录按钮，仅留提示 + 展开图标；verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-009 | v0.3.2：修复顶栏标题与按钮不齐、按钮等高 32px；221 用例通过、verify 23/23 |
