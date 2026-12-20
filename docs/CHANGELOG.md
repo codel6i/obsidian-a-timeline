@@ -3,6 +3,24 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.5.0] - 2026-12-20
+
+### Changed（时间线轨道改为居中交替布局）
+
+- 用户反馈左对齐轨道 + 通栏卡片「违和、太宽」，改为经典居中时间线：
+  - `.a-tl-timeline-rail`：`position: relative; max-width: 900px; margin: 4px auto 0`（在宽内容区里整体居中），连续竖线改由 `.a-tl-timeline-rail::before` 画在 `left: 50%`；去掉 0.4.1 的 `padding-left: 24px`。
+  - `.a-tl-rail-item` 三列网格 `minmax(0,1fr) 32px minmax(0,1fr)`：节点列居中（`.a-tl-rail-axis` 第 2 列），卡片按序号交替 `is-right` / `is-left`（每月从右侧重新开始），左侧条目的日期行 `row-reverse` 靠轴对齐；`.a-tl-card--rail` 宽 100% 但只剩半栏，不再通栏。
+  - 月份标记和间隔提示改为居中胶囊（`.a-tl-rail-month-label` / `.a-tl-rail-gap-label`，带 `background: var(--background-primary)` 盖住中线），节点在胶囊内。
+  - 窄容器兜底：`@container (max-width: 560px)` 回落为单列（轴线在左 14px，卡片全部在右侧、日期行恢复正序）。
+- `renderRailItem(entry, today, side)` 增加左右侧参数；`renderRailList` 传 `index % 2 === 0 ? 'is-right' : 'is-left'`。
+- 版本 0.5.0；`main.js` 117,334 字节。
+
+### Tests
+
+- `tests/views.test.ts`：轨道用例断言 4 个 `.a-tl-rail-item` 的左右交替（right / left / right，新月份重新从 right 开始）。
+- `tests/styles.test.ts`：断言 rail `max-width: 900px`、`::before` 中线在 `left: 50%`、存在 `.a-tl-rail-item.is-left .a-tl-rail-content` 与 `@container (max-width: 560px)`。
+- 结果：`tsc` 0 错误；`vitest` 15 文件 / 224 用例通过；测试库 `verify` 23/23 并同步 v0.5.0。
+
 ## [0.4.1] - 2026-12-20
 
 ### Fixed（时间线轨道太贴左边缘）

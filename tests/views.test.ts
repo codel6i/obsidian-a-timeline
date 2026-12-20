@@ -516,7 +516,13 @@ describe('TimelineView (UI interactions)', () => {
 
     const rail = view.contentEl.querySelector('.a-tl-timeline-rail');
     expect(rail).not.toBeNull();
-    expect(view.contentEl.querySelectorAll('.a-tl-rail-item')).toHaveLength(4);
+    const items = [...view.contentEl.querySelectorAll('.a-tl-rail-item')];
+    expect(items).toHaveLength(4);
+    // cards alternate left/right around the centred axis, restarting per month
+    expect(items[0].classList.contains('is-right')).toBe(true);
+    expect(items[1].classList.contains('is-left')).toBe(true);
+    expect(items[2].classList.contains('is-right')).toBe(true);
+    expect(items[3].classList.contains('is-right')).toBe(true);
     const months = [...view.contentEl.querySelectorAll('.a-tl-rail-month-label')].map((el) => el.textContent ?? '');
     expect(months).toHaveLength(2);
     expect(months[0]).toContain('2026年12月');

@@ -472,10 +472,9 @@ export class TimelineView extends ItemView {
     for (const group of groups) {
       const section = rail.createDiv({ cls: 'a-tl-rail-group' });
       const monthRow = section.createDiv({ cls: 'a-tl-rail-month' });
-      const monthAxis = monthRow.createDiv({ cls: 'a-tl-rail-axis' });
-      const monthDot = monthAxis.createSpan({ cls: 'a-tl-rail-month-dot' });
-      setIcon(monthDot, 'calendar-range');
       const monthLabel = monthRow.createDiv({ cls: 'a-tl-rail-month-label' });
+      const monthDot = monthLabel.createSpan({ cls: 'a-tl-rail-month-dot' });
+      setIcon(monthDot, 'calendar-range');
       monthLabel.createSpan({ text: group.label });
       monthLabel.createSpan({
         cls: 'a-tl-group-count',
@@ -487,22 +486,19 @@ export class TimelineView extends ItemView {
           const gap = daysBetween(group.entries[index - 1].date, entry.date);
           if (gap >= 2) {
             const gapRow = section.createDiv({ cls: 'a-tl-rail-gap' });
-            const gapAxis = gapRow.createDiv({ cls: 'a-tl-rail-axis' });
-            gapAxis.createSpan({ cls: 'a-tl-rail-gap-dot' });
-            gapRow.createDiv({
-              cls: 'a-tl-rail-gap-label',
-              text: this.plugin.t('timeline.gapDays', { days: gap }),
-            });
+            const gapLabel = gapRow.createSpan({ cls: 'a-tl-rail-gap-label' });
+            gapLabel.createSpan({ cls: 'a-tl-rail-gap-dot' });
+            gapLabel.createSpan({ text: this.plugin.t('timeline.gapDays', { days: gap }) });
           }
         }
-        section.appendChild(this.renderRailItem(entry, today));
+        section.appendChild(this.renderRailItem(entry, today, index % 2 === 0 ? 'is-right' : 'is-left'));
       });
     }
   }
 
-  private renderRailItem(entry: JournalEntry, today: string): HTMLElement {
+  private renderRailItem(entry: JournalEntry, today: string, side: 'is-left' | 'is-right'): HTMLElement {
     const lang = this.plugin.language;
-    const item = createDiv({ cls: 'a-tl-rail-item' });
+    const item = createDiv({ cls: 'a-tl-rail-item ' + side });
     item.setAttribute('role', 'listitem');
     item.setAttribute('data-date', entry.date);
     if (entry.date === today) item.addClass('is-today');

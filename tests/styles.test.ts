@@ -82,8 +82,11 @@ describe('styles.css', () => {
     expect(css).not.toContain('.a-tl-tl-actions .a-tl-icon-btn');
     expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-summary');
     expect(css).toContain('.a-tl-card--rail .a-tl-card-date');
-    // rail is indented away from the left edge of the pane
+    // timeline rail is centred with alternating cards
     const railRule = /\.a-tl-timeline-rail\s*\{([^}]*)\}/.exec(css);
-    expect(railRule?.[1]).toContain('padding-left: 24px');
+    expect(railRule?.[1]).toContain('max-width: 900px');
+    expect(css).toMatch(/\.a-tl-timeline-rail::before\s*\{[^}]*left:\s*50%/);
+    expect(css).toContain('.a-tl-rail-item.is-left .a-tl-rail-content');
+    expect(css).toContain('@container (max-width: 560px)');
   });
 });

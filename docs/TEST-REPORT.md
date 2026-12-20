@@ -489,6 +489,38 @@
 
 - `Ctrl+R` 重载后观察轨道模式：轴线、月份节点、日期与卡片整体右移，距离左边缘不再贴边。
 
+## 19. 时间线轨道改为居中交替（AT-TR-014）
+
+- 日期：2026-12-20 · 版本：v0.5.0 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 19.1 背景
+
+- 用户反馈：左对齐竖轴 + 通栏卡片「违和、太宽」，建议把时间线放中间。
+
+### 19.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 轨道容器 | `max-width: 900px; margin: 4px auto 0; position: relative`；中线 `.a-tl-timeline-rail::before { left: 50% }`；去掉 `padding-left: 24px` | `styles.css` |
+| 交替布局 | `.a-tl-rail-item` 改三列网格 `minmax(0,1fr) 32px minmax(0,1fr)`；节点列居中；`is-left` / `is-right` 交替（按月重置）；`.a-tl-rail-item.is-left .a-tl-rail-head { flex-direction: row-reverse }` | `src/views/timeline-view.ts`、`styles.css` |
+| 居中胶囊 | 月份标签 `.a-tl-rail-month-label` 与间隔 `.a-tl-rail-gap-label` 居中，带背景遮住中线；节点/圆点并入胶囊 | `src/views/timeline-view.ts`、`styles.css` |
+| 窄容器 | `@container (max-width: 560px)` 回落单列（轴线 left 14px、卡片在右、日期行恢复正序） | `styles.css` |
+| 测试 | views 断言左右交替；styles 断言居中/中线/交替/容器查询 | `tests/` |
+| 测试库 | 同步 v0.5.0；verify 23/23 | 测试库 |
+
+### 19.3 执行结果（2026-12-20 11:31）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / 224 用例通过 |
+| `node build.mjs` | ✅ `main.js` 117,334 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 19.4 待人工确认
+
+- `Ctrl+R` 重载后看轨道模式：竖轴居中、卡片左右交替、卡片宽度为半栏（最大 900px 居中）；月份胶囊与「间隔 N 天」在轴中间；把面板拉窄到 ≤560px 会回落单列。
+
 ---
 
 ### 变更记录（本文件）
@@ -508,3 +540,4 @@
 | 2026-12-20 | 追加 AT-TR-011 | v0.3.4：时间线顶栏图标按钮尺寸与日历图标统一（28×28 / svg 16px）；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-012 | v0.4.0：新增时间线轨道视图（列表⇄轨道切换、竖轴/节点/月份/间隔、记忆）；224 用例通过、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-013 | v0.4.1：时间线轨道整体右移（rail padding-left: 24px）；verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-014 | v0.5.0：时间线轨道改居中交替布局（最大 900px、左右交替、居中胶囊、窄容器单列）；verify 23/23 |
