@@ -367,6 +367,37 @@
 
 - `Ctrl+R` 重载后：标题「时间线」与右侧两按钮垂直居中对齐、两按钮同高；统计行在下方单独一行；折叠/展开仍正常。
 
+## 15. 按钮改回 Obsidian 原生风格纯图标（AT-TR-010）
+
+- 日期：2026-12-20 · 版本：v0.3.3 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 15.1 背景
+
+- 用户指出：参考 Obsidian 原生图标（左上角折叠/新建/搜索/书签等均是无边框纯图标），不要自创带边框的文字按钮；「记录今日心情」这类操作直接用 icon 即可，不要黑边框。
+
+### 15.2 改动
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 时间线「记录今日心情」 | 去掉文字与 `.a-tl-btn-primary`，改为 `a-tl-icon-btn a-tl-record-mood-btn` + `smile-plus` 图标，aria-label/title = 记录今日心情 | `src/views/timeline-view.ts` |
+| 时间线折叠按钮 | 删除边框/背景规则，与记录按钮共用 `.a-tl-tl-actions .a-tl-icon-btn` 32×32、svg 18px、透明背景、hover 高亮 | `styles.css` |
+| 日历「今天」「时间线」 | 改为纯图标按钮（`calendar-check` / `list`，`.a-tl-today-btn` / `.a-tl-open-timeline-btn`），保留 aria-label/title；删除文字按钮样式与窄容器隐藏规则 | `src/views/calendar-view.ts`、`styles.css` |
+| 测试 | views 断言纯图标（无 textContent、有 aria-label）与类名；styles 断言 `.a-tl-tl-actions .a-tl-icon-btn` 32×32 + border:none | `tests/` |
+| 测试库 | 同步 v0.3.3；verify 23/23 | 测试库 |
+
+### 15.3 执行结果（2026-12-20 11:06）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / 221 用例通过 |
+| `node build.mjs` | ✅ `main.js` 112,401 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 15.4 待人工确认
+
+- `Ctrl+R` 重载后：时间线右上角为两个无边框图标（🙂+ / chevron），hover 高亮、tooltip 显示「记录今日心情」「折叠筛选区」；日历右上角「今天」「时间线」也变为无边框图标。
+
 ---
 
 ### 变更记录（本文件）
@@ -382,3 +413,4 @@
 | 2026-12-20 | 追加 AT-TR-007 | v0.3.0：时间线顶栏可折叠（chevron 图标 + localStorage 记忆），220 用例通过、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-008 | v0.3.1：折叠时一并收起标题/统计/记录按钮，仅留提示 + 展开图标；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-009 | v0.3.2：修复顶栏标题与按钮不齐、按钮等高 32px；221 用例通过、verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-010 | v0.3.3：顶栏/日历操作改为原生风格纯图标按钮（无边框、hover 高亮、tooltip）；verify 23/23 |

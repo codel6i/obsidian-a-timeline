@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.3.2 · 最后更新：2026-12-20
+> 版本：v0.3.3 · 最后更新：2026-12-20
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -120,8 +120,8 @@ npm run build       # esbuild 打包
 | --- | --- |
 | CalendarView | 渲染月标题/7 个星期表头/35 个格子/唯一 today 高亮；标题、心情色点、`+1` 角标；色条样式；点心情按钮只触发 `openMoodModal`、点格子触发 `handleDateClick`；上/下月导航；往年今日行数与年份 |
 | TimelineView | 3 张卡片 / 3 个月分组 / 计数文案 / 心情 pill；搜索输入即时过滤与空状态；收藏切换、心情 chip 切换；点击卡片调用 `openEntry`；连续 2 天提示；分页 10 条 + 加载更多到 15 条 |
-| CalendarView（UI 交互） | 月度摘要与 5 色图例、周末类、键盘提示；`role=gridcell` 与 aria-label（日期/今天/篇数/心情）、`data-date`；roving tabindex 唯一且方向键移动；跨月方向键切月并聚焦；PageUp/PageDown 与 `M` 快捷键；点击非本月格子切月不触发打开；Enter 激活；工具栏打开时间线；「今天」按钮从其它月份回到当前月、聚焦今天、`is-today-pulse` 脉冲（900ms 后移除）与 `title` 提示 |
-| TimelineView（UI 交互） | 顶栏折叠按钮（chevron 切换、`aria-expanded`/`aria-label`、`is-topbar-collapsed` 类、折叠后显示「筛选已折叠」提示、localStorage 记忆与恢复）；7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
+| CalendarView（UI 交互） | 顶栏「今天」「时间线」为纯图标按钮（`a-tl-icon-btn`，aria-label/title 提示）；月度摘要与 5 色图例、周末类、键盘提示；`role=gridcell` 与 aria-label（日期/今天/篇数/心情）、`data-date`；roving tabindex 唯一且方向键移动；跨月方向键切月并聚焦；PageUp/PageDown 与 `M` 快捷键；点击非本月格子切月不触发打开；Enter 激活；工具栏打开时间线；「今天」按钮从其它月份回到当前月、聚焦今天、`is-today-pulse` 脉冲（900ms 后移除）与 `title` 提示 |
+| TimelineView（UI 交互） | 记录今日心情为纯图标按钮（`a-tl-record-mood-btn`，textContent 无文字、aria-label 提示）；顶栏折叠按钮（chevron 切换、`aria-expanded`/`aria-label`、`is-topbar-collapsed` 类、折叠后显示「筛选已折叠」提示、localStorage 记忆与恢复）；7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
 
 ### 4.14 styles.test.ts（6，node）
 
@@ -164,6 +164,7 @@ npm run build       # esbuild 打包
 - [ ] M18 「今天」按钮与文件夹图标（v0.2.2）：切换月份后点「今天」回到当前月且今天格子有脉冲高亮，hover 有「回到今天」提示；年/月文件夹显示 calendar 图标（`timeline-folder-icons` snippet 已启用）。
 - [ ] M19 时间线顶栏折叠（v0.3.1）：点右上角 chevron 折叠趋势条、筛选区以及标题/统计/记录按钮（只剩「筛选已折叠」提示 + 展开图标）；再次点击展开；重载或重新打开视图后保持折叠状态；折叠时滚动列表正常。
 - [ ] M20 顶栏对齐（v0.3.2）：左侧「时间线」标题与右侧「记录今日心情」+ 折叠按钮在同一行垂直居中，两按钮等高（32px）；统计行在标题行下方独占一行。
+- [ ] M21 原生图标按钮（v0.3.3）：时间线右上角「记录今日心情」「折叠」与日历右上角「今天」「时间线」均为无边框纯图标按钮，hover 有背景高亮，悬停出 tooltip；不再有文字按钮与黑色边框。
 
 ## 6. 未覆盖 / 已知测试盲区
 

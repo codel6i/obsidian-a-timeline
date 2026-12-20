@@ -3,6 +3,21 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.3.3] - 2026-12-20
+
+### Changed（图标按钮对齐 Obsidian 原生风格）
+
+- **时间线顶栏**：「记录今日心情」不再是带边框的文字按钮，改为**纯图标按钮**（`smile-plus` 图标，`aria-label`/`title` = 记录今日心情），与折叠按钮一起使用 Obsidian 原生 `.clickable-icon` 风格的样式：透明背景、无边框、图标弱化颜色、hover 高亮（`.a-tl-tl-actions .a-tl-icon-btn` 32×32、svg 18px）。
+- **日历顶栏**：「今天」「时间线」同样改为纯图标按钮（`calendar-check` / `list`），去掉 `.a-tl-btn-ghost` 的文字与边框；保留 `aria-label`/`title` 提示（「回到今天（日期）」「时间线」）；移除窄容器查询里针对文字按钮的隐藏规则。
+- 移除 `.a-tl-primary-btn` 在时间线 header 的使用与相关 CSS（`.a-tl-collapse-btn` 的边框/背景规则也删除，仅保留类名供状态切换与测试）。
+- 版本 0.3.3（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 112,401 字节。
+
+### Tests
+
+- `tests/views.test.ts`：时间线记录按钮改用 `.a-tl-record-mood-btn` 并断言为纯图标（textContent 不含文字、aria-label 为「记录今日心情」）；日历「时间线」按钮改用 `.a-tl-open-timeline-btn`；「今天」断言图标类与 aria-label。
+- `tests/styles.test.ts`：对齐用例改为断言 `.a-tl-tl-actions .a-tl-icon-btn` 32×32 且 `border: none`；主 UI 类名列表用 `a-tl-icon-btn` 替换 `a-tl-collapse-btn`。
+- 结果：`tsc` 0 错误；`vitest` 15 文件 / 221 用例通过；`node build.mjs` 112,401 字节；测试库 `verify` 23/23 通过并同步 v0.3.3。
+
 ## [0.3.2] - 2026-12-20
 
 ### Fixed（时间线顶栏未对齐）

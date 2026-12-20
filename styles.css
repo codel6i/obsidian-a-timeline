@@ -197,7 +197,7 @@
 .a-tl-cal-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .a-tl-cal-summary {
@@ -624,41 +624,32 @@
   font-weight: 600;
 }
 
+/* Header actions mimic Obsidian's native clickable icons: icon-only, no border,
+   transparent background, muted icon colour, hover highlight. */
 .a-tl-tl-actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
-.a-tl-tl-actions .a-tl-primary-btn,
-.a-tl-collapse-btn {
-  box-sizing: border-box;
-  height: 32px;
-  margin-top: 0;
-}
-
-.a-tl-tl-actions .a-tl-primary-btn {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.a-tl-collapse-btn {
+.a-tl-tl-actions .a-tl-icon-btn {
   width: 32px;
+  height: 32px;
   padding: 0;
-  border: 1px solid var(--a-tl-border);
-  background: var(--background-primary);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
 }
 
-.a-tl-collapse-btn:hover {
-  border-color: var(--a-tl-border-hover);
+.a-tl-tl-actions .a-tl-icon-btn:hover {
   background: var(--a-tl-surface-hover);
   color: var(--text-normal);
 }
 
-.a-tl-collapse-btn svg {
-  width: 16px;
-  height: 16px;
+.a-tl-tl-actions .a-tl-icon-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 .a-tl-tl-collapsible {
@@ -695,10 +686,6 @@
 .a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-topbar {
   padding-top: 4px;
   padding-bottom: 4px;
-}
-
-.a-tl-timeline-view.is-topbar-collapsed .a-tl-collapse-btn {
-  margin-top: 0;
 }
 
 .a-tl-mood-trend {
@@ -1477,18 +1464,6 @@
 
   .a-tl-cal-weekday {
     font-size: 0.66em;
-  }
-
-  .a-tl-cal-actions .a-tl-btn {
-    padding: 4px 7px;
-  }
-
-  .a-tl-cal-actions .a-tl-btn span:last-child {
-    display: none;
-  }
-
-  .a-tl-cal-actions .a-tl-btn[aria-label] {
-    gap: 0;
   }
 
   .a-tl-cal-month-count {

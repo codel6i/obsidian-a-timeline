@@ -98,13 +98,12 @@ export class TimelineView extends ItemView {
     collapsedHint.createSpan({ text: this.plugin.t('timeline.collapsedHint') });
 
     const actions = header.createDiv({ cls: 'a-tl-tl-actions' });
+    const recordLabel = this.plugin.t('timeline.recordMood');
     const recordBtn = actions.createEl('button', {
-      cls: 'a-tl-primary-btn a-tl-btn a-tl-btn-primary',
-      attr: { type: 'button' },
+      cls: 'a-tl-icon-btn a-tl-record-mood-btn',
+      attr: { type: 'button', 'aria-label': recordLabel, title: recordLabel },
     });
-    const recordIcon = recordBtn.createSpan({ cls: 'a-tl-btn-icon' });
-    setIcon(recordIcon, 'smile-plus');
-    recordBtn.createSpan({ text: this.plugin.t('timeline.recordMood') });
+    setIcon(recordBtn, 'smile-plus');
     recordBtn.addEventListener('click', () => this.plugin.openMoodModal(todayIso()));
 
     this.collapseBtn = actions.createEl('button', {

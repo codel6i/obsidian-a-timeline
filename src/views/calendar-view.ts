@@ -146,20 +146,17 @@ export class CalendarView extends ItemView {
       date: formatIsoForDisplay(todayIso(), lang),
     });
     const todayBtn = actions.createEl('button', {
-      cls: 'a-tl-btn a-tl-btn-ghost a-tl-today-btn',
+      cls: 'a-tl-icon-btn a-tl-today-btn',
       attr: { type: 'button', 'aria-label': todayTooltip, title: todayTooltip },
     });
-    const todayIcon = todayBtn.createSpan({ cls: 'a-tl-btn-icon' });
-    setIcon(todayIcon, 'calendar-check');
-    todayBtn.createSpan({ text: this.plugin.t('cal.today') });
+    setIcon(todayBtn, 'calendar-check');
     todayBtn.addEventListener('click', () => this.goToday());
+    const timelineLabel = this.plugin.t('cal.timeline');
     const timelineBtn = actions.createEl('button', {
-      cls: 'a-tl-btn a-tl-btn-ghost',
-      attr: { type: 'button', 'aria-label': this.plugin.t('cal.timeline') },
+      cls: 'a-tl-icon-btn a-tl-open-timeline-btn',
+      attr: { type: 'button', 'aria-label': timelineLabel, title: timelineLabel },
     });
-    const timelineIcon = timelineBtn.createSpan({ cls: 'a-tl-btn-icon' });
-    setIcon(timelineIcon, 'list');
-    timelineBtn.createSpan({ text: this.plugin.t('cal.timeline') });
+    setIcon(timelineBtn, 'list');
     timelineBtn.addEventListener('click', () => void this.plugin.openTimeline());
   }
 

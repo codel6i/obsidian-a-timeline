@@ -1250,20 +1250,17 @@ var CalendarView = class extends import_obsidian2.ItemView {
       date: formatIsoForDisplay(todayIso(), lang)
     });
     const todayBtn = actions.createEl("button", {
-      cls: "a-tl-btn a-tl-btn-ghost a-tl-today-btn",
+      cls: "a-tl-icon-btn a-tl-today-btn",
       attr: { type: "button", "aria-label": todayTooltip, title: todayTooltip }
     });
-    const todayIcon = todayBtn.createSpan({ cls: "a-tl-btn-icon" });
-    (0, import_obsidian2.setIcon)(todayIcon, "calendar-check");
-    todayBtn.createSpan({ text: this.plugin.t("cal.today") });
+    (0, import_obsidian2.setIcon)(todayBtn, "calendar-check");
     todayBtn.addEventListener("click", () => this.goToday());
+    const timelineLabel = this.plugin.t("cal.timeline");
     const timelineBtn = actions.createEl("button", {
-      cls: "a-tl-btn a-tl-btn-ghost",
-      attr: { type: "button", "aria-label": this.plugin.t("cal.timeline") }
+      cls: "a-tl-icon-btn a-tl-open-timeline-btn",
+      attr: { type: "button", "aria-label": timelineLabel, title: timelineLabel }
     });
-    const timelineIcon = timelineBtn.createSpan({ cls: "a-tl-btn-icon" });
-    (0, import_obsidian2.setIcon)(timelineIcon, "list");
-    timelineBtn.createSpan({ text: this.plugin.t("cal.timeline") });
+    (0, import_obsidian2.setIcon)(timelineBtn, "list");
     timelineBtn.addEventListener("click", () => void this.plugin.openTimeline());
   }
   renderSummary(root) {
@@ -1626,13 +1623,12 @@ var TimelineView = class extends import_obsidian3.ItemView {
     (0, import_obsidian3.setIcon)(hintIcon, "list-filter");
     collapsedHint.createSpan({ text: this.plugin.t("timeline.collapsedHint") });
     const actions = header.createDiv({ cls: "a-tl-tl-actions" });
+    const recordLabel = this.plugin.t("timeline.recordMood");
     const recordBtn = actions.createEl("button", {
-      cls: "a-tl-primary-btn a-tl-btn a-tl-btn-primary",
-      attr: { type: "button" }
+      cls: "a-tl-icon-btn a-tl-record-mood-btn",
+      attr: { type: "button", "aria-label": recordLabel, title: recordLabel }
     });
-    const recordIcon = recordBtn.createSpan({ cls: "a-tl-btn-icon" });
-    (0, import_obsidian3.setIcon)(recordIcon, "smile-plus");
-    recordBtn.createSpan({ text: this.plugin.t("timeline.recordMood") });
+    (0, import_obsidian3.setIcon)(recordBtn, "smile-plus");
     recordBtn.addEventListener("click", () => this.plugin.openMoodModal(todayIso()));
     this.collapseBtn = actions.createEl("button", {
       cls: "a-tl-collapse-btn a-tl-icon-btn",

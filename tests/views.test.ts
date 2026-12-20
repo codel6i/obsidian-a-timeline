@@ -337,7 +337,8 @@ describe('CalendarView (UI interactions)', () => {
     expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2027年1月');
     const todayBtn = view.contentEl.querySelector('.a-tl-today-btn') as HTMLElement;
     expect(todayBtn.getAttribute('title')).toBe('回到今天（2026年12月19日）');
-    expect(todayBtn.textContent).toContain('今天');
+    expect(todayBtn.getAttribute('aria-label')).toBe('回到今天（2026年12月19日）');
+    expect(todayBtn.classList.contains('a-tl-icon-btn')).toBe(true);
     todayBtn.click();
     expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2026年12月');
     const cell = view.contentEl.querySelector('[data-date="2026-12-19"]') as HTMLElement;
@@ -353,9 +354,8 @@ describe('CalendarView (UI interactions)', () => {
     const plugin = fakePlugin(index, {});
     const view = new CalendarView({} as never, plugin);
     await view.onOpen();
-    const button = [...view.contentEl.querySelectorAll('.a-tl-cal-actions .a-tl-btn')].find(
-      (el) => el.getAttribute('aria-label') === '时间线',
-    ) as HTMLElement;
+    const button = view.contentEl.querySelector('.a-tl-cal-actions .a-tl-open-timeline-btn') as HTMLElement;
+    expect(button.getAttribute('aria-label')).toBe('时间线');
     button.click();
     expect(plugin.openTimeline).toHaveBeenCalledTimes(1);
   });
@@ -496,7 +496,10 @@ describe('TimelineView (UI interactions)', () => {
   it('opens the mood modal for today from the header button', async () => {
     const { view, plugin } = setup();
     await view.onOpen();
-    (view.contentEl.querySelector('.a-tl-primary-btn') as HTMLElement).click();
+    const recordBtn = view.contentEl.querySelector('.a-tl-record-mood-btn') as HTMLElement;
+    expect(recordBtn.getAttribute('aria-label')).toBe('记录今日心情');
+    expect(recordBtn.textContent).not.toContain('记录今日心情');
+    recordBtn.click();
     expect(plugin.openMoodModal).toHaveBeenCalledWith('2026-12-19');
   });
 });

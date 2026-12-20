@@ -39,7 +39,7 @@ describe('styles.css', () => {
       'a-tl-load-more',
       'a-tl-modal-footer',
       'a-tl-tl-actions',
-      'a-tl-collapse-btn',
+      'a-tl-icon-btn',
       'a-tl-tl-collapsible',
     ]) {
       expect(css).toContain('.' + cls);
@@ -71,7 +71,8 @@ describe('styles.css', () => {
     expect(headerRule?.[1]).toContain('align-items: center');
     const actionsRule = /\.a-tl-tl-actions\s*\{([^}]*)\}/.exec(css);
     expect(actionsRule?.[1]).toContain('align-items: center');
-    expect(css).toMatch(/\.a-tl-tl-actions \.a-tl-primary-btn,\s*\.a-tl-collapse-btn\s*\{[^}]*height:\s*32px/);
+    expect(css).toMatch(/\.a-tl-tl-actions \.a-tl-icon-btn\s*\{[^}]*width:\s*32px;[^}]*height:\s*32px/);
+    expect(css).toMatch(/\.a-tl-tl-actions \.a-tl-icon-btn\s*\{[^}]*border:\s*none/);
     expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-summary');
   });
 });
