@@ -872,7 +872,8 @@ var ZH = {
   "settings.reset": "\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E",
   "settings.resetDesc": "\u628A\u6240\u6709\u8BBE\u7F6E\u9879\u6062\u590D\u4E3A\u521D\u6B21\u5B89\u88C5\u65F6\u7684\u9ED8\u8BA4\u503C\uFF08\u4E0D\u4F1A\u5220\u9664\u65E5\u8BB0\u6216\u5FC3\u60C5\u8BB0\u5F55\uFF09\u3002",
   "settings.resetButton": "\u6062\u590D\u9ED8\u8BA4",
-  "settings.resetDone": "\u5DF2\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E"
+  "settings.resetDone": "\u5DF2\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E",
+  "cal.todayTooltip": "\u56DE\u5230\u4ECA\u5929\uFF08{date}\uFF09"
 };
 var EN = {
   "plugin.name": "A Timeline",
@@ -1002,7 +1003,8 @@ var EN = {
   "settings.reset": "Reset to defaults",
   "settings.resetDesc": "Restore every setting to its initial default (notes and mood records are not deleted).",
   "settings.resetButton": "Reset",
-  "settings.resetDone": "Settings were reset to defaults"
+  "settings.resetDone": "Settings were reset to defaults",
+  "cal.todayTooltip": "Go to today ({date})"
 };
 function resolveLanguage(setting, navigatorLanguage) {
   if (setting === "zh" || setting === "en") return setting;
@@ -1175,6 +1177,13 @@ var CalendarView = class extends import_obsidian2.ItemView {
     this.month = now.getMonth();
     this.focusDateKey = todayIso(now);
     this.render();
+    const todayCell = this.contentEl.querySelector(
+      '[data-date="' + this.focusDateKey + '"]'
+    );
+    if (todayCell) {
+      todayCell.addClass("is-today-pulse");
+      window.setTimeout(() => todayCell.removeClass("is-today-pulse"), 900);
+    }
   }
   goToDate(date) {
     this.year = Number(date.slice(0, 4));
@@ -1231,11 +1240,16 @@ var CalendarView = class extends import_obsidian2.ItemView {
     (0, import_obsidian2.setIcon)(next, "chevron-right");
     next.addEventListener("click", () => this.goMonth(1));
     const actions = toolbar.createDiv({ cls: "a-tl-cal-actions" });
-    const todayBtn = actions.createEl("button", {
-      cls: "a-tl-btn a-tl-btn-ghost",
-      text: this.plugin.t("cal.today"),
-      attr: { type: "button" }
+    const todayTooltip = this.plugin.t("cal.todayTooltip", {
+      date: formatIsoForDisplay(todayIso(), lang)
     });
+    const todayBtn = actions.createEl("button", {
+      cls: "a-tl-btn a-tl-btn-ghost a-tl-today-btn",
+      attr: { type: "button", "aria-label": todayTooltip, title: todayTooltip }
+    });
+    const todayIcon = todayBtn.createSpan({ cls: "a-tl-btn-icon" });
+    (0, import_obsidian2.setIcon)(todayIcon, "calendar-check");
+    todayBtn.createSpan({ text: this.plugin.t("cal.today") });
     todayBtn.addEventListener("click", () => this.goToday());
     const timelineBtn = actions.createEl("button", {
       cls: "a-tl-btn a-tl-btn-ghost",

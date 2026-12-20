@@ -324,6 +324,26 @@ describe('CalendarView (UI interactions)', () => {
     expect(plugin.handleDateClick).toHaveBeenCalledWith('2026-12-19');
   });
 
+  it('goes back to today from another month, pulses todays cell and exposes a tooltip', async () => {
+    const index = new JournalIndex();
+    const plugin = fakePlugin(index, {});
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    (view.contentEl.querySelectorAll('.a-tl-icon-btn')[1] as HTMLElement).click();
+    expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2027年1月');
+    const todayBtn = view.contentEl.querySelector('.a-tl-today-btn') as HTMLElement;
+    expect(todayBtn.getAttribute('title')).toBe('回到今天（2026年12月19日）');
+    expect(todayBtn.textContent).toContain('今天');
+    todayBtn.click();
+    expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2026年12月');
+    const cell = view.contentEl.querySelector('[data-date="2026-12-19"]') as HTMLElement;
+    expect(cell.classList.contains('is-today')).toBe(true);
+    expect(cell.classList.contains('is-today-pulse')).toBe(true);
+    expect(cell.getAttribute('tabindex')).toBe('0');
+    vi.advanceTimersByTime(900);
+    expect(cell.classList.contains('is-today-pulse')).toBe(false);
+  });
+
   it('opens the timeline from the toolbar', async () => {
     const index = new JournalIndex();
     const plugin = fakePlugin(index, {});

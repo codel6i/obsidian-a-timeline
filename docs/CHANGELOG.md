@@ -3,6 +3,30 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.2.2] - 2026-12-20
+
+### Changed（日历「今天」按钮）
+
+- **更明确的作用反馈**：按钮加 `calendar-check` 图标，并设置 `title` / `aria-label` 为 `回到今天（YYYY年M月D日）`（新增 i18n 词条 `cal.todayTooltip`，共 129 个）。`今天` 按钮的作用是**从其它月份/年份回到当前月份并聚焦今天的日期格**。
+- **点击脉冲**：点击后除回到当前月 + 聚焦今天（roving tabindex）外，今天的格子会播放 0.9s 高亮脉冲（`.a-tl-cal-cell.is-today-pulse` + `@keyframes a-tl-today-pulse`），即使已经停留在本月也有可见反馈。
+- 窄容器下按钮按既有容器查询只保留图标（`aria-label`/tooltip 仍在）。
+- `prefers-reduced-motion: reduce` 同时禁用 `animation`。
+- 版本 0.2.2（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 110,477 字节。
+
+### Added
+
+- `tests/views.test.ts`（CalendarView UI 交互）新增用例：从其它月份点「今天」回到 2026-12、今天格子 `is-today` + `is-today-pulse` + `tabindex=0`、`title` 提示正确、900ms 后脉冲类移除。测试总数 216 → 217。
+
+### Changed（本地测试库）
+
+- 新增 `.obsidian/snippets/timeline-folder-icons.css`：为年文件夹（2026/2025/2024）加 `calendar-days` 图标、月文件夹（2026/12、2026/11、2026/10、2025/12、2024/12）加 `calendar` 图标（lucide SVG → base64 mask，随主题/高亮变色），选择器 `.nav-folder-title[data-path="..."] .nav-folder-title-content::before`。
+- `.obsidian/appearance.json` 启用 `"enabledCssSnippets": ["timeline-folder-icons"]`；README 增加「年月文件夹图标（CSS snippet）」章节，说明 Obsidian 原生不支持单文件夹图标、可用 CSS snippet 或 Iconize / Icon Folder 插件。
+- `scripts/verify-vault.mjs` 新增文件夹图标 snippet 检查，共 **23 项**；同步插件 v0.2.2。
+
+### Tests
+
+- `npx tsc --noEmit`：0 错误；`npx vitest run`：15 文件 / **217** 用例通过；`node build.mjs`：`main.js` 110,477 字节；测试库 `npm run verify`：23/23 通过。
+
 ## [0.2.1] - 2026-12-20
 
 ### Fixed（UI）

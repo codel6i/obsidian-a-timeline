@@ -209,6 +209,40 @@
 
 - 测试库所在 Obsidian 进程在修复期间处于运行状态：需 `Ctrl+R`（Reload app without saving）或停用/启用 **A Timeline** 以加载 v0.2.1 与新的 `dateFormat` 设置，然后确认趋势条星期文字与心情弹窗选项不再折叠、年/月目录索引正常。
 
+## 10. 「今天」按钮增强与文件夹图标（AT-TR-005）
+
+- 日期：2026-12-20 · 版本：v0.2.2 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 10.1 背景
+
+- 用户提问 1：「今天」按钮有什么用。答：从其它月份/年份**回到当前月份并聚焦今天的日期格**；本轮增强可见反馈（tooltip + 图标 + 今天格子 0.9s 脉冲）。
+- 用户提问 2：能否自定义年月文件夹的 icon。答：Obsidian 原生不支持单文件夹图标；测试库用 **CSS snippet** 实现（`.nav-folder-title[data-path="..."] .nav-folder-title-content::before` + lucide SVG mask），也可用社区插件 Iconize / Icon Folder。
+
+### 10.2 变更
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 今天按钮 | 加 `calendar-check` 图标、`title`/`aria-label` = `回到今天（YYYY年M月D日）`、`.a-tl-today-btn` 类 | `src/views/calendar-view.ts`、`src/i18n.ts`（`cal.todayTooltip`） |
+| 今天脉冲 | `goToday()` 渲染后给今天格子加 `is-today-pulse`，900ms 后移除；`@keyframes a-tl-today-pulse`；reduced-motion 同时禁用 animation | `src/views/calendar-view.ts`、`styles.css` |
+| 测试 | 新增 1 个 CalendarView 用例（今天按钮提示/回月/脉冲/聚焦/定时移除）→ 共 15 文件 / **217** 用例 | `tests/views.test.ts` |
+| 文件夹图标 | `.obsidian/snippets/timeline-folder-icons.css`（年：calendar-days；月：calendar），`appearance.json` 启用 `enabledCssSnippets` | 测试库 |
+| 测试库校验 | `verify-vault.mjs` 增加 snippet 检查，共 **23 项**；同步插件 v0.2.2 | 测试库 |
+| 文档 | CHANGELOG 0.2.2、README、TESTING（M18、计数）、本报告 | 插件仓库 |
+
+### 10.3 执行结果（2026-12-20 10:51）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / 217 用例通过 |
+| `node build.mjs` | ✅ `main.js` 110,477 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过（新增文件夹图标 snippet 检查） |
+| 测试库同步 | ✅ a-timeline v0.2.2 已安装 |
+
+### 10.4 待人工确认
+
+- 在 Obsidian 中 `Ctrl+R` 重载：点「今天」看脉冲与提示；文件浏览器中年/月文件夹显示日历图标（若未显示，检查 设置 → 外观 → CSS 代码片段 → `timeline-folder-icons` 是否启用）。
+
 ---
 
 ### 变更记录（本文件）
@@ -219,3 +253,4 @@
 | 2026-12-19 | 追加 AT-TR-002 | 记录 v0.2.0 UI 优化：212 用例通过、构建 109,769 字节、无失败 |
 | 2026-12-20 | 追加 AT-TR-003 | 记录本地测试库创建与验证：夹具自检 21/21、插件逻辑校验 26/26 |
 | 2026-12-20 | 追加 AT-TR-004 | v0.2.1：修复按钮高度折叠、测试库年/月目录、216 用例通过、夹具自检 22/22、逻辑校验 14/14 |
+| 2026-12-20 | 追加 AT-TR-005 | v0.2.2：「今天」按钮提示/脉冲（217 用例通过）、测试库文件夹图标 snippet、verify 23/23 |

@@ -8,7 +8,7 @@
 
 | 模块 | 能力 |
 | --- | --- |
-| 日历视图 | 月历网格、月份导航、今天、周起始日；月度摘要与五色心情图例；日期格显示心情色点/色条、同日多篇角标、日记标题、封面图背景；今日高亮；**键盘导航**（方向键 / PageUp·PageDown / Enter / M）；点击非本月日期切换月份 |
+| 日历视图 | 月历网格、月份导航、「今天」回到当前月并脉冲高亮（带提示）、周起始日；月度摘要与五色心情图例；日期格显示心情色点/色条、同日多篇角标、日记标题、封面图背景；今日高亮；**键盘导航**（方向键 / PageUp·PageDown / Enter / M）；点击非本月日期切换月份 |
 | 时间线视图 | 粘性顶栏 + 近 7 天心情趋势条；按月份分组的卡片列表（封面缩略图、摘要、标签、心情 pill）；全文搜索（带清除按钮）；日期范围、心情、收藏、标签、封面有无筛选；空状态一键动作；分页加载；连续记录天数与记录总数 |
 | 心情记录 | 五级心情大卡片（很糟/不好/一般/不错/很棒）+ 8 个预设标签 chips + 自定义标签 + 备注；JSON 元数据持久化；CSV / JSON 导出；JSON 备份导入合并 |
 | 日记索引 | 扫描指定目录的 Markdown 笔记，按 frontmatter 日期字段、文件名日期模式识别日期；监听 vault 增删改重命名增量刷新；自动提取标题、摘要、标签、收藏、封面、字数 |
@@ -61,7 +61,7 @@ excerpt: 今日小结        # 不填则自动截取正文
 ```bash
 npm install          # 安装开发依赖
 npm run typecheck    # tsc --noEmit
-npm test             # vitest run（15 个测试文件 / 216 个用例）
+npm test             # vitest run（15 个测试文件 / 217 个用例）
 npm run build        # esbuild 打包 src/main.ts -> main.js
 npm run check        # typecheck + test
 ```
@@ -107,6 +107,7 @@ a-timeline/
 - 夹具：13 篇可索引日记，按**年/月文件夹**存放（`Timeline/Daily/<YYYY>/<MM>/`，`dateFormat: YYYY/MM/YYYY-MM-DD`）+ 2 篇应跳过（无日期/非法日期）+ 目录外反例 + 4 张 SVG 封面 + 模板 + 12 条心情记录（五级齐全、连续 3 天、有心情无日记的日期、往年今日两条）
 - 更新插件：`npm run build` 后执行 `cd ../a-timeline-test-vault && npm run sync`，再在 Obsidian 里 `Ctrl/Cmd+R` 重载
 - 夹具自检：`cd ../a-timeline-test-vault && npm run verify`
+- 测试库还提供 `timeline-folder-icons.css` CSS snippet（年/月文件夹图标，已启用），详见测试库 README
 - 已登记到本机 Obsidian 仓库列表；详细测试点与验收清单见该测试库的 `README.md`
 
 ### 文档索引

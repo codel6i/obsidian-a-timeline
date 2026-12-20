@@ -67,6 +67,13 @@ export class CalendarView extends ItemView {
     this.month = now.getMonth();
     this.focusDateKey = todayIso(now);
     this.render();
+    const todayCell = this.contentEl.querySelector(
+      '[data-date="' + this.focusDateKey + '"]',
+    ) as HTMLElement | null;
+    if (todayCell) {
+      todayCell.addClass('is-today-pulse');
+      window.setTimeout(() => todayCell.removeClass('is-today-pulse'), 900);
+    }
   }
 
   private goToDate(date: string): void {
@@ -135,11 +142,16 @@ export class CalendarView extends ItemView {
     next.addEventListener('click', () => this.goMonth(1));
 
     const actions = toolbar.createDiv({ cls: 'a-tl-cal-actions' });
-    const todayBtn = actions.createEl('button', {
-      cls: 'a-tl-btn a-tl-btn-ghost',
-      text: this.plugin.t('cal.today'),
-      attr: { type: 'button' },
+    const todayTooltip = this.plugin.t('cal.todayTooltip', {
+      date: formatIsoForDisplay(todayIso(), lang),
     });
+    const todayBtn = actions.createEl('button', {
+      cls: 'a-tl-btn a-tl-btn-ghost a-tl-today-btn',
+      attr: { type: 'button', 'aria-label': todayTooltip, title: todayTooltip },
+    });
+    const todayIcon = todayBtn.createSpan({ cls: 'a-tl-btn-icon' });
+    setIcon(todayIcon, 'calendar-check');
+    todayBtn.createSpan({ text: this.plugin.t('cal.today') });
     todayBtn.addEventListener('click', () => this.goToday());
     const timelineBtn = actions.createEl('button', {
       cls: 'a-tl-btn a-tl-btn-ghost',
