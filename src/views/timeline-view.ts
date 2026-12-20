@@ -231,7 +231,7 @@ export class TimelineView extends ItemView {
         text: option.emoji + ' ' + this.plugin.t(option.labelKey),
         attr: { type: 'button' },
       });
-      btn.style.setProperty('--a-tl-mood-color', option.color);
+      btn.setCssProps({ '--a-tl-mood-color': option.color });
       btn.addEventListener('click', () => {
         const active = this.filters.moods.includes(option.score);
         const moods = active
@@ -412,7 +412,7 @@ export class TimelineView extends ItemView {
       if (point.date === today) day.addClass('is-today');
       if (mood) {
         day.addClass('has-mood');
-        day.style.setProperty('--a-tl-mood-color', moodColor(mood.score));
+        day.setCssProps({ '--a-tl-mood-color': moodColor(mood.score) });
       }
       day.createSpan({ cls: 'a-tl-trend-weekday', text: weekdayName(point.date, lang) });
       day.createSpan({ cls: 'a-tl-trend-dot', text: mood ? moodOption(mood.score).emoji : '' });
@@ -519,11 +519,9 @@ export class TimelineView extends ItemView {
     const d = buildSmoothPath(curvePoints);
     if (!d) return;
 
-    const svgNS = 'http://www.w3.org/2000/svg';
     let svg = rail.querySelector('.a-tl-rail-curve') as SVGSVGElement | null;
     if (!svg) {
-      svg = document.createElementNS(svgNS, 'svg') as SVGSVGElement;
-      svg.classList.add('a-tl-rail-curve');
+      svg = rail.createSvg('svg', 'a-tl-rail-curve');
       svg.setAttribute('aria-hidden', 'true');
       rail.insertBefore(svg, rail.firstChild);
     }
@@ -532,20 +530,20 @@ export class TimelineView extends ItemView {
     svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
     let path = svg.querySelector('path');
     if (!path) {
-      path = document.createElementNS(svgNS, 'path');
+      path = svg.createSvg('path');
       svg.appendChild(path);
     }
     path.setAttribute('d', d);
 
     // Slide the month / gap pills onto the curve.
     const labels = rail.querySelectorAll<HTMLElement>('.a-tl-rail-month-label, .a-tl-rail-gap-label');
-    labels.forEach((label) => label.style.removeProperty('--a-tl-label-shift'));
+    labels.forEach((label) => label.setCssProps({ '--a-tl-label-shift': '' }));
     labels.forEach((label) => {
       const r = label.getBoundingClientRect();
       const y = r.top - railRect.top + r.height / 2;
       const layoutCenter = r.left - railRect.left + r.width / 2;
       const shift = curvePointAt(curvePoints, y).x - layoutCenter;
-      label.style.setProperty('--a-tl-label-shift', shift.toFixed(1) + 'px');
+      label.setCssProps({ '--a-tl-label-shift': shift.toFixed(1) + 'px' });
     });
   }
 
@@ -597,11 +595,11 @@ export class TimelineView extends ItemView {
 
     const axis = item.createDiv({ cls: 'a-tl-rail-axis' });
     const node = axis.createSpan({ cls: 'a-tl-rail-node' });
-    node.style.setProperty('--a-tl-node-shift', railNodeShift(entry.wordCount, maxWords, side) + 'px');
+    node.setCssProps({ '--a-tl-node-shift': railNodeShift(entry.wordCount, maxWords, side) + 'px' });
     const mood = this.plugin.moods.getRecord(entry.date);
     if (mood) {
       node.addClass('has-mood');
-      node.style.setProperty('--a-tl-mood-color', moodColor(mood.score));
+      node.setCssProps({ '--a-tl-mood-color': moodColor(mood.score) });
     }
 
     const content = item.createDiv({ cls: 'a-tl-rail-content' });
@@ -661,9 +659,9 @@ export class TimelineView extends ItemView {
     if (mood) {
       const option = moodOption(mood.score);
       const pill = meta.createSpan({ cls: 'a-tl-mood-pill' });
-      pill.style.setProperty('--a-tl-mood-color', moodColor(mood.score));
+      pill.setCssProps({ '--a-tl-mood-color': moodColor(mood.score) });
       const dot = pill.createSpan({ cls: 'a-tl-mood-dot' });
-      dot.style.backgroundColor = moodColor(mood.score);
+      dot.setCssStyles({ backgroundColor: moodColor(mood.score) });
       pill.createSpan({ text: option.emoji + ' ' + this.plugin.t(option.labelKey) });
     }
     for (const tag of entry.tags) {

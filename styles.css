@@ -1744,3 +1744,7 @@
     justify-content: flex-start;
   }
 }
+
+.a-tl-download-anchor {
+  display: none;
+}

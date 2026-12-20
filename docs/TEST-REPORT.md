@@ -646,6 +646,44 @@
 
 - `Ctrl+R` 重载后：曲线在节点之间应连贯摆动；「间隔 N 天」和月份胶囊会偏到曲线所在位置，不再拽直曲线。
 
+## 24. 按社区目录审核意见修复（AT-TR-019）
+
+- 日期：2026-12-20 · 版本：v0.6.3 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 24.1 审核反馈（community.obsidian.md → A Timeline → Reviews → Source code）
+
+| 级别 | 规则 | 位置 | 说明 |
+| --- | --- | --- | --- |
+| Error | `obsidianmd/no-static-styles-assignment` | `src/download.ts:8` | 直接写 `anchor.style.display = 'none'` |
+| Error | `obsidianmd/no-unsupported-api` | `src/plugin.ts:359,364` | `workspace.revealLeaf()` @since 1.7.2 > minAppVersion 1.5.0 |
+| Warning | `obsidianmd/prefer-create-el` | `src/download.ts:5` | 用 `document.createElement` 而不是 `createEl` |
+
+### 24.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 下载锚点 | `createEl('a', { cls: 'a-tl-download-anchor' })` + CSS `.a-tl-download-anchor { display: none; }` | `src/download.ts`、`styles.css` |
+| 全部直写样式 | `style.setProperty` → `setCssProps`；`style.backgroundColor/backgroundImage =` → `setCssStyles`；`style.removeProperty` → `setCssProps({ ...: '' })`（共 15 处，src 下 0 处直写） | `src/modals/mood-modal.ts`、`src/settings-tab.ts`、`src/views/calendar-view.ts`、`src/views/timeline-view.ts` |
+| SVG 创建 | `document.createElementNS` → `rail.createSvg('svg', …)` / `svg.createSvg('path')` | `src/views/timeline-view.ts` |
+| minAppVersion | `1.5.0` → `1.7.2`（revealLeaf @since 1.7.2） | `manifest.json` |
+| 测试垫片 | `setCssProps` / `setCssStyles` 补进 jsdom 原型 | `tests/setup/obsidian-dom.ts` |
+| 测试 | styles 主 UI 类名加 `a-tl-download-anchor` | `tests/styles.test.ts` |
+| 测试库 | 同步 v0.6.3；verify 23/23 | 测试库 |
+
+### 24.3 执行结果（2026-12-20 12:25）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `grep` 直写样式 / `document.createElement` | ✅ 0 命中 |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 16 文件 / 230 用例通过 |
+| `node build.mjs` | ✅ `main.js` 121,900 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 24.4 待人工确认
+
+- 升版本 0.6.3 后已在 GitHub 打 tag/Release，回到 community.obsidian.md 的 entry 页面点「Check for new releases」重新触发审核。
+
 ---
 
 ### 变更记录（本文件）
@@ -670,3 +708,4 @@
 | 2026-12-20 | 追加 AT-TR-016 | v0.6.0：时间线轨道改按字数起伏的 SVG 曲线（节点偏移 ±40px 封顶）；16 文件 / 229 用例、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-017 | v0.6.1：曲线改为竖直切线的三次 Hermite（光滑 S 形）＋中列加宽 80px 避免节点压字；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-018 | v0.6.2：月份/间隔胶囊不再锚定曲线，改为跟随曲线偏移；230 用例通过、verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-019 | v0.6.3：按社区审核意见修样式赋值 / minAppVersion / createEl；verify 23/23 |

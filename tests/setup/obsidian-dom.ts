@@ -44,6 +44,16 @@ function patchPrototype(proto: any): void {
       this.textContent = '';
     };
   }
+  if (!proto.setCssProps) {
+    proto.setCssProps = function (this: HTMLElement, props: Record<string, string>): void {
+      for (const [key, value] of Object.entries(props)) this.style.setProperty(key, value);
+    };
+  }
+  if (!proto.setCssStyles) {
+    proto.setCssStyles = function (this: HTMLElement, styles: Partial<CSSStyleDeclaration>): void {
+      Object.assign(this.style, styles);
+    };
+  }
   if (!proto.addClass) {
     proto.addClass = function (this: HTMLElement, ...classes: string[]): void {
       this.classList.add(...classes);

@@ -3,6 +3,26 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.6.3] - 2026-12-20
+
+### Fixed（按 Obsidian 社区目录审核意见修复）
+
+- **Error `obsidianmd/no-static-styles-assignment`**：`src/download.ts:8` 的 `anchor.style.display = 'none'` → 新增 CSS 类 `.a-tl-download-anchor { display: none; }`；同时把全部直接样式赋值改成 Obsidian 推荐 API：
+  - `el.style.setProperty('--a-tl-mood-color', …)` → `el.setCssProps({ '--a-tl-mood-color': … })`（mood-modal / calendar-view / timeline-view）
+  - `el.style.backgroundColor = …` → `el.setCssStyles({ backgroundColor: … })`（settings-tab / calendar-view / timeline-view）
+  - `el.style.backgroundImage = …` → `el.setCssStyles({ backgroundImage: … })`
+  - `label.style.removeProperty('--a-tl-label-shift')` → `label.setCssProps({ '--a-tl-label-shift': '' })`
+  - 切换后 src 下已无任何 `.style.<prop> = ` 赋值（`grep` 0 命中）。
+- **Error `obsidianmd/no-unsupported-api`**：`src/plugin.ts:359/364` 的 `app.workspace.revealLeaf()` 需要 Obsidian ≥ 1.7.2（obsidian.d.ts `@since 1.7.2`），而 `minAppVersion` 是 1.5.0 → **`manifest.json` 的 `minAppVersion` 改为 `1.7.2`**。
+- **Warning `obsidianmd/prefer-create-el`**：`src/download.ts:5` 的 `document.createElement('a')` → 改用 Obsidian 的 `createEl('a', { cls: 'a-tl-download-anchor' })`；轨道曲线 SVG 也顺手从 `document.createElementNS` 改成 `rail.createSvg('svg', …)` / `svg.createSvg('path')`。
+- 测试垫片 `tests/setup/obsidian-dom.ts` 补了 `setCssProps` / `setCssStyles`（分别落到 `style.setProperty` 与 `Object.assign(style, …)`）。
+- 版本 0.6.3；`main.js` 121,900 字节。
+
+### Tests
+
+- `tests/styles.test.ts`：主 UI 类名清单加入 `a-tl-download-anchor`。其余 16 文件 / 230 用例全部通过（`tsc` 0 错误）。
+- 测试库 `verify` 23/23 并同步 v0.6.3。
+
 ## [0.6.2] - 2026-12-20
 
 ### Fixed（间隔/月份胶囊不再把曲线拽回中线）

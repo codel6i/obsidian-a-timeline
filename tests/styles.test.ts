@@ -48,6 +48,7 @@ describe('styles.css', () => {
       'a-tl-rail-gap',
       'a-tl-card--rail',
       'a-tl-rail-curve',
+      'a-tl-download-anchor',
     ]) {
       expect(css).toContain('.' + cls);
     }

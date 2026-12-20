@@ -1,8 +1,8 @@
 {
   "id": "a-timeline",
   "name": "A Timeline",
-  "version": "0.6.2",
-  "minAppVersion": "1.5.0",
+  "version": "0.6.3",
+  "minAppVersion": "1.7.2",
   "description": "Turn a folder of daily Markdown notes into a calendar, a searchable timeline and a mood tracker.",
   "author": "a-timeline",
   "isDesktopOnly": false

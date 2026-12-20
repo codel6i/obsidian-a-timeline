@@ -35,7 +35,7 @@ export class MoodModal extends Modal {
         cls: 'a-tl-mood-option',
         attr: { type: 'button', 'aria-pressed': selected ? 'true' : 'false', title: this.plugin.t(option.labelKey) },
       });
-      btn.style.setProperty('--a-tl-mood-color', option.color);
+      btn.setCssProps({ '--a-tl-mood-color': option.color });
       btn.createSpan({ cls: 'a-tl-mood-option-emoji', text: option.emoji });
       btn.createSpan({ cls: 'a-tl-mood-option-label', text: this.plugin.t(option.labelKey) });
       if (selected) btn.addClass('is-selected');

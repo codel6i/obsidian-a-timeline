@@ -1107,10 +1107,9 @@ function parseMoodImport(text) {
 function downloadText(filename, text, mime) {
   const blob = new Blob([text], { type: `${mime};charset=utf-8` });
   const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
+  const anchor = createEl("a", { cls: "a-tl-download-anchor" });
   anchor.href = url;
   anchor.download = filename;
-  anchor.style.display = "none";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -1298,7 +1297,7 @@ var CalendarView = class extends import_obsidian2.ItemView {
         attr: { "aria-label": label, title: label }
       });
       const dot = item.createSpan({ cls: "a-tl-legend-dot" });
-      dot.style.backgroundColor = option.color;
+      dot.setCssStyles({ backgroundColor: option.color });
     }
   }
   handleCellKeydown(event, cell) {
@@ -1351,7 +1350,7 @@ var CalendarView = class extends import_obsidian2.ItemView {
       const url = this.plugin.resolveCoverUrl(primary);
       if (url) {
         el.addClass("has-cover");
-        el.style.backgroundImage = 'url("' + url.replace(/"/g, "%22") + '")';
+        el.setCssStyles({ backgroundImage: 'url("' + url.replace(/"/g, "%22") + '")' });
       }
     }
     el.createDiv({ cls: "a-tl-cal-day", text: String(cell.day) });
@@ -1359,11 +1358,11 @@ var CalendarView = class extends import_obsidian2.ItemView {
       const moodLabel = this.plugin.t("cal.moodTooltip") + ": " + this.plugin.moodLabel(mood.score);
       if (settings.moodMarkerStyle === "bar") {
         const bar = el.createDiv({ cls: "a-tl-cal-mood-bar" });
-        bar.style.backgroundColor = moodColor(mood.score);
+        bar.setCssStyles({ backgroundColor: moodColor(mood.score) });
         bar.setAttribute("aria-label", moodLabel);
       } else {
         const dot = el.createDiv({ cls: "a-tl-cal-mood-dot" });
-        dot.style.backgroundColor = moodColor(mood.score);
+        dot.setCssStyles({ backgroundColor: moodColor(mood.score) });
         dot.setAttribute("aria-label", moodLabel);
       }
     }
@@ -1791,7 +1790,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
         text: option.emoji + " " + this.plugin.t(option.labelKey),
         attr: { type: "button" }
       });
-      btn.style.setProperty("--a-tl-mood-color", option.color);
+      btn.setCssProps({ "--a-tl-mood-color": option.color });
       btn.addEventListener("click", () => {
         const active = this.filters.moods.includes(option.score);
         const moods = active ? this.filters.moods.filter((score) => score !== option.score) : [...this.filters.moods, option.score];
@@ -1951,7 +1950,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
       if (point.date === today) day.addClass("is-today");
       if (mood) {
         day.addClass("has-mood");
-        day.style.setProperty("--a-tl-mood-color", moodColor(mood.score));
+        day.setCssProps({ "--a-tl-mood-color": moodColor(mood.score) });
       }
       day.createSpan({ cls: "a-tl-trend-weekday", text: weekdayName(point.date, lang) });
       day.createSpan({ cls: "a-tl-trend-dot", text: mood ? moodOption(mood.score).emoji : "" });
@@ -2049,11 +2048,9 @@ var TimelineView = class extends import_obsidian3.ItemView {
     ];
     const d = buildSmoothPath(curvePoints);
     if (!d) return;
-    const svgNS = "http://www.w3.org/2000/svg";
     let svg = rail.querySelector(".a-tl-rail-curve");
     if (!svg) {
-      svg = document.createElementNS(svgNS, "svg");
-      svg.classList.add("a-tl-rail-curve");
+      svg = rail.createSvg("svg", "a-tl-rail-curve");
       svg.setAttribute("aria-hidden", "true");
       rail.insertBefore(svg, rail.firstChild);
     }
@@ -2062,18 +2059,18 @@ var TimelineView = class extends import_obsidian3.ItemView {
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
     let path = svg.querySelector("path");
     if (!path) {
-      path = document.createElementNS(svgNS, "path");
+      path = svg.createSvg("path");
       svg.appendChild(path);
     }
     path.setAttribute("d", d);
     const labels = rail.querySelectorAll(".a-tl-rail-month-label, .a-tl-rail-gap-label");
-    labels.forEach((label) => label.style.removeProperty("--a-tl-label-shift"));
+    labels.forEach((label) => label.setCssProps({ "--a-tl-label-shift": "" }));
     labels.forEach((label) => {
       const r = label.getBoundingClientRect();
       const y = r.top - railRect.top + r.height / 2;
       const layoutCenter = r.left - railRect.left + r.width / 2;
       const shift = curvePointAt(curvePoints, y).x - layoutCenter;
-      label.style.setProperty("--a-tl-label-shift", shift.toFixed(1) + "px");
+      label.setCssProps({ "--a-tl-label-shift": shift.toFixed(1) + "px" });
     });
   }
   renderRailList(list, groups, today) {
@@ -2116,11 +2113,11 @@ var TimelineView = class extends import_obsidian3.ItemView {
     if (entry.date === today) item.addClass("is-today");
     const axis = item.createDiv({ cls: "a-tl-rail-axis" });
     const node = axis.createSpan({ cls: "a-tl-rail-node" });
-    node.style.setProperty("--a-tl-node-shift", railNodeShift(entry.wordCount, maxWords, side) + "px");
+    node.setCssProps({ "--a-tl-node-shift": railNodeShift(entry.wordCount, maxWords, side) + "px" });
     const mood = this.plugin.moods.getRecord(entry.date);
     if (mood) {
       node.addClass("has-mood");
-      node.style.setProperty("--a-tl-mood-color", moodColor(mood.score));
+      node.setCssProps({ "--a-tl-mood-color": moodColor(mood.score) });
     }
     const content = item.createDiv({ cls: "a-tl-rail-content" });
     const head = content.createDiv({ cls: "a-tl-rail-head" });
@@ -2173,9 +2170,9 @@ var TimelineView = class extends import_obsidian3.ItemView {
     if (mood) {
       const option = moodOption(mood.score);
       const pill = meta.createSpan({ cls: "a-tl-mood-pill" });
-      pill.style.setProperty("--a-tl-mood-color", moodColor(mood.score));
+      pill.setCssProps({ "--a-tl-mood-color": moodColor(mood.score) });
       const dot = pill.createSpan({ cls: "a-tl-mood-dot" });
-      dot.style.backgroundColor = moodColor(mood.score);
+      dot.setCssStyles({ backgroundColor: moodColor(mood.score) });
       pill.createSpan({ text: option.emoji + " " + this.plugin.t(option.labelKey) });
     }
     for (const tag of entry.tags) {
@@ -2236,7 +2233,7 @@ var MoodModal = class extends import_obsidian4.Modal {
         cls: "a-tl-mood-option",
         attr: { type: "button", "aria-pressed": selected ? "true" : "false", title: this.plugin.t(option.labelKey) }
       });
-      btn.style.setProperty("--a-tl-mood-color", option.color);
+      btn.setCssProps({ "--a-tl-mood-color": option.color });
       btn.createSpan({ cls: "a-tl-mood-option-emoji", text: option.emoji });
       btn.createSpan({ cls: "a-tl-mood-option-label", text: this.plugin.t(option.labelKey) });
       if (selected) btn.addClass("is-selected");
@@ -2518,7 +2515,7 @@ var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
     for (const option of MOOD_OPTIONS) {
       const chip = legend.createDiv({ cls: "a-tl-legend-chip" });
       const dot = chip.createSpan({ cls: "a-tl-legend-dot" });
-      dot.style.backgroundColor = option.color;
+      dot.setCssStyles({ backgroundColor: option.color });
       chip.createSpan({ text: this.plugin.t(option.labelKey) });
     }
     new import_obsidian6.Setting(containerEl).setName(t("settings.metadataPath")).setDesc(t("settings.metadataPathDesc")).addText((text) => {

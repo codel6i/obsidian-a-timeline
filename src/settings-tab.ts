@@ -176,7 +176,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
     for (const option of MOOD_OPTIONS) {
       const chip = legend.createDiv({ cls: 'a-tl-legend-chip' });
       const dot = chip.createSpan({ cls: 'a-tl-legend-dot' });
-      dot.style.backgroundColor = option.color;
+      dot.setCssStyles({ backgroundColor: option.color });
       chip.createSpan({ text: this.plugin.t(option.labelKey) });
     }
     new Setting(containerEl)
