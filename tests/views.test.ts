@@ -134,6 +134,7 @@ describe('TimelineView', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 19, 10, 0, 0));
+    window.localStorage.clear();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -361,6 +362,7 @@ describe('TimelineView (UI interactions)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 19, 10, 0, 0));
+    window.localStorage.clear();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -457,6 +459,34 @@ describe('TimelineView (UI interactions)', () => {
     goodChip.click();
     expect(goodChip.classList.contains('is-active')).toBe(true);
     expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(1);
+  });
+
+  it('collapses and expands the topbar from the chevron button and remembers the choice', async () => {
+    const { view } = setup();
+    await view.onOpen();
+    const btn = view.contentEl.querySelector('.a-tl-collapse-btn') as HTMLElement;
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(btn.getAttribute('aria-label')).toBe('折叠筛选区');
+    expect(view.contentEl.classList.contains('is-topbar-collapsed')).toBe(false);
+    expect(view.contentEl.querySelector('.a-tl-tl-collapsible .a-tl-filters')).not.toBeNull();
+    btn.click();
+    expect(view.contentEl.classList.contains('is-topbar-collapsed')).toBe(true);
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(btn.getAttribute('aria-label')).toBe('展开筛选区');
+    expect(window.localStorage.getItem('a-timeline:timeline-topbar-collapsed')).toBe('1');
+    btn.click();
+    expect(view.contentEl.classList.contains('is-topbar-collapsed')).toBe(false);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(window.localStorage.getItem('a-timeline:timeline-topbar-collapsed')).toBe('0');
+  });
+
+  it('restores the collapsed preference on open', async () => {
+    const { view } = setup();
+    window.localStorage.setItem('a-timeline:timeline-topbar-collapsed', '1');
+    await view.onOpen();
+    expect(view.contentEl.classList.contains('is-topbar-collapsed')).toBe(true);
+    expect(view.contentEl.querySelector('.a-tl-collapse-btn')?.getAttribute('aria-expanded')).toBe('false');
+    expect(view.contentEl.querySelector('.a-tl-collapse-btn')?.getAttribute('aria-label')).toBe('展开筛选区');
   });
 
   it('opens the mood modal for today from the header button', async () => {

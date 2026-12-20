@@ -131,7 +131,9 @@ const ZH: Record<string, string> = {
   "settings.resetDesc": "把所有设置项恢复为初次安装时的默认值（不会删除日记或心情记录）。",
   "settings.resetButton": "恢复默认",
   "settings.resetDone": "已恢复默认设置",
-  "cal.todayTooltip": "回到今天（{date}）"
+  "cal.todayTooltip": "回到今天（{date}）",
+  "timeline.collapse": "折叠筛选区",
+  "timeline.expand": "展开筛选区"
 };
 
 const EN: Record<string, string> = {
@@ -263,7 +265,9 @@ const EN: Record<string, string> = {
   "settings.resetDesc": "Restore every setting to its initial default (notes and mood records are not deleted).",
   "settings.resetButton": "Reset",
   "settings.resetDone": "Settings were reset to defaults",
-  "cal.todayTooltip": "Go to today ({date})"
+  "cal.todayTooltip": "Go to today ({date})",
+  "timeline.collapse": "Collapse filters",
+  "timeline.expand": "Expand filters"
 };
 
 export function resolveLanguage(setting: LanguageSetting, navigatorLanguage: string): ResolvedLanguage {

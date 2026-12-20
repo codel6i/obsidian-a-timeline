@@ -273,6 +273,37 @@
 
 - Obsidian 中 `Ctrl+R` 重载后：时间线顶部不再有空白；向下滚动时卡片不会出现在顶栏上方（顶栏贴住滚动口、背景不透明）；日历视图左右/上下内边距为 12/10/28。
 
+## 12. 时间线顶栏可折叠（AT-TR-007）
+
+- 日期：2026-12-20 · 版本：v0.3.0 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 12.1 需求
+
+- 在时间线顶部区域（红框：标题 + 统计 + 趋势条 + 搜索/筛选）右侧添加可折叠的 icon，让用户折叠筛选区以腾出更多列表空间。
+
+### 12.2 实现
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 折叠按钮 | `.a-tl-collapse-btn.a-tl-icon-btn`（chevron-up / chevron-down），`aria-expanded`、`aria-label`/`title` = `折叠筛选区` / `展开筛选区` | `src/views/timeline-view.ts`、`src/i18n.ts` |
+| 折叠区域 | 趋势条 + 筛选区包进 `.a-tl-tl-collapsible`；折叠时根节点加 `.is-topbar-collapsed`，仅隐藏该区域（标题、统计、记录按钮保留） | `src/views/timeline-view.ts`、`styles.css` |
+| 状态记忆 | `localStorage['a-timeline:timeline-topbar-collapsed']`；`onOpen` 自动恢复，存储异常时回退内存 | `src/views/timeline-view.ts` |
+| 测试 | views +2（折叠/展开与记忆、恢复）；styles 补充折叠类与规则断言 | `tests/views.test.ts`、`tests/styles.test.ts` |
+| 测试库 | 同步 v0.3.0；verify 样式检查加入折叠规则，仍 23/23 | 测试库 |
+
+### 12.3 执行结果（2026-12-20 10:56）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / **220** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 112,258 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 12.4 待人工确认
+
+- `Ctrl+R` 重载后：时间线右上角出现 chevron 按钮；点击折叠趋势条与筛选区、再次点击展开；刷新后折叠状态保留。
+
 ---
 
 ### 变更记录（本文件）
@@ -285,3 +316,4 @@
 | 2026-12-20 | 追加 AT-TR-004 | v0.2.1：修复按钮高度折叠、测试库年/月目录、216 用例通过、夹具自检 22/22、逻辑校验 14/14 |
 | 2026-12-20 | 追加 AT-TR-005 | v0.2.2：「今天」按钮提示/脉冲（217 用例通过）、测试库文件夹图标 snippet、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-006 | v0.2.3：修复时间线粘性顶栏上方空白/穿透（view-content padding 优先级），218 用例通过 |
+| 2026-12-20 | 追加 AT-TR-007 | v0.3.0：时间线顶栏可折叠（chevron 图标 + localStorage 记忆），220 用例通过、verify 23/23 |

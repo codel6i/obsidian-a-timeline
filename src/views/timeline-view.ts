@@ -16,6 +16,8 @@ import type { JournalEntry, MoodScore } from '../types';
 
 export const VIEW_TYPE_TIMELINE = 'a-timeline-timeline';
 
+const COLLAPSE_STORAGE_KEY = 'a-timeline:timeline-topbar-collapsed';
+
 export class TimelineView extends ItemView {
   private filters: TimelineFilters = { ...EMPTY_FILTERS, moods: [] };
   private limit = 50;
@@ -27,6 +29,8 @@ export class TimelineView extends ItemView {
   private coverSelect: HTMLSelectElement | null = null;
   private favoriteBtn: HTMLButtonElement | null = null;
   private clearBtn: HTMLButtonElement | null = null;
+  private collapseBtn: HTMLButtonElement | null = null;
+  private collapsed = false;
   private readonly moodButtons = new Map<MoodScore, HTMLButtonElement>();
   private trendEl: HTMLElement | null = null;
   private statsEl: HTMLElement | null = null;
@@ -53,6 +57,7 @@ export class TimelineView extends ItemView {
     this.limit = this.plugin.settings.timelinePageSize;
     this.contentEl.addClass('a-tl-timeline-view');
     this.contentEl.addClass('a-tl-view');
+    this.collapsed = this.readCollapsedPreference();
     this.buildLayout();
     this.unsubscribe = this.plugin.onDataChange(() => this.refresh());
     this.refresh();
@@ -88,7 +93,8 @@ export class TimelineView extends ItemView {
     titleRow.createEl('h2', { cls: 'a-tl-timeline-title', text: this.plugin.t('timeline.title') });
     this.statsEl = heading.createDiv({ cls: 'a-tl-timeline-summary' });
 
-    const recordBtn = header.createEl('button', {
+    const actions = header.createDiv({ cls: 'a-tl-tl-actions' });
+    const recordBtn = actions.createEl('button', {
       cls: 'a-tl-primary-btn a-tl-btn a-tl-btn-primary',
       attr: { type: 'button' },
     });
@@ -97,9 +103,16 @@ export class TimelineView extends ItemView {
     recordBtn.createSpan({ text: this.plugin.t('timeline.recordMood') });
     recordBtn.addEventListener('click', () => this.plugin.openMoodModal(todayIso()));
 
-    this.trendEl = topbar.createDiv({ cls: 'a-tl-mood-trend' });
+    this.collapseBtn = actions.createEl('button', {
+      cls: 'a-tl-collapse-btn a-tl-icon-btn',
+      attr: { type: 'button' },
+    });
+    this.collapseBtn.addEventListener('click', () => this.setCollapsed(!this.collapsed));
 
-    const filterBox = topbar.createDiv({ cls: 'a-tl-filters' });
+    const collapsible = topbar.createDiv({ cls: 'a-tl-tl-collapsible' });
+    this.trendEl = collapsible.createDiv({ cls: 'a-tl-mood-trend' });
+
+    const filterBox = collapsible.createDiv({ cls: 'a-tl-filters' });
     const searchWrap = filterBox.createDiv({ cls: 'a-tl-search-wrap' });
     const searchIcon = searchWrap.createSpan({ cls: 'a-tl-search-icon' });
     setIcon(searchIcon, 'search');
@@ -225,6 +238,39 @@ export class TimelineView extends ItemView {
     this.listEl = root.createDiv({ cls: 'a-tl-timeline-list' });
     this.listEl.setAttribute('role', 'list');
     this.listEl.setAttribute('aria-label', this.plugin.t('timeline.listAria'));
+    this.applyCollapsedState();
+  }
+
+  private readCollapsedPreference(): boolean {
+    try {
+      return window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private writeCollapsedPreference(): void {
+    try {
+      window.localStorage.setItem(COLLAPSE_STORAGE_KEY, this.collapsed ? '1' : '0');
+    } catch {
+      /* restricted storage: keep the in-memory state only */
+    }
+  }
+
+  private setCollapsed(collapsed: boolean): void {
+    this.collapsed = collapsed;
+    this.applyCollapsedState();
+    this.writeCollapsedPreference();
+  }
+
+  private applyCollapsedState(): void {
+    this.contentEl.classList.toggle('is-topbar-collapsed', this.collapsed);
+    if (!this.collapseBtn) return;
+    const label = this.plugin.t(this.collapsed ? 'timeline.expand' : 'timeline.collapse');
+    this.collapseBtn.setAttribute('aria-label', label);
+    this.collapseBtn.setAttribute('title', label);
+    this.collapseBtn.setAttribute('aria-expanded', this.collapsed ? 'false' : 'true');
+    setIcon(this.collapseBtn, this.collapsed ? 'chevron-down' : 'chevron-up');
   }
 
   private refresh(): void {

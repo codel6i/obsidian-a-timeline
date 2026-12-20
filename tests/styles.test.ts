@@ -38,9 +38,13 @@ describe('styles.css', () => {
       'a-tl-empty',
       'a-tl-load-more',
       'a-tl-modal-footer',
+      'a-tl-tl-actions',
+      'a-tl-collapse-btn',
+      'a-tl-tl-collapsible',
     ]) {
       expect(css).toContain('.' + cls);
     }
+    expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-collapsible');
   });
 
   it('keeps responsive and accessibility fallbacks', () => {

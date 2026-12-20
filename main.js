@@ -873,7 +873,9 @@ var ZH = {
   "settings.resetDesc": "\u628A\u6240\u6709\u8BBE\u7F6E\u9879\u6062\u590D\u4E3A\u521D\u6B21\u5B89\u88C5\u65F6\u7684\u9ED8\u8BA4\u503C\uFF08\u4E0D\u4F1A\u5220\u9664\u65E5\u8BB0\u6216\u5FC3\u60C5\u8BB0\u5F55\uFF09\u3002",
   "settings.resetButton": "\u6062\u590D\u9ED8\u8BA4",
   "settings.resetDone": "\u5DF2\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E",
-  "cal.todayTooltip": "\u56DE\u5230\u4ECA\u5929\uFF08{date}\uFF09"
+  "cal.todayTooltip": "\u56DE\u5230\u4ECA\u5929\uFF08{date}\uFF09",
+  "timeline.collapse": "\u6298\u53E0\u7B5B\u9009\u533A",
+  "timeline.expand": "\u5C55\u5F00\u7B5B\u9009\u533A"
 };
 var EN = {
   "plugin.name": "A Timeline",
@@ -1004,7 +1006,9 @@ var EN = {
   "settings.resetDesc": "Restore every setting to its initial default (notes and mood records are not deleted).",
   "settings.resetButton": "Reset",
   "settings.resetDone": "Settings were reset to defaults",
-  "cal.todayTooltip": "Go to today ({date})"
+  "cal.todayTooltip": "Go to today ({date})",
+  "timeline.collapse": "Collapse filters",
+  "timeline.expand": "Expand filters"
 };
 function resolveLanguage(setting, navigatorLanguage) {
   if (setting === "zh" || setting === "en") return setting;
@@ -1551,6 +1555,7 @@ function moodTrend(records, endIso, days = 7) {
 
 // src/views/timeline-view.ts
 var VIEW_TYPE_TIMELINE = "a-timeline-timeline";
+var COLLAPSE_STORAGE_KEY = "a-timeline:timeline-topbar-collapsed";
 var TimelineView = class extends import_obsidian3.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -1565,6 +1570,8 @@ var TimelineView = class extends import_obsidian3.ItemView {
     __publicField(this, "coverSelect", null);
     __publicField(this, "favoriteBtn", null);
     __publicField(this, "clearBtn", null);
+    __publicField(this, "collapseBtn", null);
+    __publicField(this, "collapsed", false);
     __publicField(this, "moodButtons", /* @__PURE__ */ new Map());
     __publicField(this, "trendEl", null);
     __publicField(this, "statsEl", null);
@@ -1584,6 +1591,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
     this.limit = this.plugin.settings.timelinePageSize;
     this.contentEl.addClass("a-tl-timeline-view");
     this.contentEl.addClass("a-tl-view");
+    this.collapsed = this.readCollapsedPreference();
     this.buildLayout();
     this.unsubscribe = this.plugin.onDataChange(() => this.refresh());
     this.refresh();
@@ -1612,7 +1620,8 @@ var TimelineView = class extends import_obsidian3.ItemView {
     (0, import_obsidian3.setIcon)(titleIcon, "list");
     titleRow.createEl("h2", { cls: "a-tl-timeline-title", text: this.plugin.t("timeline.title") });
     this.statsEl = heading.createDiv({ cls: "a-tl-timeline-summary" });
-    const recordBtn = header.createEl("button", {
+    const actions = header.createDiv({ cls: "a-tl-tl-actions" });
+    const recordBtn = actions.createEl("button", {
       cls: "a-tl-primary-btn a-tl-btn a-tl-btn-primary",
       attr: { type: "button" }
     });
@@ -1620,8 +1629,14 @@ var TimelineView = class extends import_obsidian3.ItemView {
     (0, import_obsidian3.setIcon)(recordIcon, "smile-plus");
     recordBtn.createSpan({ text: this.plugin.t("timeline.recordMood") });
     recordBtn.addEventListener("click", () => this.plugin.openMoodModal(todayIso()));
-    this.trendEl = topbar.createDiv({ cls: "a-tl-mood-trend" });
-    const filterBox = topbar.createDiv({ cls: "a-tl-filters" });
+    this.collapseBtn = actions.createEl("button", {
+      cls: "a-tl-collapse-btn a-tl-icon-btn",
+      attr: { type: "button" }
+    });
+    this.collapseBtn.addEventListener("click", () => this.setCollapsed(!this.collapsed));
+    const collapsible = topbar.createDiv({ cls: "a-tl-tl-collapsible" });
+    this.trendEl = collapsible.createDiv({ cls: "a-tl-mood-trend" });
+    const filterBox = collapsible.createDiv({ cls: "a-tl-filters" });
     const searchWrap = filterBox.createDiv({ cls: "a-tl-search-wrap" });
     const searchIcon = searchWrap.createSpan({ cls: "a-tl-search-icon" });
     (0, import_obsidian3.setIcon)(searchIcon, "search");
@@ -1736,6 +1751,34 @@ var TimelineView = class extends import_obsidian3.ItemView {
     this.listEl = root.createDiv({ cls: "a-tl-timeline-list" });
     this.listEl.setAttribute("role", "list");
     this.listEl.setAttribute("aria-label", this.plugin.t("timeline.listAria"));
+    this.applyCollapsedState();
+  }
+  readCollapsedPreference() {
+    try {
+      return window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+  writeCollapsedPreference() {
+    try {
+      window.localStorage.setItem(COLLAPSE_STORAGE_KEY, this.collapsed ? "1" : "0");
+    } catch {
+    }
+  }
+  setCollapsed(collapsed) {
+    this.collapsed = collapsed;
+    this.applyCollapsedState();
+    this.writeCollapsedPreference();
+  }
+  applyCollapsedState() {
+    this.contentEl.classList.toggle("is-topbar-collapsed", this.collapsed);
+    if (!this.collapseBtn) return;
+    const label = this.plugin.t(this.collapsed ? "timeline.expand" : "timeline.collapse");
+    this.collapseBtn.setAttribute("aria-label", label);
+    this.collapseBtn.setAttribute("title", label);
+    this.collapseBtn.setAttribute("aria-expanded", this.collapsed ? "false" : "true");
+    (0, import_obsidian3.setIcon)(this.collapseBtn, this.collapsed ? "chevron-down" : "chevron-up");
   }
   refresh() {
     this.fillTagOptions();

@@ -624,9 +624,44 @@
   font-weight: 600;
 }
 
-.a-tl-timeline-header .a-tl-primary-btn {
+.a-tl-tl-actions {
+  display: flex;
   flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.a-tl-timeline-header .a-tl-primary-btn {
   margin-top: 2px;
+}
+
+.a-tl-collapse-btn {
+  margin-top: 2px;
+  border: 1px solid var(--a-tl-border);
+  background: var(--background-primary);
+}
+
+.a-tl-collapse-btn:hover {
+  border-color: var(--a-tl-border-hover);
+  background: var(--a-tl-surface-hover);
+  color: var(--text-normal);
+}
+
+.a-tl-collapse-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.a-tl-tl-collapsible {
+  display: block;
+}
+
+.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-collapsible {
+  display: none;
+}
+
+.a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-header {
+  margin-bottom: 0;
 }
 
 .a-tl-mood-trend {

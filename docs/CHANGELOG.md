@@ -3,6 +3,21 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.3.0] - 2026-12-20
+
+### Added（时间线顶栏可折叠）
+
+- 时间线顶栏右上角新增**折叠图标**（`.a-tl-collapse-btn`，chevron-up / chevron-down 切换，带 `aria-expanded` 与 `aria-label`/`title`：`折叠筛选区` / `展开筛选区`，新 i18n 词条 `timeline.collapse`、`timeline.expand`，共 131 个）。
+- 折叠时隐藏「近 7 天心情」趋势条 + 搜索/日期/标签/封面/心情 chips 等筛选区（`.a-tl-tl-collapsible` 包裹，根节点加 `.is-topbar-collapsed` 类），只保留标题、统计（记录数/连续天数）与「记录今日心情」按钮，顶栏变矮，列表获得更多可视空间；再次点击或刷新后恢复。
+- 折叠偏好写入 `localStorage`（key: `a-timeline:timeline-topbar-collapsed`），重新打开视图自动恢复；存储不可用时退回内存状态。
+- 版本 0.3.0（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 112,258 字节。
+
+### Tests
+
+- `tests/views.test.ts`（TimelineView UI 交互）新增 2 个用例：点击 chevron 折叠/展开、`aria-expanded`/`aria-label` 切换、`localStorage` 写入；预置 `localStorage` 后 `onOpen` 自动恢复折叠态。两处 TimelineView `beforeEach` 增加 `window.localStorage.clear()`。测试总数 218 → **220**（15 文件）。
+- `tests/styles.test.ts` 补充断言折叠相关类名与 `.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-collapsible` 规则。
+- 结果：`tsc` 0 错误；`vitest` 15 文件 / 220 用例通过；`node build.mjs` 112,258 字节；测试库 `verify` 23/23 通过并同步 v0.3.0。
+
 ## [0.2.3] - 2026-12-20
 
 ### Fixed（时间线粘性顶栏上方的空白 / 内容穿透）
