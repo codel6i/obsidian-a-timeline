@@ -656,12 +656,39 @@
   display: block;
 }
 
+.a-tl-tl-collapsed-hint {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78em;
+  color: var(--text-muted);
+}
+
 .a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-collapsible {
   display: none;
 }
 
+.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-heading,
+.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-actions .a-tl-primary-btn {
+  display: none;
+}
+
+.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-collapsed-hint {
+  display: inline-flex;
+}
+
 .a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-header {
+  align-items: center;
   margin-bottom: 0;
+}
+
+.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-topbar {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.a-tl-timeline-view.is-topbar-collapsed .a-tl-collapse-btn {
+  margin-top: 0;
 }
 
 .a-tl-mood-trend {

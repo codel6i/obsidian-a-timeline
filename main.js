@@ -875,7 +875,8 @@ var ZH = {
   "settings.resetDone": "\u5DF2\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E",
   "cal.todayTooltip": "\u56DE\u5230\u4ECA\u5929\uFF08{date}\uFF09",
   "timeline.collapse": "\u6298\u53E0\u7B5B\u9009\u533A",
-  "timeline.expand": "\u5C55\u5F00\u7B5B\u9009\u533A"
+  "timeline.expand": "\u5C55\u5F00\u7B5B\u9009\u533A",
+  "timeline.collapsedHint": "\u7B5B\u9009\u5DF2\u6298\u53E0"
 };
 var EN = {
   "plugin.name": "A Timeline",
@@ -1008,7 +1009,8 @@ var EN = {
   "settings.resetDone": "Settings were reset to defaults",
   "cal.todayTooltip": "Go to today ({date})",
   "timeline.collapse": "Collapse filters",
-  "timeline.expand": "Expand filters"
+  "timeline.expand": "Expand filters",
+  "timeline.collapsedHint": "Filters hidden"
 };
 function resolveLanguage(setting, navigatorLanguage) {
   if (setting === "zh" || setting === "en") return setting;
@@ -1620,6 +1622,10 @@ var TimelineView = class extends import_obsidian3.ItemView {
     (0, import_obsidian3.setIcon)(titleIcon, "list");
     titleRow.createEl("h2", { cls: "a-tl-timeline-title", text: this.plugin.t("timeline.title") });
     this.statsEl = heading.createDiv({ cls: "a-tl-timeline-summary" });
+    const collapsedHint = header.createDiv({ cls: "a-tl-tl-collapsed-hint" });
+    const hintIcon = collapsedHint.createSpan({ cls: "a-tl-btn-icon" });
+    (0, import_obsidian3.setIcon)(hintIcon, "list-filter");
+    collapsedHint.createSpan({ text: this.plugin.t("timeline.collapsedHint") });
     const actions = header.createDiv({ cls: "a-tl-tl-actions" });
     const recordBtn = actions.createEl("button", {
       cls: "a-tl-primary-btn a-tl-btn a-tl-btn-primary",

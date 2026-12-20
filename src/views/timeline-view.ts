@@ -93,6 +93,11 @@ export class TimelineView extends ItemView {
     titleRow.createEl('h2', { cls: 'a-tl-timeline-title', text: this.plugin.t('timeline.title') });
     this.statsEl = heading.createDiv({ cls: 'a-tl-timeline-summary' });
 
+    const collapsedHint = header.createDiv({ cls: 'a-tl-tl-collapsed-hint' });
+    const hintIcon = collapsedHint.createSpan({ cls: 'a-tl-btn-icon' });
+    setIcon(hintIcon, 'list-filter');
+    collapsedHint.createSpan({ text: this.plugin.t('timeline.collapsedHint') });
+
     const actions = header.createDiv({ cls: 'a-tl-tl-actions' });
     const recordBtn = actions.createEl('button', {
       cls: 'a-tl-primary-btn a-tl-btn a-tl-btn-primary',

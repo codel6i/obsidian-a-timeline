@@ -474,6 +474,7 @@ describe('TimelineView (UI interactions)', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('false');
     expect(btn.getAttribute('aria-label')).toBe('展开筛选区');
     expect(window.localStorage.getItem('a-timeline:timeline-topbar-collapsed')).toBe('1');
+    expect(view.contentEl.querySelector('.a-tl-tl-collapsed-hint')?.textContent).toContain('筛选已折叠');
     btn.click();
     expect(view.contentEl.classList.contains('is-topbar-collapsed')).toBe(false);
     expect(btn.getAttribute('aria-expanded')).toBe('true');

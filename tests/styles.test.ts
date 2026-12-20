@@ -45,6 +45,8 @@ describe('styles.css', () => {
       expect(css).toContain('.' + cls);
     }
     expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-collapsible');
+    expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-tl-heading');
+    expect(css).toContain('.a-tl-tl-collapsed-hint');
   });
 
   it('keeps responsive and accessibility fallbacks', () => {

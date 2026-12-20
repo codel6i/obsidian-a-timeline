@@ -133,7 +133,8 @@ const ZH: Record<string, string> = {
   "settings.resetDone": "已恢复默认设置",
   "cal.todayTooltip": "回到今天（{date}）",
   "timeline.collapse": "折叠筛选区",
-  "timeline.expand": "展开筛选区"
+  "timeline.expand": "展开筛选区",
+  "timeline.collapsedHint": "筛选已折叠"
 };
 
 const EN: Record<string, string> = {
@@ -267,7 +268,8 @@ const EN: Record<string, string> = {
   "settings.resetDone": "Settings were reset to defaults",
   "cal.todayTooltip": "Go to today ({date})",
   "timeline.collapse": "Collapse filters",
-  "timeline.expand": "Expand filters"
+  "timeline.expand": "Expand filters",
+  "timeline.collapsedHint": "Filters hidden"
 };
 
 export function resolveLanguage(setting: LanguageSetting, navigatorLanguage: string): ResolvedLanguage {

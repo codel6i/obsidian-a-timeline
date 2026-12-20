@@ -3,6 +3,20 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.3.1] - 2026-12-20
+
+### Changed（时间线折叠状态再收紧）
+
+- 折叠时不再保留标题行：隐藏 `.a-tl-tl-heading`（时间线标题 + 统计）与「记录今日心情」按钮，顶栏只剩一行紧凑条：「筛选已折叠」提示（左侧，新 i18n 词条 `timeline.collapsedHint`，131 → 132 个）+ chevron-down 展开图标（右侧）。
+- 折叠状态下顶栏上下 padding 收紧为 4px、header 居中、折叠按钮去掉顶部偏移；展开后恢复原样。折叠偏好仍写入 `localStorage`。
+- 版本 0.3.1（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 112,659 字节。
+
+### Tests
+
+- `tests/views.test.ts` 折叠用例补充断言：折叠后出现「筛选已折叠」提示文本（总数 220 不变）。
+- `tests/styles.test.ts` 补充断言 `.is-topbar-collapsed .a-tl-tl-heading` 与 `.a-tl-tl-collapsed-hint` 规则。
+- 结果：`tsc` 0 错误；`vitest` 15 文件 / 220 用例通过；`node build.mjs` 112,659 字节；测试库 `verify` 23/23 通过并同步 v0.3.1。
+
 ## [0.3.0] - 2026-12-20
 
 ### Added（时间线顶栏可折叠）

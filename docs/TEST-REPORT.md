@@ -304,6 +304,37 @@
 
 - `Ctrl+R` 重载后：时间线右上角出现 chevron 按钮；点击折叠趋势条与筛选区、再次点击展开；刷新后折叠状态保留。
 
+## 13. 折叠时一并收起标题/统计/记录按钮（AT-TR-008）
+
+- 日期：2026-12-20 · 版本：v0.3.1 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 13.1 背景
+
+- 用户反馈红框（时间线顶栏的标题 + 统计 + 「记录今日心情」+ 折叠图标）：折叠后这部分仍然占着两行，需要折叠时一起收起。
+
+### 13.2 实现
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 折叠态隐藏标题区 | `.is-topbar-collapsed .a-tl-tl-heading`、`.is-topbar-collapsed .a-tl-tl-actions .a-tl-primary-btn { display: none }` | `styles.css` |
+| 折叠提示 | header 内新增 `.a-tl-tl-collapsed-hint`（默认隐藏，折叠时显示「筛选已折叠」+ `list-filter` 图标；新词条 `timeline.collapsedHint`） | `src/views/timeline-view.ts`、`src/i18n.ts` |
+| 紧凑条 | 折叠时 topbar 上下 padding 4px、header 居中、折叠按钮 margin-top 0 | `styles.css` |
+| 测试 | views 折叠用例补提示断言；styles 补 heading/hint 规则断言 | `tests/` |
+| 测试库 | 同步 v0.3.1；verify 样式检查扩展，仍 23/23 | 测试库 |
+
+### 13.3 执行结果（2026-12-20 10:59）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / 220 用例通过 |
+| `node build.mjs` | ✅ `main.js` 112,659 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 13.4 待人工确认
+
+- `Ctrl+R` 重载后：点折叠 → 只显示「筛选已折叠」+ 向下箭头的一行；再点展开恢复完整顶栏。
+
 ---
 
 ### 变更记录（本文件）
@@ -317,3 +348,4 @@
 | 2026-12-20 | 追加 AT-TR-005 | v0.2.2：「今天」按钮提示/脉冲（217 用例通过）、测试库文件夹图标 snippet、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-006 | v0.2.3：修复时间线粘性顶栏上方空白/穿透（view-content padding 优先级），218 用例通过 |
 | 2026-12-20 | 追加 AT-TR-007 | v0.3.0：时间线顶栏可折叠（chevron 图标 + localStorage 记忆），220 用例通过、verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-008 | v0.3.1：折叠时一并收起标题/统计/记录按钮，仅留提示 + 展开图标；verify 23/23 |
