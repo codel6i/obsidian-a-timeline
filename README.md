@@ -18,6 +18,15 @@
 
 ## 安装
 
+> 仓库地址：<https://github.com/codel6i/obsidian-a-timeline>
+> 每个 Release 都附带 `main.js` / `manifest.json` / `styles.css` 三个文件，可直接下载。
+
+### 通过 BRAT 安装
+
+1. 安装社区插件 [BRAT](https://github.com/TfTHacker/obsidian42-brat)。
+2. 在 BRAT 设置里点「Add beta plugin」，填入 `codel6i/obsidian-a-timeline`。
+3. 启用 **A Timeline**，之后更新会随 Release 自动拉取。
+
 ### 手动安装
 
 1. 在本仓库根目录取得 `main.js`、`manifest.json`、`styles.css` 三个文件（`main.js` 已提交在仓库中）。
