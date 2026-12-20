@@ -1562,6 +1562,8 @@
   font-size: 0.84em;
   font-weight: 700;
   color: var(--text-muted);
+  transform: translateX(var(--a-tl-label-shift, 0px));
+  transition: transform 0.2s ease;
 }
 
 .a-tl-rail-month-dot {
@@ -1697,6 +1699,8 @@
   font-size: 0.68em;
   letter-spacing: 0.02em;
   color: var(--text-faint);
+  transform: translateX(var(--a-tl-label-shift, 0px));
+  transition: transform 0.2s ease;
 }
 
 .a-tl-rail-gap-dot {
@@ -1707,7 +1711,9 @@
 }
 
 @container (max-width: 560px) {
-  .a-tl-rail-node {
+  .a-tl-rail-node,
+  .a-tl-rail-month-label,
+  .a-tl-rail-gap-label {
     transform: none;
   }
 

@@ -615,6 +615,37 @@
 
 - `Ctrl+R` 重载后：曲线应为柔和的 S 形（节点处竖直、无折角），节点与日期文字不再重叠。
 
+## 23. 月份/间隔胶囊跟随曲线（AT-TR-018）
+
+- 日期：2026-12-20 · 版本：v0.6.2 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 23.1 现象（用户截图红框）
+
+- 「间隔 3 天」「间隔 4 天」两个胶囊在轴心当锚点，把曲线每次拽回中心，造成局部拐弯不自然。用户：不要被它们影响，胶囊位置也可以适当偏移。
+
+### 23.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 曲线锚点 | `drawRailCurve()` 只用 `.a-tl-rail-node`（+首尾端点）作锚点，胶囊不参与 | `src/views/timeline-view.ts` |
+| 胶囊跟随 | 新增 `curvePointAt(points, y)`（smoothstep `x1+(x2−x1)(3t²−2t³)`）；重画时清空 `--a-tl-label-shift` → 量布局中心 → 写入差值 | `src/rail-curve.ts`、`src/views/timeline-view.ts` |
+| 样式 | `.a-tl-rail-month-label` / `.a-tl-rail-gap-label` 加 `transform: translateX(var(--a-tl-label-shift, 0px)); transition: transform .2s ease`；窄容器禁用 | `styles.css` |
+| 测试 | rail-curve 新增 `curvePointAt` 用例（+1 → 5）；styles 断言 label shift 规则 | `tests/` |
+| 测试库 | 同步 v0.6.2；verify 23/23 | 测试库 |
+
+### 23.3 执行结果（2026-12-20 11:46）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 16 文件 / **230** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 121,971 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 23.4 待人工确认
+
+- `Ctrl+R` 重载后：曲线在节点之间应连贯摆动；「间隔 N 天」和月份胶囊会偏到曲线所在位置，不再拽直曲线。
+
 ---
 
 ### 变更记录（本文件）
@@ -638,3 +669,4 @@
 | 2026-12-20 | 追加 AT-TR-015 | v0.5.1：字体统一绑定 Obsidian 界面字体（`var(--font-interface)`），表单控件继承；225 用例通过、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-016 | v0.6.0：时间线轨道改按字数起伏的 SVG 曲线（节点偏移 ±40px 封顶）；16 文件 / 229 用例、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-017 | v0.6.1：曲线改为竖直切线的三次 Hermite（光滑 S 形）＋中列加宽 80px 避免节点压字；verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-018 | v0.6.2：月份/间隔胶囊不再锚定曲线，改为跟随曲线偏移；230 用例通过、verify 23/23 |

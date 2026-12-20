@@ -16,6 +16,24 @@ export function railNodeShift(wordCount: number, maxWords: number, side: 'is-lef
   return side === 'is-right' ? shift : -shift;
 }
 
+/** x position (and the given y) of the smooth curve at a vertical coordinate. */
+export function curvePointAt(points: RailPoint[], y: number): RailPoint {
+  if (points.length === 0) return { x: 0, y };
+  const last = points[points.length - 1];
+  if (y <= points[0].y) return { x: points[0].x, y };
+  if (y >= last.y) return { x: last.x, y };
+  for (let i = 0; i < points.length - 1; i++) {
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    if (y <= p2.y) {
+      const t = p2.y === p1.y ? 0 : (y - p1.y) / (p2.y - p1.y);
+      const s = t * t * (3 - 2 * t);
+      return { x: p1.x + (p2.x - p1.x) * s, y };
+    }
+  }
+  return { x: last.x, y };
+}
+
 /**
  * Very smooth vertical-flowing curve through the given points: every anchor gets a
  * vertical tangent (control points sit straight above/below it), so segments join

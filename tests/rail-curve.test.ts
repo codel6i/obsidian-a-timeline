@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSmoothPath, railNodeShift, RAIL_CURVE_MAX_SHIFT } from '../src/rail-curve';
+import { buildSmoothPath, curvePointAt, railNodeShift, RAIL_CURVE_MAX_SHIFT } from '../src/rail-curve';
 
 describe('rail-curve helpers', () => {
   it('scales the horizontal shift with word count and bounds it', () => {
@@ -32,6 +32,19 @@ describe('rail-curve helpers', () => {
     }
     expect(d).not.toContain('NaN');
     expect(d.match(/ C /g)?.length).toBe(2);
+  });
+
+  it('evaluates the curve x position at any vertical coordinate', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 100, y: 100 },
+    ];
+    expect(curvePointAt(points, 0).x).toBe(0);
+    expect(curvePointAt(points, 100).x).toBe(100);
+    expect(curvePointAt(points, 50).x).toBe(50); // smoothstep midpoint
+    expect(curvePointAt(points, 25).x).toBeCloseTo(15.625, 3);
+    expect(curvePointAt(points, -10).x).toBe(0);
+    expect(curvePointAt(points, 200).x).toBe(100);
   });
 
   it('handles empty and single point inputs', () => {

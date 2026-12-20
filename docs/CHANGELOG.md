@@ -3,6 +3,21 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.6.2] - 2026-12-20
+
+### Fixed（间隔/月份胶囊不再把曲线拽回中线）
+
+- 曲线锚点只保留 `.a-tl-rail-node`（加首尾端点），**月份胶囊与「间隔 N 天」不再参与锚定**，曲线因此可以在节点之间顺滑摆动，不会被拉回中轴。
+- 胶囊改为**跟随曲线**：`drawRailCurve()` 用新增纯函数 `curvePointAt(points, y)`（Hermite smoothstep：`x = x1 + (x2-x1)·(3t²−2t³)`）求出该高度的曲线 x，按布局中心算出差值写入 `--a-tl-label-shift`；`.a-tl-rail-month-label` / `.a-tl-rail-gap-label` 加 `transform: translateX(var(--a-tl-label-shift, 0px)); transition: transform .2s ease`。
+- 重画时先清空 `--a-tl-label-shift` 再量取布局中心，避免位移叠加；窄容器（≤560px）里节点与胶囊的 `transform` 一律禁用。
+- 版本 0.6.2；`main.js` 121,971 字节。
+
+### Tests
+
+- `tests/rail-curve.test.ts`：新增 `curvePointAt` 用例（端点/中点 50、25% 处 15.625、超界钳制）→ rail-curve 4 → 5 用例，总数 229 → **230**。
+- `tests/styles.test.ts`：断言胶囊 `translateX(var(--a-tl-label-shift, 0px))` 规则存在。
+- 结果：`tsc` 0 错误；`vitest` 16 文件 / 230 用例通过；测试库 `verify` 23/23 并同步 v0.6.2。
+
 ## [0.6.1] - 2026-12-20
 
 ### Fixed（曲线不够光滑 / 节点压到日期文字）

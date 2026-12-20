@@ -91,6 +91,7 @@ describe('styles.css', () => {
     expect(css).toMatch(/\.a-tl-rail-node\s*\{[^}]*transform:\s*translateX\(var\(--a-tl-node-shift/);
     expect(css).toContain('.a-tl-rail-item.is-left .a-tl-rail-content');
     expect(css).toContain('grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr)');
+    expect(css).toContain('transform: translateX(var(--a-tl-label-shift, 0px))');
     expect(css).toContain('@container (max-width: 560px)');
   });
 

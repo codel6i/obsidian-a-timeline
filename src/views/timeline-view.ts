@@ -13,7 +13,7 @@ import {
 import { daysBetween, formatIsoForDisplay, relativeDayLabel, todayIso, weekdayName } from '../date-utils';
 import { MOOD_OPTIONS, moodColor, moodOption } from '../mood';
 import { computeStreak, moodTrend } from '../mood-stats';
-import { buildSmoothPath, railNodeShift, type RailPoint } from '../rail-curve';
+import { buildSmoothPath, curvePointAt, railNodeShift, type RailPoint } from '../rail-curve';
 import type { JournalEntry, MoodScore } from '../types';
 
 export const VIEW_TYPE_TIMELINE = 'a-timeline-timeline';
@@ -499,23 +499,24 @@ export class TimelineView extends ItemView {
     const height = railRect.height;
     if (!width || !height) return; // no layout yet (e.g. jsdom)
 
-    const anchors = rail.querySelectorAll<HTMLElement>(
-      '.a-tl-rail-month-label, .a-tl-rail-gap-label, .a-tl-rail-node',
-    );
-    if (anchors.length === 0) return;
-    const points: RailPoint[] = [];
-    anchors.forEach((el) => {
+    const nodes = rail.querySelectorAll<HTMLElement>('.a-tl-rail-node');
+    if (nodes.length === 0) return;
+    const nodePoints: RailPoint[] = [];
+    nodes.forEach((el) => {
       const r = el.getBoundingClientRect();
-      points.push({
+      nodePoints.push({
         x: r.left - railRect.left + r.width / 2,
         y: r.top - railRect.top + r.height / 2,
       });
     });
-    const d = buildSmoothPath([
-      { x: points[0].x, y: 0 },
-      ...points,
-      { x: points[points.length - 1].x, y: height },
-    ]);
+    // The curve is anchored on the nodes only — month/gap pills follow the curve instead of
+    // pinning it to the centre.
+    const curvePoints: RailPoint[] = [
+      { x: nodePoints[0].x, y: 0 },
+      ...nodePoints,
+      { x: nodePoints[nodePoints.length - 1].x, y: height },
+    ];
+    const d = buildSmoothPath(curvePoints);
     if (!d) return;
 
     const svgNS = 'http://www.w3.org/2000/svg';
@@ -535,6 +536,17 @@ export class TimelineView extends ItemView {
       svg.appendChild(path);
     }
     path.setAttribute('d', d);
+
+    // Slide the month / gap pills onto the curve.
+    const labels = rail.querySelectorAll<HTMLElement>('.a-tl-rail-month-label, .a-tl-rail-gap-label');
+    labels.forEach((label) => label.style.removeProperty('--a-tl-label-shift'));
+    labels.forEach((label) => {
+      const r = label.getBoundingClientRect();
+      const y = r.top - railRect.top + r.height / 2;
+      const layoutCenter = r.left - railRect.left + r.width / 2;
+      const shift = curvePointAt(curvePoints, y).x - layoutCenter;
+      label.style.setProperty('--a-tl-label-shift', shift.toFixed(1) + 'px');
+    });
   }
 
   private renderRailList(list: HTMLElement, groups: TimelineGroup[], today: string): void {

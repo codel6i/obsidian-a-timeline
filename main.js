@@ -1572,6 +1572,22 @@ function railNodeShift(wordCount, maxWords, side) {
   const shift = Math.round(amplitude);
   return side === "is-right" ? shift : -shift;
 }
+function curvePointAt(points, y) {
+  if (points.length === 0) return { x: 0, y };
+  const last = points[points.length - 1];
+  if (y <= points[0].y) return { x: points[0].x, y };
+  if (y >= last.y) return { x: last.x, y };
+  for (let i = 0; i < points.length - 1; i++) {
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    if (y <= p2.y) {
+      const t = p2.y === p1.y ? 0 : (y - p1.y) / (p2.y - p1.y);
+      const s = t * t * (3 - 2 * t);
+      return { x: p1.x + (p2.x - p1.x) * s, y };
+    }
+  }
+  return { x: last.x, y };
+}
 function buildSmoothPath(points) {
   if (points.length === 0) return "";
   const first = points[0];
@@ -2016,23 +2032,22 @@ var TimelineView = class extends import_obsidian3.ItemView {
     const width = rail.clientWidth || railRect.width;
     const height = railRect.height;
     if (!width || !height) return;
-    const anchors = rail.querySelectorAll(
-      ".a-tl-rail-month-label, .a-tl-rail-gap-label, .a-tl-rail-node"
-    );
-    if (anchors.length === 0) return;
-    const points = [];
-    anchors.forEach((el) => {
+    const nodes = rail.querySelectorAll(".a-tl-rail-node");
+    if (nodes.length === 0) return;
+    const nodePoints = [];
+    nodes.forEach((el) => {
       const r = el.getBoundingClientRect();
-      points.push({
+      nodePoints.push({
         x: r.left - railRect.left + r.width / 2,
         y: r.top - railRect.top + r.height / 2
       });
     });
-    const d = buildSmoothPath([
-      { x: points[0].x, y: 0 },
-      ...points,
-      { x: points[points.length - 1].x, y: height }
-    ]);
+    const curvePoints = [
+      { x: nodePoints[0].x, y: 0 },
+      ...nodePoints,
+      { x: nodePoints[nodePoints.length - 1].x, y: height }
+    ];
+    const d = buildSmoothPath(curvePoints);
     if (!d) return;
     const svgNS = "http://www.w3.org/2000/svg";
     let svg = rail.querySelector(".a-tl-rail-curve");
@@ -2051,6 +2066,15 @@ var TimelineView = class extends import_obsidian3.ItemView {
       svg.appendChild(path);
     }
     path.setAttribute("d", d);
+    const labels = rail.querySelectorAll(".a-tl-rail-month-label, .a-tl-rail-gap-label");
+    labels.forEach((label) => label.style.removeProperty("--a-tl-label-shift"));
+    labels.forEach((label) => {
+      const r = label.getBoundingClientRect();
+      const y = r.top - railRect.top + r.height / 2;
+      const layoutCenter = r.left - railRect.left + r.width / 2;
+      const shift = curvePointAt(curvePoints, y).x - layoutCenter;
+      label.style.setProperty("--a-tl-label-shift", shift.toFixed(1) + "px");
+    });
   }
   renderRailList(list, groups, today) {
     const rail = list.createDiv({ cls: "a-tl-timeline-rail" });
