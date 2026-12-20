@@ -71,8 +71,9 @@ describe('styles.css', () => {
     expect(headerRule?.[1]).toContain('align-items: center');
     const actionsRule = /\.a-tl-tl-actions\s*\{([^}]*)\}/.exec(css);
     expect(actionsRule?.[1]).toContain('align-items: center');
-    expect(css).toMatch(/\.a-tl-tl-actions \.a-tl-icon-btn\s*\{[^}]*width:\s*32px;[^}]*height:\s*32px/);
-    expect(css).toMatch(/\.a-tl-tl-actions \.a-tl-icon-btn\s*\{[^}]*border:\s*none/);
+    // timeline header icons reuse the same base icon button as the calendar icons (28px / 16px svg)
+    expect(css).toMatch(/\.a-tl-icon-btn\s*\{[^}]*width:\s*28px;[^}]*height:\s*28px/);
+    expect(css).not.toContain('.a-tl-tl-actions .a-tl-icon-btn');
     expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-summary');
   });
 });

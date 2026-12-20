@@ -633,25 +633,6 @@
   gap: 2px;
 }
 
-.a-tl-tl-actions .a-tl-icon-btn {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-}
-
-.a-tl-tl-actions .a-tl-icon-btn:hover {
-  background: var(--a-tl-surface-hover);
-  color: var(--text-normal);
-}
-
-.a-tl-tl-actions .a-tl-icon-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
 .a-tl-tl-collapsible {
   display: block;
 }

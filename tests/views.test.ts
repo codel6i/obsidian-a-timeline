@@ -497,6 +497,7 @@ describe('TimelineView (UI interactions)', () => {
     const { view, plugin } = setup();
     await view.onOpen();
     const recordBtn = view.contentEl.querySelector('.a-tl-record-mood-btn') as HTMLElement;
+    expect(recordBtn.classList.contains('a-tl-icon-btn')).toBe(true);
     expect(recordBtn.getAttribute('aria-label')).toBe('记录今日心情');
     expect(recordBtn.textContent).not.toContain('记录今日心情');
     recordBtn.click();

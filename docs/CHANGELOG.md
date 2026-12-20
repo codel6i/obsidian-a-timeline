@@ -3,6 +3,20 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.3.4] - 2026-12-20
+
+### Changed（统一顶栏图标按钮样式）
+
+- 时间线顶栏的两个图标按钮（记录今日心情 `smile-plus`、折叠 chevron）此前被单独放大到 `32×32`、svg `18px`；现在**移除这组覆盖**，直接复用日历顶栏「今天」「时间线」按钮的基础 `.a-tl-icon-btn` 样式（`28×28`、svg `16px`、圆角 7px、透明背景、无边框、hover 高亮）→ 两处图标按钮大小/样式完全一致。
+- 保留 `.a-tl-tl-actions` 的 flex 居中与 `gap: 2px`（与 `.a-tl-cal-actions` 相同）。
+- 版本 0.3.4（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 112,401 字节。
+
+### Tests
+
+- `tests/styles.test.ts`：改为断言基础 `.a-tl-icon-btn` 为 28×28、且不存在 `.a-tl-tl-actions .a-tl-icon-btn` 尺寸覆盖。
+- `tests/views.test.ts`：记录按钮断言含 `a-tl-icon-btn` 类。测试总数保持 15 文件 / 221 用例。
+- 结果：`tsc` 0 错误；`vitest` 221 通过；`node build.mjs` 112,401 字节；测试库 `verify` 23/23 并通过同步 v0.3.4。
+
 ## [0.3.3] - 2026-12-20
 
 ### Changed（图标按钮对齐 Obsidian 原生风格）
