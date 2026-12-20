@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.3.4 · 最后更新：2026-12-20
+> 版本：v0.4.0 · 最后更新：2026-12-20
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -37,15 +37,15 @@ npm run build       # esbuild 打包
 
 ## 4. 用例清单
 
-> 当前合计：**15 个测试文件 / 221 个用例**（v0.3.2）。
+> 当前合计：**15 个测试文件 / 224 个用例**（v0.4.0）。
 
-### 4.1 date-utils.test.ts（27）
+### 4.1 date-utils.test.ts（28）
 
 | 分组 | 覆盖点 |
 | --- | --- |
 | basic formatting | `pad2`、`toIsoDate`、`fromIsoDate` 往返、`todayIso(注入时钟)` |
 | validation | 闰年/非法月日、畸形字符串、`daysInMonth` |
-| arithmetic | `addDaysIso` 跨月/跨年/闰日、`shiftMonth` 正负跨年、`weekdayIndex` 已知日期 |
+| arithmetic | `addDaysIso` 跨月/跨年/闰日、`daysBetween` 绝对天数差、`shiftMonth` 正负跨年、`weekdayIndex` 已知日期 |
 | pattern formatting | `YYYY/YY/MM/M/DD/D`、`[literal]` 转义、非 token 文本保持 |
 | filename parsing | 前缀匹配、嵌套格式、紧凑/短年格式、非法日期、非开头不匹配、空模式、缺年 token |
 | frontmatter date values | `Date`、时间戳、`YYYY-MM-DD[T..]`、`YYYY/M/D`、`YYYYMMDD`、非法值/空值/对象 |
@@ -114,14 +114,14 @@ npm run build       # esbuild 打包
 
 `debounce` 静默期后只执行一次、传递最新参数（fake timers）。
 
-### 4.13 views.test.ts（27，jsdom）
+### 4.13 views.test.ts（32，jsdom）
 
 | 视图 | 覆盖点 |
 | --- | --- |
 | CalendarView | 渲染月标题/7 个星期表头/35 个格子/唯一 today 高亮；标题、心情色点、`+1` 角标；色条样式；点心情按钮只触发 `openMoodModal`、点格子触发 `handleDateClick`；上/下月导航；往年今日行数与年份 |
 | TimelineView | 3 张卡片 / 3 个月分组 / 计数文案 / 心情 pill；搜索输入即时过滤与空状态；收藏切换、心情 chip 切换；点击卡片调用 `openEntry`；连续 2 天提示；分页 10 条 + 加载更多到 15 条 |
 | CalendarView（UI 交互） | 顶栏「今天」「时间线」为纯图标按钮（`a-tl-icon-btn`，aria-label/title 提示）；月度摘要与 5 色图例、周末类、键盘提示；`role=gridcell` 与 aria-label（日期/今天/篇数/心情）、`data-date`；roving tabindex 唯一且方向键移动；跨月方向键切月并聚焦；PageUp/PageDown 与 `M` 快捷键；点击非本月格子切月不触发打开；Enter 激活；工具栏打开时间线；「今天」按钮从其它月份回到当前月、聚焦今天、`is-today-pulse` 脉冲（900ms 后移除）与 `title` 提示 |
-| TimelineView（UI 交互） | 记录今日心情为纯图标按钮（`a-tl-record-mood-btn`，textContent 无文字、aria-label 提示）；顶栏折叠按钮（chevron 切换、`aria-expanded`/`aria-label`、`is-topbar-collapsed` 类、折叠后显示「筛选已折叠」提示、localStorage 记忆与恢复）；7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
+| TimelineView（UI 交互） | 视图切换按钮 `a-tl-mode-btn`（列表 ⇄ 时间线轨道、aria-label/`aria-pressed`、localStorage 记忆与恢复）；轨道模式渲染 `.a-tl-timeline-rail`（`.a-tl-rail-item`、月份标签、间隔提示「间隔 N 天」、今天节点 `is-today`、心情色 `--a-tl-mood-color`、日期行、卡片点击、搜索/筛选生效）；记录今日心情为纯图标按钮（`a-tl-record-mood-btn`，textContent 无文字、aria-label 提示）；顶栏折叠按钮（chevron 切换、`aria-expanded`/`aria-label`、`is-topbar-collapsed` 类、折叠后显示「筛选已折叠」提示、localStorage 记忆与恢复）；7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
 
 ### 4.14 styles.test.ts（6，node）
 
@@ -166,6 +166,7 @@ npm run build       # esbuild 打包
 - [ ] M20 顶栏对齐（v0.3.2）：左侧「时间线」标题与右侧「记录今日心情」+ 折叠按钮在同一行垂直居中，两按钮等高（32px）；统计行在标题行下方独占一行。
 - [ ] M21 原生图标按钮（v0.3.3）：时间线右上角「记录今日心情」「折叠」与日历右上角「今天」「时间线」均为无边框纯图标按钮，hover 有背景高亮，悬停出 tooltip；不再有文字按钮与黑色边框。
 - [ ] M22 图标按钮尺寸统一（v0.3.4）：时间线顶栏两个图标按钮与日历顶栏两个图标按钮大小一致（28×28、图标 16px），无单独的 32px 放大。
+- [ ] M23 时间线轨道视图（v0.4.0）：点顶栏视图切换图标进入「时间线」轨道：左侧竖轴贯穿、每月分段（月份 + 篇数）、条目节点（有心情着色、今天高亮）、日期行、条目卡片；同月间隔 ≥2 天显示「间隔 N 天」；搜索/筛选/分页在轨道模式生效；再次点击切回列表；重载后模式保持。
 
 ## 6. 未覆盖 / 已知测试盲区
 

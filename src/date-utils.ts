@@ -50,6 +50,13 @@ export function addDaysIso(iso: string, days: number): string {
   return toIsoDate(date);
 }
 
+/** Absolute number of days between two ISO date keys. */
+export function daysBetween(a: string, b: string): number {
+  const toUtc = (iso: string): number =>
+    Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  return Math.round(Math.abs(toUtc(a) - toUtc(b)) / 86400000);
+}
+
 /** Month argument is 0-based, returned month is 0-based. */
 export function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
   const total = year * 12 + month + delta;

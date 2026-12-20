@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDaysIso,
+  daysBetween,
   daysInMonth,
   formatDateByPattern,
   formatIsoForDisplay,
@@ -72,6 +73,13 @@ describe('date-utils: arithmetic', () => {
     expect(addDaysIso('2026-03-01', -1)).toBe('2026-02-28');
     expect(addDaysIso('2024-03-01', -1)).toBe('2024-02-29');
     expect(addDaysIso('2026-12-19', 0)).toBe('2026-12-19');
+  });
+
+  it('computes the absolute number of days between two dates', () => {
+    expect(daysBetween('2026-12-20', '2026-12-16')).toBe(4);
+    expect(daysBetween('2026-12-16', '2026-12-20')).toBe(4);
+    expect(daysBetween('2026-12-20', '2026-12-20')).toBe(0);
+    expect(daysBetween('2025-12-20', '2026-12-20')).toBe(365);
   });
 
   it('shifts months forward and backward across years', () => {

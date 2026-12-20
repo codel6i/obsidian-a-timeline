@@ -134,7 +134,11 @@ const ZH: Record<string, string> = {
   "cal.todayTooltip": "回到今天（{date}）",
   "timeline.collapse": "折叠筛选区",
   "timeline.expand": "展开筛选区",
-  "timeline.collapsedHint": "筛选已折叠"
+  "timeline.collapsedHint": "筛选已折叠",
+  "timeline.timelineAria": "时间线轨道",
+  "timeline.switchToTimeline": "切换到时间线视图",
+  "timeline.switchToList": "切换到列表视图",
+  "timeline.gapDays": "间隔 {days} 天"
 };
 
 const EN: Record<string, string> = {
@@ -269,7 +273,11 @@ const EN: Record<string, string> = {
   "cal.todayTooltip": "Go to today ({date})",
   "timeline.collapse": "Collapse filters",
   "timeline.expand": "Expand filters",
-  "timeline.collapsedHint": "Filters hidden"
+  "timeline.collapsedHint": "Filters hidden",
+  "timeline.timelineAria": "Timeline rail",
+  "timeline.switchToTimeline": "Switch to timeline view",
+  "timeline.switchToList": "Switch to list view",
+  "timeline.gapDays": "{days} days apart"
 };
 
 export function resolveLanguage(setting: LanguageSetting, navigatorLanguage: string): ResolvedLanguage {

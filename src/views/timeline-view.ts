@@ -8,8 +8,9 @@ import {
   hasActiveFilters,
   normalizeFilters,
   type TimelineFilters,
+  type TimelineGroup,
 } from '../timeline-filters';
-import { relativeDayLabel, todayIso, weekdayName } from '../date-utils';
+import { daysBetween, formatIsoForDisplay, relativeDayLabel, todayIso, weekdayName } from '../date-utils';
 import { MOOD_OPTIONS, moodColor, moodOption } from '../mood';
 import { computeStreak, moodTrend } from '../mood-stats';
 import type { JournalEntry, MoodScore } from '../types';
@@ -17,6 +18,9 @@ import type { JournalEntry, MoodScore } from '../types';
 export const VIEW_TYPE_TIMELINE = 'a-timeline-timeline';
 
 const COLLAPSE_STORAGE_KEY = 'a-timeline:timeline-topbar-collapsed';
+const VIEW_MODE_STORAGE_KEY = 'a-timeline:timeline-view-mode';
+
+type TimelineViewMode = 'list' | 'timeline';
 
 export class TimelineView extends ItemView {
   private filters: TimelineFilters = { ...EMPTY_FILTERS, moods: [] };
@@ -31,6 +35,8 @@ export class TimelineView extends ItemView {
   private clearBtn: HTMLButtonElement | null = null;
   private collapseBtn: HTMLButtonElement | null = null;
   private collapsed = false;
+  private modeBtn: HTMLButtonElement | null = null;
+  private viewMode: TimelineViewMode = 'list';
   private readonly moodButtons = new Map<MoodScore, HTMLButtonElement>();
   private trendEl: HTMLElement | null = null;
   private statsEl: HTMLElement | null = null;
@@ -58,6 +64,7 @@ export class TimelineView extends ItemView {
     this.contentEl.addClass('a-tl-timeline-view');
     this.contentEl.addClass('a-tl-view');
     this.collapsed = this.readCollapsedPreference();
+    this.viewMode = this.readViewMode();
     this.buildLayout();
     this.unsubscribe = this.plugin.onDataChange(() => this.refresh());
     this.refresh();
@@ -105,6 +112,14 @@ export class TimelineView extends ItemView {
     });
     setIcon(recordBtn, 'smile-plus');
     recordBtn.addEventListener('click', () => this.plugin.openMoodModal(todayIso()));
+
+    this.modeBtn = actions.createEl('button', {
+      cls: 'a-tl-icon-btn a-tl-mode-btn',
+      attr: { type: 'button' },
+    });
+    this.modeBtn.addEventListener('click', () => {
+      this.setViewMode(this.viewMode === 'list' ? 'timeline' : 'list');
+    });
 
     this.collapseBtn = actions.createEl('button', {
       cls: 'a-tl-collapse-btn a-tl-icon-btn',
@@ -244,6 +259,42 @@ export class TimelineView extends ItemView {
     this.listEl.setAttribute('role', 'list');
     this.listEl.setAttribute('aria-label', this.plugin.t('timeline.listAria'));
     this.applyCollapsedState();
+    this.applyModeState();
+  }
+
+  private readViewMode(): TimelineViewMode {
+    try {
+      return window.localStorage.getItem(VIEW_MODE_STORAGE_KEY) === 'timeline' ? 'timeline' : 'list';
+    } catch {
+      return 'list';
+    }
+  }
+
+  private writeViewMode(): void {
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, this.viewMode);
+    } catch {
+      /* restricted storage: keep the in-memory state only */
+    }
+  }
+
+  private setViewMode(mode: TimelineViewMode): void {
+    if (this.viewMode === mode) return;
+    this.viewMode = mode;
+    this.writeViewMode();
+    this.applyModeState();
+    this.renderList();
+  }
+
+  private applyModeState(): void {
+    this.contentEl.classList.toggle('is-timeline-mode', this.viewMode === 'timeline');
+    if (!this.modeBtn) return;
+    const timelineMode = this.viewMode === 'timeline';
+    const label = this.plugin.t(timelineMode ? 'timeline.switchToList' : 'timeline.switchToTimeline');
+    this.modeBtn.setAttribute('aria-label', label);
+    this.modeBtn.setAttribute('title', label);
+    this.modeBtn.setAttribute('aria-pressed', timelineMode ? 'true' : 'false');
+    setIcon(this.modeBtn, timelineMode ? 'layout-list' : 'git-commit-vertical');
   }
 
   private readCollapsedPreference(): boolean {
@@ -388,15 +439,19 @@ export class TimelineView extends ItemView {
     const visible = filtered.slice(0, this.limit);
     const groups = groupEntriesByMonth(visible, lang);
     const today = todayIso();
-    for (const group of groups) {
-      const section = list.createDiv({ cls: 'a-tl-group' });
-      const groupHeader = section.createDiv({ cls: 'a-tl-group-header' });
-      groupHeader.createDiv({ cls: 'a-tl-group-title', text: group.label });
-      groupHeader.createDiv({
-        cls: 'a-tl-group-count',
-        text: this.plugin.t('timeline.groupCount', { count: group.entries.length }),
-      });
-      for (const entry of group.entries) section.appendChild(this.renderCard(entry, today));
+    if (this.viewMode === 'timeline') {
+      this.renderRailList(list, groups, today);
+    } else {
+      for (const group of groups) {
+        const section = list.createDiv({ cls: 'a-tl-group' });
+        const groupHeader = section.createDiv({ cls: 'a-tl-group-header' });
+        groupHeader.createDiv({ cls: 'a-tl-group-title', text: group.label });
+        groupHeader.createDiv({
+          cls: 'a-tl-group-count',
+          text: this.plugin.t('timeline.groupCount', { count: group.entries.length }),
+        });
+        for (const entry of group.entries) section.appendChild(this.renderCard(entry, today));
+      }
     }
     if (filtered.length > visible.length) {
       const more = list.createEl('button', {
@@ -409,6 +464,68 @@ export class TimelineView extends ItemView {
         this.renderList();
       });
     }
+  }
+
+  private renderRailList(list: HTMLElement, groups: TimelineGroup[], today: string): void {
+    const rail = list.createDiv({ cls: 'a-tl-timeline-rail' });
+    rail.setAttribute('aria-label', this.plugin.t('timeline.timelineAria'));
+    for (const group of groups) {
+      const section = rail.createDiv({ cls: 'a-tl-rail-group' });
+      const monthRow = section.createDiv({ cls: 'a-tl-rail-month' });
+      const monthAxis = monthRow.createDiv({ cls: 'a-tl-rail-axis' });
+      const monthDot = monthAxis.createSpan({ cls: 'a-tl-rail-month-dot' });
+      setIcon(monthDot, 'calendar-range');
+      const monthLabel = monthRow.createDiv({ cls: 'a-tl-rail-month-label' });
+      monthLabel.createSpan({ text: group.label });
+      monthLabel.createSpan({
+        cls: 'a-tl-group-count',
+        text: this.plugin.t('timeline.groupCount', { count: group.entries.length }),
+      });
+
+      group.entries.forEach((entry, index) => {
+        if (index > 0) {
+          const gap = daysBetween(group.entries[index - 1].date, entry.date);
+          if (gap >= 2) {
+            const gapRow = section.createDiv({ cls: 'a-tl-rail-gap' });
+            const gapAxis = gapRow.createDiv({ cls: 'a-tl-rail-axis' });
+            gapAxis.createSpan({ cls: 'a-tl-rail-gap-dot' });
+            gapRow.createDiv({
+              cls: 'a-tl-rail-gap-label',
+              text: this.plugin.t('timeline.gapDays', { days: gap }),
+            });
+          }
+        }
+        section.appendChild(this.renderRailItem(entry, today));
+      });
+    }
+  }
+
+  private renderRailItem(entry: JournalEntry, today: string): HTMLElement {
+    const lang = this.plugin.language;
+    const item = createDiv({ cls: 'a-tl-rail-item' });
+    item.setAttribute('role', 'listitem');
+    item.setAttribute('data-date', entry.date);
+    if (entry.date === today) item.addClass('is-today');
+
+    const axis = item.createDiv({ cls: 'a-tl-rail-axis' });
+    const node = axis.createSpan({ cls: 'a-tl-rail-node' });
+    const mood = this.plugin.moods.getRecord(entry.date);
+    if (mood) {
+      node.addClass('has-mood');
+      node.style.setProperty('--a-tl-mood-color', moodColor(mood.score));
+    }
+
+    const content = item.createDiv({ cls: 'a-tl-rail-content' });
+    const head = content.createDiv({ cls: 'a-tl-rail-head' });
+    head.createSpan({ cls: 'a-tl-rail-date', text: formatIsoForDisplay(entry.date, lang) });
+    head.createSpan({ cls: 'a-tl-rail-weekday', text: weekdayName(entry.date, lang) });
+    const relative = relativeDayLabel(entry.date, today, lang);
+    if (relative) head.createSpan({ cls: 'a-tl-rail-relative', text: relative });
+
+    const card = this.renderCard(entry, today);
+    card.addClass('a-tl-card--rail');
+    content.appendChild(card);
+    return item;
   }
 
   private renderStats(filteredCount: number, totalCount: number): void {

@@ -160,6 +160,10 @@ function addDaysIso(iso, days) {
   date.setDate(date.getDate() + days);
   return toIsoDate(date);
 }
+function daysBetween(a, b) {
+  const toUtc = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  return Math.round(Math.abs(toUtc(a) - toUtc(b)) / 864e5);
+}
 function shiftMonth(year, month, delta) {
   const total = year * 12 + month + delta;
   return { year: Math.floor(total / 12), month: (total % 12 + 12) % 12 };
@@ -876,7 +880,11 @@ var ZH = {
   "cal.todayTooltip": "\u56DE\u5230\u4ECA\u5929\uFF08{date}\uFF09",
   "timeline.collapse": "\u6298\u53E0\u7B5B\u9009\u533A",
   "timeline.expand": "\u5C55\u5F00\u7B5B\u9009\u533A",
-  "timeline.collapsedHint": "\u7B5B\u9009\u5DF2\u6298\u53E0"
+  "timeline.collapsedHint": "\u7B5B\u9009\u5DF2\u6298\u53E0",
+  "timeline.timelineAria": "\u65F6\u95F4\u7EBF\u8F68\u9053",
+  "timeline.switchToTimeline": "\u5207\u6362\u5230\u65F6\u95F4\u7EBF\u89C6\u56FE",
+  "timeline.switchToList": "\u5207\u6362\u5230\u5217\u8868\u89C6\u56FE",
+  "timeline.gapDays": "\u95F4\u9694 {days} \u5929"
 };
 var EN = {
   "plugin.name": "A Timeline",
@@ -1010,7 +1018,11 @@ var EN = {
   "cal.todayTooltip": "Go to today ({date})",
   "timeline.collapse": "Collapse filters",
   "timeline.expand": "Expand filters",
-  "timeline.collapsedHint": "Filters hidden"
+  "timeline.collapsedHint": "Filters hidden",
+  "timeline.timelineAria": "Timeline rail",
+  "timeline.switchToTimeline": "Switch to timeline view",
+  "timeline.switchToList": "Switch to list view",
+  "timeline.gapDays": "{days} days apart"
 };
 function resolveLanguage(setting, navigatorLanguage) {
   if (setting === "zh" || setting === "en") return setting;
@@ -1555,6 +1567,7 @@ function moodTrend(records, endIso, days = 7) {
 // src/views/timeline-view.ts
 var VIEW_TYPE_TIMELINE = "a-timeline-timeline";
 var COLLAPSE_STORAGE_KEY = "a-timeline:timeline-topbar-collapsed";
+var VIEW_MODE_STORAGE_KEY = "a-timeline:timeline-view-mode";
 var TimelineView = class extends import_obsidian3.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -1571,6 +1584,8 @@ var TimelineView = class extends import_obsidian3.ItemView {
     __publicField(this, "clearBtn", null);
     __publicField(this, "collapseBtn", null);
     __publicField(this, "collapsed", false);
+    __publicField(this, "modeBtn", null);
+    __publicField(this, "viewMode", "list");
     __publicField(this, "moodButtons", /* @__PURE__ */ new Map());
     __publicField(this, "trendEl", null);
     __publicField(this, "statsEl", null);
@@ -1591,6 +1606,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
     this.contentEl.addClass("a-tl-timeline-view");
     this.contentEl.addClass("a-tl-view");
     this.collapsed = this.readCollapsedPreference();
+    this.viewMode = this.readViewMode();
     this.buildLayout();
     this.unsubscribe = this.plugin.onDataChange(() => this.refresh());
     this.refresh();
@@ -1630,6 +1646,13 @@ var TimelineView = class extends import_obsidian3.ItemView {
     });
     (0, import_obsidian3.setIcon)(recordBtn, "smile-plus");
     recordBtn.addEventListener("click", () => this.plugin.openMoodModal(todayIso()));
+    this.modeBtn = actions.createEl("button", {
+      cls: "a-tl-icon-btn a-tl-mode-btn",
+      attr: { type: "button" }
+    });
+    this.modeBtn.addEventListener("click", () => {
+      this.setViewMode(this.viewMode === "list" ? "timeline" : "list");
+    });
     this.collapseBtn = actions.createEl("button", {
       cls: "a-tl-collapse-btn a-tl-icon-btn",
       attr: { type: "button" }
@@ -1754,6 +1777,37 @@ var TimelineView = class extends import_obsidian3.ItemView {
     this.listEl.setAttribute("role", "list");
     this.listEl.setAttribute("aria-label", this.plugin.t("timeline.listAria"));
     this.applyCollapsedState();
+    this.applyModeState();
+  }
+  readViewMode() {
+    try {
+      return window.localStorage.getItem(VIEW_MODE_STORAGE_KEY) === "timeline" ? "timeline" : "list";
+    } catch {
+      return "list";
+    }
+  }
+  writeViewMode() {
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, this.viewMode);
+    } catch {
+    }
+  }
+  setViewMode(mode) {
+    if (this.viewMode === mode) return;
+    this.viewMode = mode;
+    this.writeViewMode();
+    this.applyModeState();
+    this.renderList();
+  }
+  applyModeState() {
+    this.contentEl.classList.toggle("is-timeline-mode", this.viewMode === "timeline");
+    if (!this.modeBtn) return;
+    const timelineMode = this.viewMode === "timeline";
+    const label = this.plugin.t(timelineMode ? "timeline.switchToList" : "timeline.switchToTimeline");
+    this.modeBtn.setAttribute("aria-label", label);
+    this.modeBtn.setAttribute("title", label);
+    this.modeBtn.setAttribute("aria-pressed", timelineMode ? "true" : "false");
+    (0, import_obsidian3.setIcon)(this.modeBtn, timelineMode ? "layout-list" : "git-commit-vertical");
   }
   readCollapsedPreference() {
     try {
@@ -1884,15 +1938,19 @@ var TimelineView = class extends import_obsidian3.ItemView {
     const visible = filtered.slice(0, this.limit);
     const groups = groupEntriesByMonth(visible, lang);
     const today = todayIso();
-    for (const group of groups) {
-      const section = list.createDiv({ cls: "a-tl-group" });
-      const groupHeader = section.createDiv({ cls: "a-tl-group-header" });
-      groupHeader.createDiv({ cls: "a-tl-group-title", text: group.label });
-      groupHeader.createDiv({
-        cls: "a-tl-group-count",
-        text: this.plugin.t("timeline.groupCount", { count: group.entries.length })
-      });
-      for (const entry of group.entries) section.appendChild(this.renderCard(entry, today));
+    if (this.viewMode === "timeline") {
+      this.renderRailList(list, groups, today);
+    } else {
+      for (const group of groups) {
+        const section = list.createDiv({ cls: "a-tl-group" });
+        const groupHeader = section.createDiv({ cls: "a-tl-group-header" });
+        groupHeader.createDiv({ cls: "a-tl-group-title", text: group.label });
+        groupHeader.createDiv({
+          cls: "a-tl-group-count",
+          text: this.plugin.t("timeline.groupCount", { count: group.entries.length })
+        });
+        for (const entry of group.entries) section.appendChild(this.renderCard(entry, today));
+      }
     }
     if (filtered.length > visible.length) {
       const more = list.createEl("button", {
@@ -1905,6 +1963,62 @@ var TimelineView = class extends import_obsidian3.ItemView {
         this.renderList();
       });
     }
+  }
+  renderRailList(list, groups, today) {
+    const rail = list.createDiv({ cls: "a-tl-timeline-rail" });
+    rail.setAttribute("aria-label", this.plugin.t("timeline.timelineAria"));
+    for (const group of groups) {
+      const section = rail.createDiv({ cls: "a-tl-rail-group" });
+      const monthRow = section.createDiv({ cls: "a-tl-rail-month" });
+      const monthAxis = monthRow.createDiv({ cls: "a-tl-rail-axis" });
+      const monthDot = monthAxis.createSpan({ cls: "a-tl-rail-month-dot" });
+      (0, import_obsidian3.setIcon)(monthDot, "calendar-range");
+      const monthLabel = monthRow.createDiv({ cls: "a-tl-rail-month-label" });
+      monthLabel.createSpan({ text: group.label });
+      monthLabel.createSpan({
+        cls: "a-tl-group-count",
+        text: this.plugin.t("timeline.groupCount", { count: group.entries.length })
+      });
+      group.entries.forEach((entry, index) => {
+        if (index > 0) {
+          const gap = daysBetween(group.entries[index - 1].date, entry.date);
+          if (gap >= 2) {
+            const gapRow = section.createDiv({ cls: "a-tl-rail-gap" });
+            const gapAxis = gapRow.createDiv({ cls: "a-tl-rail-axis" });
+            gapAxis.createSpan({ cls: "a-tl-rail-gap-dot" });
+            gapRow.createDiv({
+              cls: "a-tl-rail-gap-label",
+              text: this.plugin.t("timeline.gapDays", { days: gap })
+            });
+          }
+        }
+        section.appendChild(this.renderRailItem(entry, today));
+      });
+    }
+  }
+  renderRailItem(entry, today) {
+    const lang = this.plugin.language;
+    const item = createDiv({ cls: "a-tl-rail-item" });
+    item.setAttribute("role", "listitem");
+    item.setAttribute("data-date", entry.date);
+    if (entry.date === today) item.addClass("is-today");
+    const axis = item.createDiv({ cls: "a-tl-rail-axis" });
+    const node = axis.createSpan({ cls: "a-tl-rail-node" });
+    const mood = this.plugin.moods.getRecord(entry.date);
+    if (mood) {
+      node.addClass("has-mood");
+      node.style.setProperty("--a-tl-mood-color", moodColor(mood.score));
+    }
+    const content = item.createDiv({ cls: "a-tl-rail-content" });
+    const head = content.createDiv({ cls: "a-tl-rail-head" });
+    head.createSpan({ cls: "a-tl-rail-date", text: formatIsoForDisplay(entry.date, lang) });
+    head.createSpan({ cls: "a-tl-rail-weekday", text: weekdayName(entry.date, lang) });
+    const relative = relativeDayLabel(entry.date, today, lang);
+    if (relative) head.createSpan({ cls: "a-tl-rail-relative", text: relative });
+    const card = this.renderCard(entry, today);
+    card.addClass("a-tl-card--rail");
+    content.appendChild(card);
+    return item;
   }
   renderStats(filteredCount, totalCount) {
     if (!this.statsEl) return;

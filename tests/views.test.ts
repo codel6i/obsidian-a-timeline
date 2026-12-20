@@ -493,6 +493,72 @@ describe('TimelineView (UI interactions)', () => {
     expect(view.contentEl.querySelector('.a-tl-collapse-btn')?.getAttribute('aria-label')).toBe('展开筛选区');
   });
 
+  it('switches to the timeline rail view with month markers, mood nodes and gap hints', async () => {
+    const index = new JournalIndex();
+    index.replaceAll([
+      makeEntry('2026-12-19'),
+      makeEntry('2026-12-16'),
+      makeEntry('2026-12-12'),
+      makeEntry('2026-11-02'),
+    ]);
+    const plugin = fakePlugin(index, { '2026-12-19': mood(2) });
+    const view = new TimelineView({} as never, plugin);
+    await view.onOpen();
+    const modeBtn = view.contentEl.querySelector('.a-tl-mode-btn') as HTMLElement;
+    expect(modeBtn.classList.contains('a-tl-icon-btn')).toBe(true);
+    expect(modeBtn.getAttribute('aria-label')).toBe('切换到时间线视图');
+    expect(view.contentEl.querySelector('.a-tl-timeline-rail')).toBeNull();
+
+    modeBtn.click();
+    expect(view.contentEl.classList.contains('is-timeline-mode')).toBe(true);
+    expect(modeBtn.getAttribute('aria-label')).toBe('切换到列表视图');
+    expect(window.localStorage.getItem('a-timeline:timeline-view-mode')).toBe('timeline');
+
+    const rail = view.contentEl.querySelector('.a-tl-timeline-rail');
+    expect(rail).not.toBeNull();
+    expect(view.contentEl.querySelectorAll('.a-tl-rail-item')).toHaveLength(4);
+    const months = [...view.contentEl.querySelectorAll('.a-tl-rail-month-label')].map((el) => el.textContent ?? '');
+    expect(months).toHaveLength(2);
+    expect(months[0]).toContain('2026年12月');
+    expect(months[1]).toContain('2026年11月');
+
+    const gaps = [...view.contentEl.querySelectorAll('.a-tl-rail-gap-label')].map((el) => el.textContent);
+    expect(gaps).toEqual(['间隔 3 天', '间隔 4 天']);
+
+    const todayItem = view.contentEl.querySelector('.a-tl-rail-item[data-date="2026-12-19"]') as HTMLElement;
+    expect(todayItem.classList.contains('is-today')).toBe(true);
+    const todayNode = todayItem.querySelector('.a-tl-rail-node') as HTMLElement;
+    expect(todayNode.classList.contains('has-mood')).toBe(true);
+    expect(todayNode.style.getPropertyValue('--a-tl-mood-color')).toBe('#2e9d5b');
+    expect(todayItem.querySelector('.a-tl-rail-relative')?.textContent).toBe('今天');
+    expect(todayItem.querySelector('.a-tl-rail-date')?.textContent).toBe('2026年12月19日');
+
+    // cards inside the rail still open entries
+    (todayItem.querySelector('.a-tl-card') as HTMLElement).click();
+    expect(plugin.openEntry).toHaveBeenCalledTimes(1);
+
+    // filters still apply in rail mode
+    const input = view.contentEl.querySelector('.a-tl-search') as HTMLInputElement;
+    input.value = '2026-11-02';
+    input.dispatchEvent(new Event('input'));
+    expect(view.contentEl.querySelectorAll('.a-tl-rail-item')).toHaveLength(1);
+  });
+
+  it('restores the timeline view mode from localStorage and switches back to list', async () => {
+    const { view } = setup();
+    window.localStorage.setItem('a-timeline:timeline-view-mode', 'timeline');
+    await view.onOpen();
+    expect(view.contentEl.classList.contains('is-timeline-mode')).toBe(true);
+    expect(view.contentEl.querySelectorAll('.a-tl-rail-item')).toHaveLength(3);
+    const modeBtn = view.contentEl.querySelector('.a-tl-mode-btn') as HTMLElement;
+    expect(modeBtn.getAttribute('aria-label')).toBe('切换到列表视图');
+    modeBtn.click();
+    expect(view.contentEl.classList.contains('is-timeline-mode')).toBe(false);
+    expect(view.contentEl.querySelector('.a-tl-timeline-rail')).toBeNull();
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(3);
+    expect(window.localStorage.getItem('a-timeline:timeline-view-mode')).toBe('list');
+  });
+
   it('opens the mood modal for today from the header button', async () => {
     const { view, plugin } = setup();
     await view.onOpen();

@@ -41,6 +41,12 @@ describe('styles.css', () => {
       'a-tl-tl-actions',
       'a-tl-icon-btn',
       'a-tl-tl-collapsible',
+      'a-tl-timeline-rail',
+      'a-tl-rail-item',
+      'a-tl-rail-node',
+      'a-tl-rail-month',
+      'a-tl-rail-gap',
+      'a-tl-card--rail',
     ]) {
       expect(css).toContain('.' + cls);
     }
@@ -75,5 +81,6 @@ describe('styles.css', () => {
     expect(css).toMatch(/\.a-tl-icon-btn\s*\{[^}]*width:\s*28px;[^}]*height:\s*28px/);
     expect(css).not.toContain('.a-tl-tl-actions .a-tl-icon-btn');
     expect(css).toContain('.a-tl-timeline-view.is-topbar-collapsed .a-tl-timeline-summary');
+    expect(css).toContain('.a-tl-card--rail .a-tl-card-date');
   });
 });

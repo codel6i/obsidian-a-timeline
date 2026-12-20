@@ -428,6 +428,38 @@
 
 - `Ctrl+R` 重载后：时间线右上角两个图标与日历右上角两个图标大小一致（28px 按钮 / 16px 图标）、hover 效果一致。
 
+## 17. 时间线轨道视图（AT-TR-012）
+
+- 日期：2026-12-20 · 版本：v0.4.0 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 17.1 需求
+
+- 用户确认「时间线形态 按照你的说法来实现」：在时间线页新增可切换的**真正时间线轨道**视图（竖直时间轴 + 节点 + 月份标记 + 间隔提示），默认仍为列表，状态记忆。
+
+### 17.2 实现
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| `daysBetween` | 两个 ISO 日期之间的绝对天数（UTC 计算） | `src/date-utils.ts` |
+| 视图模式 | `viewMode: 'list' \| 'timeline'`；`localStorage['a-timeline:timeline-view-mode']`；`setViewMode/applyModeState`；`.a-tl-mode-btn`（`git-commit-vertical` ⇄ `layout-list`，aria-label/aria-pressed） | `src/views/timeline-view.ts` |
+| 轨道渲染 | `renderRailList`：`.a-tl-timeline-rail` → `.a-tl-rail-group`（月节点 `.a-tl-rail-month` + 标签 + 篇数）→ `.a-tl-rail-item`（`.a-tl-rail-axis` 连线 + `.a-tl-rail-node` 节点；`.a-tl-rail-head` 日期行；`.a-tl-card--rail` 卡片）→ 间隔 ≥2 天插入 `.a-tl-rail-gap`（「间隔 N 天」） | `src/views/timeline-view.ts`、`styles.css` |
+| i18n | `timeline.timelineAria`、`switchToTimeline`、`switchToList`、`gapDays`（132 → 136） | `src/i18n.ts` |
+| 测试 | date-utils +1（`daysBetween`）；views +2（轨道切换/结构/间隔/节点/筛选/点击、恢复与切回列表）；styles rail 类名与 `.a-tl-card--rail .a-tl-card-date` | `tests/` |
+| 测试库 | 同步 v0.4.0；verify 样式检查加入 rail 规则，仍 23/23 | 测试库 |
+
+### 17.3 执行结果（2026-12-20 11:25）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 15 文件 / **224** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 117,405 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 17.4 待人工确认
+
+- `Ctrl+R` 重载后：时间线右上角出现第三个图标（竖轴图标），点击切到轨道模式：查看竖线、月份分段、节点（12-20 心情色、12-19 今天高亮）、间隔提示、卡片点击；再点切回列表；刷新后模式保留。
+
 ---
 
 ### 变更记录（本文件）
@@ -445,3 +477,4 @@
 | 2026-12-20 | 追加 AT-TR-009 | v0.3.2：修复顶栏标题与按钮不齐、按钮等高 32px；221 用例通过、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-010 | v0.3.3：顶栏/日历操作改为原生风格纯图标按钮（无边框、hover 高亮、tooltip）；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-011 | v0.3.4：时间线顶栏图标按钮尺寸与日历图标统一（28×28 / svg 16px）；verify 23/23 |
+| 2026-12-20 | 追加 AT-TR-012 | v0.4.0：新增时间线轨道视图（列表⇄轨道切换、竖轴/节点/月份/间隔、记忆）；224 用例通过、verify 23/23 |

@@ -3,6 +3,27 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.4.0] - 2026-12-20
+
+### Added（时间线轨道视图）
+
+- **视图切换**：时间线顶栏右侧新增图标按钮 `.a-tl-mode-btn`（列表模式显示 `git-commit-vertical`「切换到时间线视图」，时间线模式显示 `layout-list`「切换到列表视图」，`aria-label`/`title`/`aria-pressed`），与记录/折叠按钮同为原生风格 `.a-tl-icon-btn`；状态写入 `localStorage['a-timeline:timeline-view-mode']`，重新打开自动恢复；默认仍为列表视图。
+- **时间线轨道（轨道模式）**：`renderRailList` / `renderRailItem` 渲染 `.a-tl-timeline-rail`：
+  - 左侧 28px 轨道列（`.a-tl-rail-axis` 竖直连线 + 节点圆点 `.a-tl-rail-node`），右侧为日期行（`2026年12月19日 · 周六 · 今天`）+ 复用卡片（`.a-tl-card--rail`，隐藏原日期列，封面/摘要/心情/标签/字数照旧）。
+  - 每月分段：`.a-tl-rail-month` 带 `calendar-range` 月节点 + 月份标签 + 篇数徽标。
+  - 节点状态：有心情的日期节点用心情色填充（`--a-tl-mood-color`），今天节点带光晕；卡片点击/键盘仍打开笔记。
+  - 间隔提示：同月相邻条目日期差 ≥ 2 天时插入 `.a-tl-rail-gap`（小圆点 + 「间隔 N 天」），依赖新增纯函数 `daysBetween(a, b)`（`src/date-utils.ts`）。
+  - 搜索、筛选、空状态、统计、分页「加载更多」在轨道模式下同样生效。
+- 新 i18n 词条：`timeline.timelineAria`、`timeline.switchToTimeline`、`timeline.switchToList`、`timeline.gapDays`（共 132 → 136）。
+- 版本 0.4.0（`manifest.json` / `package.json` / `package-lock.json`）；`main.js` 117,405 字节。
+
+### Tests
+
+- `tests/date-utils.test.ts`：新增 `daysBetween` 用例（27 → 28）。
+- `tests/views.test.ts`（TimelineView UI 交互，+2 → 32）：切换到轨道模式（`.a-tl-mode-btn` 类/aria/图标状态、`localStorage`、`.a-tl-timeline-rail`、4 个 `.a-tl-rail-item`、2 个月份标签、间隔提示「间隔 3 天」「间隔 4 天」、今天节点 `is-today` + 心情色 `#2e9d5b`、日期行「2026年12月19日」「今天」、卡片点击打开、搜索筛选生效）；从 `localStorage` 恢复轨道模式并切回列表。
+- `tests/styles.test.ts`：主 UI 类名新增 rail 相关（`a-tl-timeline-rail` / `a-tl-rail-item` / `a-tl-rail-node` / `a-tl-rail-month` / `a-tl-rail-gap` / `a-tl-card--rail`）及 `.a-tl-card--rail .a-tl-card-date` 规则。
+- 结果：`tsc` 0 错误；`vitest` 15 文件 / **224** 用例通过；`node build.mjs` 117,405 字节；测试库 `verify` 23/23 通过并同步 v0.4.0。
+
 ## [0.3.4] - 2026-12-20
 
 ### Changed（统一顶栏图标按钮样式）
