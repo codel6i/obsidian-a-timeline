@@ -698,17 +698,18 @@
   min-width: 0;
 }
 
-/* 7-day mood strip: rectangular cards — vertical weekday on the left, emoji on the right. */
+/* 7-day mood strip: compact rectangular cards — vertical weekday on the left, emoji on the right. */
 .a-tl-trend-day {
   display: flex;
   flex: 1 1 0;
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
-  min-height: 36px;
-  padding: 4px 6px;
+  max-width: 52px;
+  min-height: 34px;
+  padding: 4px 5px;
   border: 1px solid var(--a-tl-border);
   border-radius: 6px;
   background: var(--a-tl-surface);
@@ -737,9 +738,10 @@
   flex: 0 0 auto;
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font-size: 0.62em;
+  font-size: 0.8em;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -751,9 +753,9 @@
   width: 24px;
   height: 24px;
   border: 1px dashed var(--a-tl-border);
-  border-radius: 6px;
+  border-radius: 5px;
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
 }
 

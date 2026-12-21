@@ -3,6 +3,15 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.8.2] - 2026-12-21
+
+### Changed（近 7 天心情卡片微调）
+
+- 卡片**收窄**：`.a-tl-trend-day` 加 `max-width: 52px`（不再被 flex 拉宽成 90px 大框）、`min-height: 34px`、`padding: 4px 5px`、`gap: 5px`。
+- 星期文字**加大**：`.a-tl-trend-weekday` `font-size: 0.62em → 0.8em`、`font-weight: 500`、`letter-spacing: 0.02em`。
+- 表情方块 `.a-tl-trend-dot` `border-radius: 5px`、`font-size: 14px`（24×24 不变）。
+- 版本 0.8.2（仅 CSS，`main.js` 156,371 字节不变）。
+
 ## [0.8.1] - 2026-12-21
 
 ### Changed（近 7 天心情条 -> 矩形卡片）
