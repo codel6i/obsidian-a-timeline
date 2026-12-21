@@ -3,6 +3,21 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.8.5] - 2026-12-21
+
+### Changed（字体排版对齐 Obsidian 字号体系）
+
+- 之前 57 处字号是随手写的 `0.62em~1.6em`（换算后 9~24px 不等，比 Obsidian UI 的 12/13/15px 还小），看起来又小又乱。现统一改成 Obsidian 自己的排版变量：
+  - `0.62–0.72em` → `var(--font-ui-smaller)`（12px）
+  - `0.76–0.86em` → `var(--font-ui-small)`（13px，Obsidian UI 标签的默认字号）
+  - `0.9–1.05em` → `var(--font-ui-medium)`（15px）
+  - `1.15 / 1.25em` → `var(--font-ui-large)`（20px）
+  - `1.5em` → `calc(var(--font-ui-large) * 1.1)`，`1.6em` → `calc(var(--font-ui-large) * 1.2)`
+- 字重也改成 Obsidian 变量：`500 → var(--font-medium)`、`600 → var(--font-semibold)`、`700 → var(--font-bold)`（28 处）。
+- `.a-tl-view` / `.a-tl-modal` 显式 `font-size: var(--font-ui-medium)`（与 body 一致）。
+- 近 7 天心情卡片 `max-width` 66 → 70px（13px 的英文星期放得下）。
+- 版本 0.8.5（仅 CSS，`main.js` 156,371 字节不变）。
+
 ## [0.8.4] - 2026-12-21
 
 ### Changed（英文星期改为横向）

@@ -923,6 +923,41 @@
 | `node build.mjs` | ✅ `main.js` 156,371 字节（CSS-only） |
 | 测试库 `npm run verify` | ✅ 26/26 |
 
+## 33. 字体排版对齐 Obsidian 字号体系（AT-TR-028）
+
+- 日期：2026-12-21 · 版本：v0.8.5
+
+### 33.1 反馈
+
+- 用户：插件字体与 Obsidian 不一致，而且难看。
+
+### 33.2 排查
+
+- 字体族已是 `var(--font-interface)`（v0.5.1），观察 `appearance.json` 未设自定义字体，`--font-interface` 与 `--font-text` 同为 `--font-default` → 族是一致的。
+- 问题在**字号体系**：styles.css 里有 57 处 `0.62em~1.6em` 的随意 em 字号（换算约 9~24px，普遍小于 Obsidian UI 的 12/13/15px），字重也散落 500/600/700。
+
+### 33.3 修改（`styles.css`）
+
+| 原 em | 新 token | 处数 |
+| --- | --- | --- |
+| 0.62–0.74em | `var(--font-ui-smaller)` (12px) | 16 |
+| 0.76–0.88em | `var(--font-ui-small)` (13px) | 30 |
+| 0.9–1.08em | `var(--font-ui-medium)` (15px) | 7 |
+| 1.15–1.3em | `var(--font-ui-large)` (20px) | 2 |
+| 1.5 / 1.6em | `calc(var(--font-ui-large) * 1.1 / 1.2)` | 2 |
+
+- `font-weight` 500/600/700 → `var(--font-medium)` / `var(--font-semibold)` / `var(--font-bold)`（28 处）。
+- `.a-tl-view` / `.a-tl-modal` 显式 `font-size: var(--font-ui-medium)`。
+- `.a-tl-trend-day` max-width 66 → 70px。
+
+### 33.4 执行结果（2026-12-21 20:24）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` / `vitest run` | ✅ 23 文件 / 254 用例通过 |
+| `node build.mjs` | ✅ `main.js` 156,371 字节（CSS-only） |
+| 测试库 `npm run verify` | ✅ 26/26 |
+
 ---
 
 ### 变更记录（本文件）
@@ -956,3 +991,4 @@
 | 2026-12-21 | 追加 AT-TR-025 | v0.8.2：心情卡片收窄到 max-width 52px + 星期字号 0.62→0.8em；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-026 | v0.8.3：近 7 天心情条星期标签改英文（Sun…Sat）；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-027 | v0.8.4：英文星期改横向（去掉 vertical-rl），卡片 max-width 66px；verify 26/26 |
+| 2026-12-21 | 追加 AT-TR-028 | v0.8.5：字号统一到 Obsidian --font-ui-* 变量 + 字重变量；verify 26/26 |
