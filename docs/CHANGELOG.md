@@ -3,6 +3,20 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.8.0] - 2026-12-21
+
+### Added（内置 SVG banner 从 8 张扩到 28 张）
+
+- 新增 20 张原创 SVG banner（800×400，纯矢量、无文字），与原有 8 张同一套 `svg()` 包装：
+  `aurora` 极光、`dusk` 暮色、`desert` 沙漠、`meadow` 草原、`waves` 海浪、`autumn` 秋叶、`winter` 雪原、`rain` 雨夜、`nebula` 星云、`peach` 蜜桃、`lavender` 薰衣草、`canyon` 峡谷、`glacier` 冰川、`mist` 晨雾、`candy` 糖果、`ink` 水墨、`bamboo` 竹林、`cosmos` 星辰、`rainbow` 彩虹、`coral` 珊瑚。
+- 均用 `a-timeline:<id>` 引用（不写仓库文件）；i18n 新增 20 组中英名称（181 词条）；新增 `tests/builtin-banners-svg.test.ts` 校验 28 张 SVG 都是合法 XML。
+- 版本 0.8.0；`main.js` 156,371 字节。
+
+### Tests
+
+- `builtin-banners.test.ts` 改为断言 **28** 张、id 唯一、每张都有 zh/en 名称；新增 `builtin-banners-svg.test.ts`（jsdom `DOMParser` 校验 XML 合法 + `viewBox`）。
+- 23 个测试文件 / **254** 用例通过。
+
 ## [0.7.0] - 2026-12-21
 
 ### Added（Banner 支持 · 内置 SVG 图库 · 日历缩略图）

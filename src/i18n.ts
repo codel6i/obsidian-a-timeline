@@ -163,7 +163,27 @@ const ZH: Record<string, string> = {
   "settings.defaultBanner": "新建日记默认 Banner",
   "settings.defaultBannerDesc": "新建日记时自动写入 frontmatter 的内置 Banner；选「无」则不写。",
   "settings.bannerGallery": "内置 Banner 图库",
-  "settings.bannerGalleryDesc": "这些 SVG 打包在插件内（不占仓库文件）。在笔记属性写 banner: a-timeline:<id>，或右键文件 → 选择内置 Banner…"
+  "settings.bannerGalleryDesc": "这些 SVG 打包在插件内（不占仓库文件）。在笔记属性写 banner: a-timeline:<id>，或右键文件 → 选择内置 Banner…",
+  "banner.builtin.aurora": "极光",
+  "banner.builtin.dusk": "暮色",
+  "banner.builtin.desert": "沙漠",
+  "banner.builtin.meadow": "草原",
+  "banner.builtin.waves": "海浪",
+  "banner.builtin.autumn": "秋叶",
+  "banner.builtin.winter": "雪原",
+  "banner.builtin.rain": "雨夜",
+  "banner.builtin.nebula": "星云",
+  "banner.builtin.peach": "蜜桃",
+  "banner.builtin.lavender": "薰衣草",
+  "banner.builtin.canyon": "峡谷",
+  "banner.builtin.glacier": "冰川",
+  "banner.builtin.mist": "晨雾",
+  "banner.builtin.candy": "糖果",
+  "banner.builtin.ink": "水墨",
+  "banner.builtin.bamboo": "竹林",
+  "banner.builtin.cosmos": "星辰",
+  "banner.builtin.rainbow": "彩虹",
+  "banner.builtin.coral": "珊瑚"
 };
 
 const EN: Record<string, string> = {
@@ -327,7 +347,27 @@ const EN: Record<string, string> = {
   "settings.defaultBanner": "Default banner for new notes",
   "settings.defaultBannerDesc": "Built-in banner written into new daily notes' frontmatter. Pick None to skip.",
   "settings.bannerGallery": "Built-in banner gallery",
-  "settings.bannerGalleryDesc": "These SVGs live inside the plugin (no vault files). Write banner: a-timeline:<id> in a note's properties, or right-click a file → Choose built-in banner…"
+  "settings.bannerGalleryDesc": "These SVGs live inside the plugin (no vault files). Write banner: a-timeline:<id> in a note's properties, or right-click a file → Choose built-in banner…",
+  "banner.builtin.aurora": "Aurora",
+  "banner.builtin.dusk": "Dusk",
+  "banner.builtin.desert": "Desert",
+  "banner.builtin.meadow": "Meadow",
+  "banner.builtin.waves": "Waves",
+  "banner.builtin.autumn": "Autumn",
+  "banner.builtin.winter": "Snowfield",
+  "banner.builtin.rain": "Rain",
+  "banner.builtin.nebula": "Nebula",
+  "banner.builtin.peach": "Peach",
+  "banner.builtin.lavender": "Lavender",
+  "banner.builtin.canyon": "Canyon",
+  "banner.builtin.glacier": "Glacier",
+  "banner.builtin.mist": "Morning mist",
+  "banner.builtin.candy": "Candy",
+  "banner.builtin.ink": "Ink wash",
+  "banner.builtin.bamboo": "Bamboo",
+  "banner.builtin.cosmos": "Cosmos",
+  "banner.builtin.rainbow": "Rainbow",
+  "banner.builtin.coral": "Coral"
 };
 
 export function resolveLanguage(setting: LanguageSetting, navigatorLanguage: string): ResolvedLanguage {

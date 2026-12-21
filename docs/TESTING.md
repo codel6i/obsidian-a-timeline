@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.7.0 · 最后更新：2026-12-21
+> 版本：v0.8.0 · 最后更新：2026-12-21
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -37,7 +37,7 @@ npm run build       # esbuild 打包
 
 ## 4. 用例清单
 
-> 当前合计：**22 个测试文件 / 253 个用例**（v0.7.0）。
+> 当前合计：**23 个测试文件 / 254 个用例**（v0.8.0）。
 
 ### 4.1 date-utils.test.ts（28）
 
@@ -171,7 +171,7 @@ npm run build       # esbuild 打包
 
 | 分组 | 覆盖点 |
 | --- | --- |
-| 图库 | 8 张 SVG、id 唯一、labelKey 与 id 对应、每张 `<svg ... viewBox ...></svg>` |
+| 图库 | 28 张 SVG、id 唯一、labelKey 与 id 对应、每张 `<svg ... viewBox ...></svg>`，且有 zh/en 名称 |
 | 解析 | `a-timeline:sea` → `data:image/svg+xml;charset=utf-8,...`（解码含 `<svg`）；未知 id / 普通路径返回 null |
 | 归一化 | 前缀大小写不敏感、`canonicalBannerRef` 输出 `a-timeline:<id>`、非法值变空串 |
 
@@ -188,6 +188,12 @@ npm run build       # esbuild 打包
 | 渲染 | 8 个 `.a-tl-banner-option`，每个 `img.src` 是内联 SVG data URL；副标题为笔记路径 |
 | 选择 | 点「海边」调用 `setEntryBanner(path, 'a-timeline:sea')` |
 | 移除 | 当前 banner 命中 `is-selected` 且出现「移除 banner」→ 点击传 null；无 banner 时不显示移除按钮 |
+
+### 4.23 builtin-banners-svg.test.ts（1，jsdom）
+
+| 分组 | 覆盖点 |
+| --- | --- |
+| XML 合法性 | 28 张 SVG 经 `DOMParser`（image/svg+xml）解析无 `parsererror`，根元素 `svg`，`viewBox` 为 `0 0 800 400` |
 
 ## 5. 手工验收清单（真实 Obsidian 环境）
 
@@ -216,6 +222,7 @@ npm run build       # esbuild 打包
 - [ ] M20 顶栏对齐（v0.3.2）：左侧「时间线」标题与右侧「记录今日心情」+ 折叠按钮在同一行垂直居中，两按钮等高（32px）；统计行在标题行下方独占一行。
 - [ ] M21 原生图标按钮（v0.3.3）：时间线右上角「记录今日心情」「折叠」与日历右上角「今天」「时间线」均为无边框纯图标按钮，hover 有背景高亮，悬停出 tooltip；不再有文字按钮与黑色边框。
 - [ ] M22 图标按钮尺寸统一（v0.3.4）：时间线顶栏两个图标按钮与日历顶栏两个图标按钮大小一致（28×28、图标 16px），无单独的 32px 放大。
+- [ ] M31 内置 Banner 扩容（v0.8.0）：打开 Banner 弹窗（右键笔记 →「选择内置 Banner…」）能看到 28 张缩略图（原 8 + 新增 20：极光/暮色/沙漠/草原/海浪/秋叶/雪原/雨夜/星云/蜜桃/薰衣草/峡谷/冰川/晨雾/糖果/水墨/竹林/星辰/彩虹/珊瑚），每张都显示正常、无破损；点其中 2-3 张能写进 frontmatter 并在日历/时间线显示；设置页图库也显示 28 张。
 - [ ] M30 Banner（v0.7.0）：右键日记 →「选择内置 Banner…」弹出 8 张内置 SVG 缩略图；选「海边」后 frontmatter 出现 `banner: "a-timeline:sea"`，右侧日历该日期格显示该缩略图、时间线卡片也显示；重启后仍在；再开弹窗有「移除 banner」恢复原封面；手写 `banner: "![[assets/cover-sun.svg]]"` 也能显示 SVG 文件 banner；设置页「新建日记默认 Banner」选一张后新建日记自动带 banner。
 - [ ] M29 重复打开修复（v0.6.5）：先打开 2026-12-21 的笔记标签，再点右侧日历的 21 号 → 应跳到已打开的那个标签（不新开重复标签）；点一个尚未打开的日期 → 仍新开标签。
 - [ ] M28 设置页 UI（v0.6.4）：每周起始日/日历心情样式是分段按钮（点「周日」「色条」立即生效并高亮）；心情颜色图例是 5 个带圆点的胶囊；导入心情备份是「选择备份文件…」按钮 + 文件名（原生「选择文件」控件看不见）。

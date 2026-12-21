@@ -792,6 +792,36 @@
 - 真库 `D:\AME\日记` 覆盖安装 v0.7.0，Ctrl+R 后：右键笔记 →「选择内置 Banner…」选一张 → 右侧日历对应日期格出现缩略图；再点可移除。
 - 手写 `banner: "![[xxx.svg]]"`（Banners 插件写法）同样应生效。
 
+## 28. 内置 SVG banner 扩容到 28 张（AT-TR-023）
+
+- 日期：2026-12-21 · 版本：v0.8.0 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 28.1 需求
+
+- 用户：再增加 20 张左右，前提是「好看美观优雅」。
+
+### 28.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 新增 20 张 SVG | aurora / dusk / desert / meadow / waves / autumn / winter / rain / nebula / peach / lavender / canyon / glacier / mist / candy / ink / bamboo / cosmos / rainbow / coral（800×400，渐变 + 简洁几何/剪影，无文字） | `src/builtin-banners.ts`（`svg()` 包装） |
+| i18n | 20 组中英名称（161 → 181 词条） | `src/i18n.ts` |
+| 测试 | `builtin-banners.test.ts` 断言 28 张 + zh/en 名称；新增 `builtin-banners-svg.test.ts`（DOMParser XML 合法） | `tests/` |
+| README | 内置 banner 清单改为 28 张 | `README.md` |
+
+### 28.3 执行结果（2026-12-21 20:05）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 23 文件 / **254** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 156,371 字节 |
+| 测试库 `npm run verify` | ✅ 26/26 |
+
+### 28.4 待人工确认
+
+- Banner 弹窗/设置图库可见 28 张缩略图且都正常渲染；抽 2-3 张写入后日历缩略图显示正常。
+
 ---
 
 ### 变更记录（本文件）
@@ -820,3 +850,4 @@
 | 2026-12-20 | 追加 AT-TR-020 | v0.6.4：设置页 UI 优化（分段控件 / 胶囊图例 / 导入按钮）；17 文件 / 233 用例、verify 23/23 |
 | 2026-12-21 | 追加 AT-TR-021 | v0.6.5：修重复打开同一篇日记（已有 leaf 用 revealLeaf）；19 文件 / 238 用例、verify 23/23 |
 | 2026-12-21 | 追加 AT-TR-022 | v0.7.0：Banner 支持 + 内置 8 张 SVG + 日历缩略图 + 默认 banner；22 文件 / 253 用例、verify 26/26 |
+| 2026-12-21 | 追加 AT-TR-023 | v0.8.0：内置 banner 扩容到 28 张（新增 20 张）；23 文件 / 254 用例、verify 26/26 |

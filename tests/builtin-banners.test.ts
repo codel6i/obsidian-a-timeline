@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { translate } from '../src/i18n';
 import {
   BUILTIN_BANNERS,
   BUILTIN_BANNER_PREFIX,
@@ -8,15 +9,17 @@ import {
 } from '../src/builtin-banners';
 
 describe('built-in banners', () => {
-  it('ships eight uniquely identified SVG banners', () => {
-    expect(BUILTIN_BANNERS).toHaveLength(8);
-    expect(new Set(BUILTIN_BANNERS.map((banner) => banner.id)).size).toBe(8);
+  it('ships 28 uniquely identified SVG banners with zh/en labels', () => {
+    expect(BUILTIN_BANNERS).toHaveLength(28);
+    expect(new Set(BUILTIN_BANNERS.map((banner) => banner.id)).size).toBe(28);
     for (const banner of BUILTIN_BANNERS) {
       expect(banner.id).toMatch(/^[a-z]+$/);
       expect(banner.labelKey).toBe('banner.builtin.' + banner.id);
       expect(banner.svg.startsWith('<svg')).toBe(true);
       expect(banner.svg).toContain('viewBox');
       expect(banner.svg.endsWith('</svg>')).toBe(true);
+      expect(translate('zh', banner.labelKey)).not.toBe(banner.labelKey);
+      expect(translate('en', banner.labelKey)).not.toBe(banner.labelKey);
     }
   });
 
