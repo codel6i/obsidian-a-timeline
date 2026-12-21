@@ -707,7 +707,7 @@
   justify-content: center;
   gap: 5px;
   min-width: 0;
-  max-width: 52px;
+  max-width: 66px;
   min-height: 34px;
   padding: 4px 5px;
   border: 1px solid var(--a-tl-border);
@@ -736,7 +736,6 @@
 
 .a-tl-trend-weekday {
   flex: 0 0 auto;
-  writing-mode: vertical-rl;
   font-size: 0.78em;
   font-weight: 500;
   line-height: 1;

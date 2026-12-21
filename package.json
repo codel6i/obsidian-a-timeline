@@ -1,6 +1,6 @@
 {
   "name": "a-timeline",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "private": true,
   "description": "A Timeline - Obsidian plugin: calendar + searchable timeline + mood tracking for daily notes",
   "scripts": {
