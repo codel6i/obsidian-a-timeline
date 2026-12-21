@@ -698,23 +698,27 @@
   min-width: 0;
 }
 
+/* 7-day mood strip: rectangular cards — vertical weekday on the left, emoji on the right. */
 .a-tl-trend-day {
   display: flex;
   flex: 1 1 0;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
+  gap: 6px;
   min-width: 0;
-  padding: 4px 2px 5px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text-faint);
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--a-tl-border);
+  border-radius: 6px;
+  background: var(--a-tl-surface);
+  color: var(--text-muted);
   cursor: pointer;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 
 .a-tl-trend-day:hover {
+  border-color: var(--a-tl-border-hover);
   background: var(--a-tl-surface-hover);
 }
 
@@ -730,24 +734,26 @@
 }
 
 .a-tl-trend-weekday {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 0.64em;
-  line-height: 1.1;
+  flex: 0 0 auto;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: 0.62em;
+  line-height: 1;
+  letter-spacing: 0.06em;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .a-tl-trend-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px dashed var(--a-tl-border);
-  border-radius: 50%;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 1px dashed var(--a-tl-border);
+  border-radius: 6px;
   background: transparent;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
 }
 
@@ -1632,6 +1638,14 @@
 
   .a-tl-trend-days {
     gap: 2px;
+  }
+
+  .a-tl-trend-weekday {
+    display: none;
+  }
+
+  .a-tl-trend-day {
+    padding: 3px 2px;
   }
 }
 

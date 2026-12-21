@@ -3,6 +3,20 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.8.1] - 2026-12-21
+
+### Changed（近 7 天心情条 -> 矩形卡片）
+
+- 时间线顶栏「近 7 天心情」的 7 个格子改成**矩形卡片**（`.a-tl-trend-day`：`flex-direction: row`、1px 边框、圆角 6px、浅色底 `var(--a-tl-surface)`）。
+- 卡片内：**左侧**星期文字竖排（`.a-tl-trend-weekday` → `writing-mode: vertical-rl` + `text-orientation: upright`，如「周」「一」上下叠）；**右侧**是表情方块（`.a-tl-trend-dot` 24×24 `border-radius: 6px`；无心情 = 虚线空框，有心情 = 心情色浅底 + 内描边）。
+- 今天（`is-today`）仍是主题色描边 + 淡高亮；hover 边框/底色加深。
+- 窄容器（`@container (max-width: 420px)`）隐藏竖排星期，只留表情方块，卡片 padding 收紧。
+- 版本 0.8.1；`main.js` 不变（纯 CSS 改动，字节数同 0.8.0 = 156,371）。
+
+### Tests
+
+- 纯样式修改：`styles.test.ts` 的括号平衡、按钮高度重置、字体等检查全部通过；23 文件 / **254** 用例保持通过。
+
 ## [0.8.0] - 2026-12-21
 
 ### Added（内置 SVG banner 从 8 张扩到 28 张）

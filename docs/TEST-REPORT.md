@@ -822,6 +822,36 @@
 
 - Banner 弹窗/设置图库可见 28 张缩略图且都正常渲染；抽 2-3 张写入后日历缩略图显示正常。
 
+## 29. 近 7 天心情条改矩形卡片（AT-TR-024）
+
+- 日期：2026-12-21 · 版本：v0.8.1
+
+### 29.1 需求
+
+- 用户：顶栏「近 7 天心情」的圆圈样式改成**矩形框**——左边竖排星期（周 / 一），右边表情。
+
+### 29.2 修改（`styles.css`）
+
+| 选择器 | 改动 |
+| --- | --- |
+| `.a-tl-trend-day` | 竖排 → 横排（`flex-direction: row`），加边框 `var(--a-tl-border)`、圆角 6px、`min-height: 36px`、`background: var(--a-tl-surface)`；hover 边框/底色；`is-today` 保持主题色描边 + 淡高亮 |
+| `.a-tl-trend-weekday` | `writing-mode: vertical-rl` + `text-orientation: upright`（竖排），`letter-spacing: 0.06em` |
+| `.a-tl-trend-dot` | 24×24、`border-radius: 6px`、无心情 = 1px 虚线空框；`has-mood` 仍用 `--a-tl-mood-color` 浅底 + 内描边 |
+| 窄容器 | `@container (max-width: 420px)` 里隐藏 `.a-tl-trend-weekday`，卡片 padding 收紧 |
+
+### 29.3 执行结果（2026-12-21 20:08）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 23 文件 / 254 用例通过 |
+| `node build.mjs` | ✅ `main.js` 156,371 字节（CSS 改动不影响 JS） |
+| 测试库 `npm run verify` | ✅ 26/26 |
+
+### 29.4 待人工确认
+
+- 时间线顶栏「近 7 天心情」7 个矩形卡片：左竖排星期、右表情；今天描边高亮。
+
 ---
 
 ### 变更记录（本文件）
@@ -851,3 +881,4 @@
 | 2026-12-21 | 追加 AT-TR-021 | v0.6.5：修重复打开同一篇日记（已有 leaf 用 revealLeaf）；19 文件 / 238 用例、verify 23/23 |
 | 2026-12-21 | 追加 AT-TR-022 | v0.7.0：Banner 支持 + 内置 8 张 SVG + 日历缩略图 + 默认 banner；22 文件 / 253 用例、verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-023 | v0.8.0：内置 banner 扩容到 28 张（新增 20 张）；23 文件 / 254 用例、verify 26/26 |
+| 2026-12-21 | 追加 AT-TR-024 | v0.8.1：近 7 天心情条改矩形卡片（左竖排星期 + 右表情）；23 文件 / 254 用例、verify 26/26 |
