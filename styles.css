@@ -1404,6 +1404,79 @@
   flex: 1;
 }
 
+/* ---------------------------------------------------------------- banners */
+
+.a-tl-banner-hint {
+  margin: 0 0 10px;
+  font-size: 0.82em;
+  color: var(--text-muted);
+}
+
+.a-tl-banner-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 10px;
+  margin: 6px 0 14px;
+}
+
+.a-tl-banner-option {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--a-tl-border);
+  border-radius: 9px;
+  background: var(--a-tl-surface);
+  cursor: pointer;
+}
+
+.a-tl-banner-option:hover {
+  border-color: var(--a-tl-border-hover);
+}
+
+.a-tl-banner-option.is-selected {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+.a-tl-banner-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.a-tl-banner-name {
+  font-size: 0.78em;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.a-tl-banner-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+
+.a-tl-banner-gallery-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 9px;
+  background: var(--background-secondary);
+}
+
+.a-tl-banner-gallery-id {
+  font-size: 0.7em;
+  color: var(--text-faint);
+  text-align: center;
+  word-break: break-all;
+}
+
 /* --------------------------------------------------------------- settings */
 
 .a-tl-settings-intro {

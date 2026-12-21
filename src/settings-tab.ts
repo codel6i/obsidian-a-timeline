@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS } from './settings';
 import { MOOD_OPTIONS } from './mood';
 import { computeStreak } from './mood-stats';
 import { todayIso } from './date-utils';
+import { BUILTIN_BANNERS, BUILTIN_BANNER_PREFIX, builtinBannerUrl } from './builtin-banners';
 
 export class ATimelineSettingTab extends PluginSettingTab {
   constructor(app: App, private readonly plugin: ATimelinePlugin) {
@@ -124,6 +125,31 @@ export class ATimelineSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings({ confirmCreate: value });
         });
       });
+
+    heading('settings.banner');
+    new Setting(containerEl)
+      .setName(t('settings.defaultBanner'))
+      .setDesc(t('settings.defaultBannerDesc'))
+      .addDropdown((dropdown) => {
+        dropdown.addOption('', t('banner.none'));
+        for (const banner of BUILTIN_BANNERS) {
+          dropdown.addOption(BUILTIN_BANNER_PREFIX + banner.id, t(banner.labelKey));
+        }
+        dropdown.setValue(settings.defaultBanner).onChange(async (value) => {
+          await this.plugin.saveSettings({ defaultBanner: value });
+        });
+      });
+    new Setting(containerEl).setName(t('settings.bannerGallery')).setDesc(t('settings.bannerGalleryDesc'));
+    const bannerGallery = containerEl.createDiv({ cls: 'a-tl-banner-gallery' });
+    for (const banner of BUILTIN_BANNERS) {
+      const item = bannerGallery.createDiv({ cls: 'a-tl-banner-gallery-item' });
+      item.createEl('img', {
+        cls: 'a-tl-banner-thumb',
+        attr: { src: builtinBannerUrl(BUILTIN_BANNER_PREFIX + banner.id) ?? '', alt: t(banner.labelKey) },
+      });
+      item.createSpan({ cls: 'a-tl-banner-name', text: t(banner.labelKey) });
+      item.createSpan({ cls: 'a-tl-banner-gallery-id', text: BUILTIN_BANNER_PREFIX + banner.id });
+    }
 
     heading('settings.calendar');
     new Setting(containerEl)

@@ -15,6 +15,9 @@ import { MoodModal } from './modals/mood-modal';
 import { CreateNoteModal } from './modals/create-note-modal';
 import { ATimelineSettingTab } from './settings-tab';
 import { findLeafForFile } from './workspace-utils';
+import { builtinBannerUrl } from './builtin-banners';
+import { setFrontmatterField } from './frontmatter';
+import { BannerModal } from './modals/banner-modal';
 
 export default class ATimelinePlugin extends Plugin {
   settings: TimelineSettings = { ...DEFAULT_SETTINGS };
@@ -60,8 +63,24 @@ export default class ATimelinePlugin extends Plugin {
       name: this.t('cmd.createTodayNote'),
       callback: () => void this.createDailyNote(todayIso()),
     });
+    this.addCommand({
+      id: 'choose-banner',
+      name: this.t('cmd.chooseBanner'),
+      callback: () => this.chooseBannerForActiveFile(),
+    });
 
     this.addSettingTab(new ATimelineSettingTab(this.app, this));
+    this.registerEvent(
+      this.app.workspace.on('file-menu', (menu, file) => {
+        if (!(file instanceof TFile) || file.extension !== 'md') return;
+        menu.addItem((item) => {
+          item
+            .setTitle(this.t('cmd.chooseBanner'))
+            .setIcon('image')
+            .onClick(() => this.openBannerModal(file.path));
+        });
+      }),
+    );
     this.registerVaultEvents();
     this.moods.onChange(() => this.emitDataChange());
 
@@ -290,6 +309,8 @@ export default class ATimelinePlugin extends Plugin {
   resolveCoverUrl(entry: JournalEntry): string | null {
     const cover = entry.cover;
     if (!cover) return null;
+    const builtin = builtinBannerUrl(cover);
+    if (builtin) return builtin;
     if (/^https?:\/\//i.test(cover)) return cover;
     try {
       const file = this.app.metadataCache.getFirstLinkpathDest(cover, entry.path);
@@ -341,7 +362,7 @@ export default class ATimelinePlugin extends Plugin {
     try {
       const folder = parentFolder(path);
       if (folder) await this.ensureFolder(folder);
-      let content = buildDefaultDailyNoteContent(date);
+      let content = buildDefaultDailyNoteContent(date, this.settings.defaultBanner);
       if (this.settings.templatePath) {
         const templateFile = this.app.vault.getAbstractFileByPath(normalizePath(this.settings.templatePath));
         if (templateFile instanceof TFile) {
@@ -388,6 +409,33 @@ export default class ATimelinePlugin extends Plugin {
 
   openMoodModal(date: string): void {
     new MoodModal(this.app, this, date).open();
+  }
+
+  // ------------------------------------------------------------------ banner
+
+  chooseBannerForActiveFile(): void {
+    const file = this.app.workspace.getActiveFile();
+    if (!file) {
+      new Notice(this.t('banner.noActiveNote'));
+      return;
+    }
+    this.openBannerModal(file.path);
+  }
+
+  openBannerModal(path: string): void {
+    new BannerModal(this.app, this, path).open();
+  }
+
+  /** Write (or remove) the `banner` frontmatter field of a note and reindex it. */
+  async setEntryBanner(path: string, banner: string | null): Promise<boolean> {
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) return false;
+    const content = await this.app.vault.read(file);
+    const next = setFrontmatterField(content, 'banner', banner);
+    if (next === content) return false;
+    await this.app.vault.modify(file, next);
+    await this.reindexFile(file);
+    return true;
   }
 
   // --------------------------------------------------------------- mood data

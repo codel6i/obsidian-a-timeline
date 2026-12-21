@@ -1,5 +1,6 @@
 import type { LanguageSetting, MoodMarkerStyle, TimelineSettings, WeekStart } from './types';
 import { normalizeFolder, normalizeVaultPath } from './paths';
+import { canonicalBannerRef } from './builtin-banners';
 
 export const DEFAULT_SETTINGS: TimelineSettings = {
   dailyFolder: 'Timeline/Daily',
@@ -17,6 +18,7 @@ export const DEFAULT_SETTINGS: TimelineSettings = {
   showOnThisDay: true,
   timelinePageSize: 50,
   confirmCreate: true,
+  defaultBanner: '',
 };
 
 function asBoolean(value: unknown, fallback: boolean): boolean {
@@ -43,6 +45,7 @@ export function normalizeSettings(input: unknown): TimelineSettings {
     ? Math.min(500, Math.max(10, Math.round(requestedPageSize)))
     : DEFAULT_SETTINGS.timelinePageSize;
   const metadataPath = normalizeVaultPath(asString(raw.metadataPath, DEFAULT_SETTINGS.metadataPath));
+  const defaultBanner = canonicalBannerRef(asString(raw.defaultBanner, DEFAULT_SETTINGS.defaultBanner));
   return {
     dailyFolder: normalizeFolder(asString(raw.dailyFolder, DEFAULT_SETTINGS.dailyFolder)),
     dateFormat: asString(raw.dateFormat, DEFAULT_SETTINGS.dateFormat) || DEFAULT_SETTINGS.dateFormat,
@@ -59,5 +62,6 @@ export function normalizeSettings(input: unknown): TimelineSettings {
     showOnThisDay: asBoolean(raw.showOnThisDay, DEFAULT_SETTINGS.showOnThisDay),
     timelinePageSize: pageSize,
     confirmCreate: asBoolean(raw.confirmCreate, DEFAULT_SETTINGS.confirmCreate),
+    defaultBanner,
   };
 }

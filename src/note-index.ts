@@ -84,9 +84,12 @@ function cleanLinkTarget(value: string): string {
 }
 
 export function extractCover(body: string, frontmatter: Record<string, unknown> | null | undefined): string | null {
-  const frontmatterCover = frontmatter?.cover ?? frontmatter?.image ?? frontmatter?.thumbnail;
-  if (typeof frontmatterCover === 'string' && frontmatterCover.trim()) {
-    return cleanLinkTarget(frontmatterCover);
+  // `banner` (Obsidian Banners convention, e.g. banner: "![[img.svg]]" or "a-timeline:sea") wins,
+  // then the older cover/image/thumbnail fields.
+  const candidates = [frontmatter?.banner, frontmatter?.cover, frontmatter?.image, frontmatter?.thumbnail];
+  for (const candidate of candidates) {
+    const value = Array.isArray(candidate) ? candidate[0] : candidate;
+    if (typeof value === 'string' && value.trim()) return cleanLinkTarget(value);
   }
   const wikiEmbed = /!\[\[([^\]]+)\]\]/g;
   let match: RegExpExecArray | null = wikiEmbed.exec(body);

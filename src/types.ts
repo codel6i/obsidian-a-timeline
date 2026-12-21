@@ -52,4 +52,6 @@ export interface TimelineSettings {
   showOnThisDay: boolean;
   timelinePageSize: number;
   confirmCreate: boolean;
+  /** Built-in banner (a-timeline:<id>) written into newly created daily notes, '' for none. */
+  defaultBanner: string;
 }

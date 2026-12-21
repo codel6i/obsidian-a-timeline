@@ -27,7 +27,7 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 
 // src/plugin.ts
-var import_obsidian7 = require("obsidian");
+var import_obsidian8 = require("obsidian");
 
 // src/paths.ts
 function normalizeFolder(folder) {
@@ -57,6 +57,45 @@ function relativeToFolder(path, folder) {
   return path;
 }
 
+// src/builtin-banners.ts
+var BUILTIN_BANNER_PREFIX = "a-timeline:";
+var SEA_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0f4"/><stop offset="0.52" stop-color="#d9f0fb"/><stop offset="0.53" stop-color="#3f8fbf"/><stop offset="1" stop-color="#0f3d60"/></linearGradient></defs><rect width="800" height="400" fill="url(#sky)"/><circle cx="566" cy="128" r="44" fill="#fff3c0"/><path d="M0 258c120-16 200-16 300 0s220 34 320 8 120-22 180-16v150H0z" fill="#1b5f8c" opacity="0.55"/><path d="M0 306c130-20 250 6 380 12s250-16 420-30v112H0z" fill="#0d3a5b" opacity="0.65"/></svg>';
+var SUNRISE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="0.5" stop-color="#ff8f6b"/><stop offset="1" stop-color="#5b3a86"/></linearGradient></defs><rect width="800" height="400" fill="url(#sky)"/><circle cx="400" cy="236" r="66" fill="#fff0b3"/><path d="M0 300l150-96 110 72 140-104 150 108 130-64 120 84v100H0z" fill="#3a2358" opacity="0.75"/><path d="M0 340l180-48 160 44 180-36 280 46v54H0z" fill="#261440" opacity="0.85"/></svg>';
+var MOUNTAIN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfeeff"/><stop offset="1" stop-color="#6ea7d3"/></linearGradient></defs><rect width="800" height="400" fill="url(#sky)"/><circle cx="628" cy="94" r="36" fill="#fff8dc"/><path d="M0 400V330l160-180 140 150 130-170 130 150 120-90 120 130v80z" fill="#3f6d96"/><path d="M400 130l36 42-22-4-14 20-16-18-18 6z" fill="#f2fbff" opacity="0.9"/><path d="M160 150l30 34-18-4-12 18-14-16-16 4z" fill="#f2fbff" opacity="0.8"/><path d="M0 400V352l130 24 150-30 160 26 160-30 200 22v36z" fill="#24496b"/></svg>';
+var FOREST_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf8e1"/><stop offset="1" stop-color="#a9d9b7"/></linearGradient></defs><rect width="800" height="400" fill="url(#sky)"/><circle cx="640" cy="92" r="34" fill="#fffbe0"/><path d="M60 400l80-210 80 210z" fill="#2f6b4f"/><path d="M190 400l92-250 92 250z" fill="#275c45"/><path d="M340 400l86-230 86 230z" fill="#2f6b4f"/><path d="M500 400l96-260 96 260z" fill="#1f4d3a"/><path d="M650 400l70-190 70 190z" fill="#2f6b4f"/><rect y="370" width="800" height="30" fill="#1b3b2d" opacity="0.8"/></svg>';
+var STARRY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1533"/><stop offset="1" stop-color="#2a3c74"/></linearGradient></defs><rect width="800" height="400" fill="url(#sky)"/><g fill="#ffffff"><circle cx="90" cy="70" r="2"/><circle cx="210" cy="120" r="1.5"/><circle cx="320" cy="60" r="2.2"/><circle cx="450" cy="130" r="1.4"/><circle cx="540" cy="52" r="1.8"/><circle cx="700" cy="140" r="2"/><circle cx="760" cy="60" r="1.5"/><circle cx="160" cy="210" r="1.2"/><circle cx="610" cy="220" r="1.6"/><circle cx="380" cy="200" r="1.3"/></g><circle cx="620" cy="96" r="40" fill="#f6f1c8"/><path d="M0 400V320c90-28 170-28 260-6s190 40 290 12 160-32 250-18v92z" fill="#101f3d"/></svg>';
+var SAKURA_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3ee"/><stop offset="1" stop-color="#ffc2d6"/></linearGradient></defs><rect width="800" height="400" fill="url(#sky)"/><path d="M0 90c140 40 240 22 360 92" stroke="#7a4a5a" stroke-width="10" fill="none" stroke-linecap="round"/><g fill="#ff8fb3"><ellipse cx="210" cy="150" rx="18" ry="11" transform="rotate(30 210 150)"/><ellipse cx="330" cy="120" rx="16" ry="10" transform="rotate(-25 330 120)"/><ellipse cx="470" cy="180" rx="20" ry="12" transform="rotate(15 470 180)"/><ellipse cx="580" cy="110" rx="16" ry="10" transform="rotate(-40 580 110)"/><ellipse cx="660" cy="210" rx="18" ry="11" transform="rotate(30 660 210)"/><ellipse cx="120" cy="260" rx="16" ry="10" transform="rotate(-15 120 260)"/></g><path d="M0 400V330c120-20 230 10 350 14s260-14 450-30v86z" fill="#f2a7c0" opacity="0.7"/></svg>';
+var CLOUDS_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe9ff"/><stop offset="1" stop-color="#eef8ff"/></linearGradient></defs><rect width="800" height="400" fill="url(#sky)"/><g fill="#ffffff" opacity="0.92"><circle cx="180" cy="160" r="46"/><circle cx="240" cy="170" r="38"/><circle cx="120" cy="176" r="32"/><circle cx="560" cy="110" r="40"/><circle cx="620" cy="122" r="32"/><circle cx="500" cy="124" r="28"/><circle cx="420" cy="300" r="44"/><circle cx="486" cy="308" r="34"/><circle cx="356" cy="312" r="28"/><rect x="90" y="168" width="190" height="30" rx="15"/><rect x="480" y="118" width="180" height="28" rx="14"/><rect x="336" y="300" width="180" height="30" rx="15"/></g></svg>';
+var NIGHT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1a4a"/><stop offset="1" stop-color="#3a2e6e"/></linearGradient></defs><rect width="800" height="400" fill="url(#sky)"/><g fill="#fff" opacity="0.8"><circle cx="120" cy="80" r="2"/><circle cx="260" cy="60" r="1.5"/><circle cx="420" cy="110" r="1.8"/><circle cx="560" cy="50" r="1.4"/><circle cx="720" cy="120" r="1.7"/></g><circle cx="610" cy="98" r="42" fill="#f3ecc0"/><path d="M0 400V330l150-40 130 30 150-50 140 40 130-20 100 30v80z" fill="#191436"/></svg>';
+var BUILTIN_BANNERS = [
+  { id: "sea", labelKey: "banner.builtin.sea", svg: SEA_SVG },
+  { id: "sunrise", labelKey: "banner.builtin.sunrise", svg: SUNRISE_SVG },
+  { id: "mountain", labelKey: "banner.builtin.mountain", svg: MOUNTAIN_SVG },
+  { id: "forest", labelKey: "banner.builtin.forest", svg: FOREST_SVG },
+  { id: "starry", labelKey: "banner.builtin.starry", svg: STARRY_SVG },
+  { id: "sakura", labelKey: "banner.builtin.sakura", svg: SAKURA_SVG },
+  { id: "clouds", labelKey: "banner.builtin.clouds", svg: CLOUDS_SVG },
+  { id: "night", labelKey: "banner.builtin.night", svg: NIGHT_SVG }
+];
+var BANNERS_BY_ID = new Map(BUILTIN_BANNERS.map((banner) => [banner.id, banner]));
+function builtinBannerId(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed.startsWith(BUILTIN_BANNER_PREFIX)) return null;
+  const id = trimmed.slice(BUILTIN_BANNER_PREFIX.length).trim();
+  return BANNERS_BY_ID.has(id) ? id : null;
+}
+function builtinBannerUrl(value) {
+  const id = builtinBannerId(value);
+  if (!id) return null;
+  const banner = BANNERS_BY_ID.get(id);
+  return banner ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(banner.svg) : null;
+}
+function canonicalBannerRef(value) {
+  const id = builtinBannerId(value);
+  return id ? BUILTIN_BANNER_PREFIX + id : "";
+}
+
 // src/settings.ts
 var DEFAULT_SETTINGS = {
   dailyFolder: "Timeline/Daily",
@@ -73,7 +112,8 @@ var DEFAULT_SETTINGS = {
   showCover: true,
   showOnThisDay: true,
   timelinePageSize: 50,
-  confirmCreate: true
+  confirmCreate: true,
+  defaultBanner: ""
 };
 function asBoolean(value, fallback) {
   return typeof value === "boolean" ? value : fallback;
@@ -89,6 +129,7 @@ function normalizeSettings(input) {
   const requestedPageSize = Number(raw.timelinePageSize);
   const pageSize = Number.isFinite(requestedPageSize) ? Math.min(500, Math.max(10, Math.round(requestedPageSize))) : DEFAULT_SETTINGS.timelinePageSize;
   const metadataPath = normalizeVaultPath(asString(raw.metadataPath, DEFAULT_SETTINGS.metadataPath));
+  const defaultBanner = canonicalBannerRef(asString(raw.defaultBanner, DEFAULT_SETTINGS.defaultBanner));
   return {
     dailyFolder: normalizeFolder(asString(raw.dailyFolder, DEFAULT_SETTINGS.dailyFolder)),
     dateFormat: asString(raw.dateFormat, DEFAULT_SETTINGS.dateFormat) || DEFAULT_SETTINGS.dateFormat,
@@ -104,7 +145,8 @@ function normalizeSettings(input) {
     showCover: asBoolean(raw.showCover, DEFAULT_SETTINGS.showCover),
     showOnThisDay: asBoolean(raw.showOnThisDay, DEFAULT_SETTINGS.showOnThisDay),
     timelinePageSize: pageSize,
-    confirmCreate: asBoolean(raw.confirmCreate, DEFAULT_SETTINGS.confirmCreate)
+    confirmCreate: asBoolean(raw.confirmCreate, DEFAULT_SETTINGS.confirmCreate),
+    defaultBanner
   };
 }
 
@@ -340,6 +382,36 @@ function parseFrontmatter(content) {
     return {};
   }
 }
+function escapeRegExp2(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function setFrontmatterField(content, key, value) {
+  const normalized = content.replace(/^\uFEFF/, "");
+  const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(normalized);
+  const line = value === null ? null : `${key}: ${JSON.stringify(value)}`;
+  if (!match) {
+    return line === null ? normalized : `---
+${line}
+---
+${normalized}`;
+  }
+  const lines = match[1].split(/\r?\n/);
+  const pattern = new RegExp("^" + escapeRegExp2(key) + "\\s*:");
+  const index = lines.findIndex((entry) => pattern.test(entry));
+  if (line === null) {
+    if (index >= 0) lines.splice(index, 1);
+  } else if (index >= 0) {
+    lines[index] = line;
+  } else {
+    lines.push(line);
+  }
+  const block = lines.join("\n").replace(/\s+$/, "");
+  const rest = normalized.slice(match[0].length);
+  return block ? `---
+${block}
+---
+` + rest : rest;
+}
 
 // src/note-index.ts
 var IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
@@ -388,9 +460,10 @@ function cleanLinkTarget(value) {
   return value.trim().replace(/^!?\[\[|\]\]$/g, "").split("|")[0].trim().replace(/^<|>$/g, "");
 }
 function extractCover(body, frontmatter) {
-  const frontmatterCover = frontmatter?.cover ?? frontmatter?.image ?? frontmatter?.thumbnail;
-  if (typeof frontmatterCover === "string" && frontmatterCover.trim()) {
-    return cleanLinkTarget(frontmatterCover);
+  const candidates = [frontmatter?.banner, frontmatter?.cover, frontmatter?.image, frontmatter?.thumbnail];
+  for (const candidate of candidates) {
+    const value = Array.isArray(candidate) ? candidate[0] : candidate;
+    if (typeof value === "string" && value.trim()) return cleanLinkTarget(value);
   }
   const wikiEmbed = /!\[\[([^\]]+)\]\]/g;
   let match = wikiEmbed.exec(body);
@@ -886,7 +959,30 @@ var ZH = {
   "timeline.switchToList": "\u5207\u6362\u5230\u5217\u8868\u89C6\u56FE",
   "timeline.gapDays": "\u95F4\u9694 {days} \u5929",
   "settings.importChoose": "\u9009\u62E9\u5907\u4EFD\u6587\u4EF6\u2026",
-  "settings.importNoFile": "\u672A\u9009\u62E9\u6587\u4EF6"
+  "settings.importNoFile": "\u672A\u9009\u62E9\u6587\u4EF6",
+  "cmd.chooseBanner": "\u9009\u62E9\u5185\u7F6E Banner\u2026",
+  "banner.title": "\u9009\u62E9\u5185\u7F6E Banner",
+  "banner.hint": '\u5185\u7F6E SVG \u6253\u5305\u5728\u63D2\u4EF6\u91CC\uFF0C\u4E0D\u4F1A\u5199\u5165\u4ED3\u5E93\u6587\u4EF6\uFF1B\u4E5F\u53EF\u4EE5\u5728\u7B14\u8BB0\u5C5E\u6027\u91CC\u5199 banner: "![[\u56FE\u7247.svg]]"\u3002',
+  "banner.remove": "\u79FB\u9664 banner",
+  "banner.close": "\u5173\u95ED",
+  "banner.applied": "\u5DF2\u8BBE\u7F6E Banner\uFF1A{name}",
+  "banner.removed": "\u5DF2\u79FB\u9664 Banner",
+  "banner.failed": "\u8BBE\u7F6E Banner \u5931\u8D25",
+  "banner.noActiveNote": "\u6CA1\u6709\u6253\u5F00\u7684\u7B14\u8BB0",
+  "banner.none": "\u65E0",
+  "banner.builtin.sea": "\u6D77\u8FB9",
+  "banner.builtin.sunrise": "\u65E5\u51FA",
+  "banner.builtin.mountain": "\u7FA4\u5C71",
+  "banner.builtin.forest": "\u68EE\u6797",
+  "banner.builtin.starry": "\u661F\u7A7A",
+  "banner.builtin.sakura": "\u6A31\u82B1",
+  "banner.builtin.clouds": "\u4E91\u6D77",
+  "banner.builtin.night": "\u591C\u8272",
+  "settings.banner": "Banner",
+  "settings.defaultBanner": "\u65B0\u5EFA\u65E5\u8BB0\u9ED8\u8BA4 Banner",
+  "settings.defaultBannerDesc": "\u65B0\u5EFA\u65E5\u8BB0\u65F6\u81EA\u52A8\u5199\u5165 frontmatter \u7684\u5185\u7F6E Banner\uFF1B\u9009\u300C\u65E0\u300D\u5219\u4E0D\u5199\u3002",
+  "settings.bannerGallery": "\u5185\u7F6E Banner \u56FE\u5E93",
+  "settings.bannerGalleryDesc": "\u8FD9\u4E9B SVG \u6253\u5305\u5728\u63D2\u4EF6\u5185\uFF08\u4E0D\u5360\u4ED3\u5E93\u6587\u4EF6\uFF09\u3002\u5728\u7B14\u8BB0\u5C5E\u6027\u5199 banner: a-timeline:<id>\uFF0C\u6216\u53F3\u952E\u6587\u4EF6 \u2192 \u9009\u62E9\u5185\u7F6E Banner\u2026"
 };
 var EN = {
   "plugin.name": "A Timeline",
@@ -1026,7 +1122,30 @@ var EN = {
   "timeline.switchToList": "Switch to list view",
   "timeline.gapDays": "{days} days apart",
   "settings.importChoose": "Choose backup file\u2026",
-  "settings.importNoFile": "No file selected"
+  "settings.importNoFile": "No file selected",
+  "cmd.chooseBanner": "Choose built-in banner\u2026",
+  "banner.title": "Choose a built-in banner",
+  "banner.hint": `Built-in SVGs ship inside the plugin (no vault files). You can also write banner: "![[image.svg]]" in a note's properties.`,
+  "banner.remove": "Remove banner",
+  "banner.close": "Close",
+  "banner.applied": "Banner set: {name}",
+  "banner.removed": "Banner removed",
+  "banner.failed": "Could not update the banner",
+  "banner.noActiveNote": "No active note",
+  "banner.none": "None",
+  "banner.builtin.sea": "Sea",
+  "banner.builtin.sunrise": "Sunrise",
+  "banner.builtin.mountain": "Mountains",
+  "banner.builtin.forest": "Forest",
+  "banner.builtin.starry": "Starry sky",
+  "banner.builtin.sakura": "Sakura",
+  "banner.builtin.clouds": "Clouds",
+  "banner.builtin.night": "Night",
+  "settings.banner": "Banner",
+  "settings.defaultBanner": "Default banner for new notes",
+  "settings.defaultBannerDesc": "Built-in banner written into new daily notes' frontmatter. Pick None to skip.",
+  "settings.bannerGallery": "Built-in banner gallery",
+  "settings.bannerGalleryDesc": "These SVGs live inside the plugin (no vault files). Write banner: a-timeline:<id> in a note's properties, or right-click a file \u2192 Choose built-in banner\u2026"
 };
 function resolveLanguage(setting, navigatorLanguage) {
   if (setting === "zh" || setting === "en") return setting;
@@ -1059,10 +1178,12 @@ function buildDailyNotePath(folder, dateFormat, date) {
   const relative = `${formatDateByPattern(fromIsoDate(date), pattern)}.md`;
   return normalized ? `${normalized}/${relative}` : relative;
 }
-function buildDefaultDailyNoteContent(date) {
+function buildDefaultDailyNoteContent(date, banner) {
+  const bannerLine = banner ? `banner: ${JSON.stringify(banner)}
+` : "";
   return `---
 date: ${date}
----
+${bannerLine}---
 
 # ${date}
 
@@ -2500,6 +2621,27 @@ var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
         await this.plugin.saveSettings({ confirmCreate: value });
       });
     });
+    heading("settings.banner");
+    new import_obsidian6.Setting(containerEl).setName(t("settings.defaultBanner")).setDesc(t("settings.defaultBannerDesc")).addDropdown((dropdown) => {
+      dropdown.addOption("", t("banner.none"));
+      for (const banner of BUILTIN_BANNERS) {
+        dropdown.addOption(BUILTIN_BANNER_PREFIX + banner.id, t(banner.labelKey));
+      }
+      dropdown.setValue(settings.defaultBanner).onChange(async (value) => {
+        await this.plugin.saveSettings({ defaultBanner: value });
+      });
+    });
+    new import_obsidian6.Setting(containerEl).setName(t("settings.bannerGallery")).setDesc(t("settings.bannerGalleryDesc"));
+    const bannerGallery = containerEl.createDiv({ cls: "a-tl-banner-gallery" });
+    for (const banner of BUILTIN_BANNERS) {
+      const item = bannerGallery.createDiv({ cls: "a-tl-banner-gallery-item" });
+      item.createEl("img", {
+        cls: "a-tl-banner-thumb",
+        attr: { src: builtinBannerUrl(BUILTIN_BANNER_PREFIX + banner.id) ?? "", alt: t(banner.labelKey) }
+      });
+      item.createSpan({ cls: "a-tl-banner-name", text: t(banner.labelKey) });
+      item.createSpan({ cls: "a-tl-banner-gallery-id", text: BUILTIN_BANNER_PREFIX + banner.id });
+    }
     heading("settings.calendar");
     new import_obsidian6.Setting(containerEl).setName(t("settings.showCalendarMood")).setDesc(t("settings.showCalendarMoodDesc")).addToggle((toggle) => {
       toggle.setValue(settings.showCalendarMood).onChange(async (value) => {
@@ -2611,8 +2753,73 @@ function findLeafForFile(leaves, path) {
   return null;
 }
 
+// src/modals/banner-modal.ts
+var import_obsidian7 = require("obsidian");
+var BannerModal = class extends import_obsidian7.Modal {
+  constructor(app, plugin, path) {
+    super(app);
+    this.plugin = plugin;
+    __publicField(this, "path");
+    __publicField(this, "currentId");
+    this.path = path;
+    const entry = plugin.index.getByPath(path);
+    this.currentId = builtinBannerId(entry?.cover ?? null);
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.addClass("a-tl-modal");
+    contentEl.addClass("a-tl-banner-modal");
+    const header = contentEl.createDiv({ cls: "a-tl-modal-header" });
+    header.createEl("h3", { text: this.plugin.t("banner.title") });
+    header.createDiv({ cls: "a-tl-modal-subtitle", text: this.path });
+    contentEl.createEl("p", { cls: "a-tl-banner-hint", text: this.plugin.t("banner.hint") });
+    const grid = contentEl.createDiv({ cls: "a-tl-banner-grid" });
+    for (const banner of BUILTIN_BANNERS) {
+      const name = this.plugin.t(banner.labelKey);
+      const selected = banner.id === this.currentId;
+      const button = grid.createEl("button", {
+        cls: "a-tl-banner-option" + (selected ? " is-selected" : ""),
+        attr: { type: "button", "aria-pressed": selected ? "true" : "false", title: name }
+      });
+      button.createEl("img", {
+        cls: "a-tl-banner-thumb",
+        attr: { src: builtinBannerUrl(BUILTIN_BANNER_PREFIX + banner.id) ?? "", alt: "", loading: "lazy" }
+      });
+      button.createSpan({ cls: "a-tl-banner-name", text: name });
+      button.addEventListener("click", () => void this.choose(banner.id));
+    }
+    const footer = contentEl.createDiv({ cls: "a-tl-modal-footer" });
+    if (this.currentId) {
+      const remove = footer.createEl("button", {
+        cls: "a-tl-btn a-tl-btn-ghost-danger a-tl-banner-remove",
+        text: this.plugin.t("banner.remove"),
+        attr: { type: "button" }
+      });
+      remove.addEventListener("click", () => void this.choose(null));
+    }
+    footer.createDiv({ cls: "a-tl-modal-spacer" });
+    const close = footer.createEl("button", {
+      cls: "a-tl-btn a-tl-btn-ghost",
+      text: this.plugin.t("banner.close"),
+      attr: { type: "button" }
+    });
+    close.addEventListener("click", () => this.close());
+  }
+  async choose(id) {
+    const ok = await this.plugin.setEntryBanner(this.path, id ? BUILTIN_BANNER_PREFIX + id : null);
+    if (!ok) {
+      new import_obsidian7.Notice(this.plugin.t("banner.failed"));
+    } else if (id) {
+      new import_obsidian7.Notice(this.plugin.t("banner.applied", { name: this.plugin.t("banner.builtin." + id) }));
+    } else {
+      new import_obsidian7.Notice(this.plugin.t("banner.removed"));
+    }
+    this.close();
+  }
+};
+
 // src/plugin.ts
-var ATimelinePlugin = class extends import_obsidian7.Plugin {
+var ATimelinePlugin = class extends import_obsidian8.Plugin {
   constructor() {
     super(...arguments);
     __publicField(this, "settings", { ...DEFAULT_SETTINGS });
@@ -2656,7 +2863,20 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
       name: this.t("cmd.createTodayNote"),
       callback: () => void this.createDailyNote(todayIso())
     });
+    this.addCommand({
+      id: "choose-banner",
+      name: this.t("cmd.chooseBanner"),
+      callback: () => this.chooseBannerForActiveFile()
+    });
     this.addSettingTab(new ATimelineSettingTab(this.app, this));
+    this.registerEvent(
+      this.app.workspace.on("file-menu", (menu, file) => {
+        if (!(file instanceof import_obsidian8.TFile) || file.extension !== "md") return;
+        menu.addItem((item) => {
+          item.setTitle(this.t("cmd.chooseBanner")).setIcon("image").onClick(() => this.openBannerModal(file.path));
+        });
+      })
+    );
     this.registerVaultEvents();
     this.moods.onChange(() => this.emitDataChange());
     this.app.workspace.onLayoutReady(() => {
@@ -2706,12 +2926,12 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
     const adapter = this.app.vault.adapter;
     this.moods = new MoodStore({
       read: async () => {
-        const path = (0, import_obsidian7.normalizePath)(this.settings.metadataPath);
+        const path = (0, import_obsidian8.normalizePath)(this.settings.metadataPath);
         if (!await adapter.exists(path)) return null;
         return adapter.read(path);
       },
       write: async (text) => {
-        const path = (0, import_obsidian7.normalizePath)(this.settings.metadataPath);
+        const path = (0, import_obsidian8.normalizePath)(this.settings.metadataPath);
         const folder = parentFolder(path);
         if (folder) await this.ensureFolder(folder);
         await adapter.write(path, text);
@@ -2745,17 +2965,17 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
     };
     this.registerEvent(
       this.app.vault.on("create", (file) => {
-        if (file instanceof import_obsidian7.TFile) queue(file);
+        if (file instanceof import_obsidian8.TFile) queue(file);
       })
     );
     this.registerEvent(
       this.app.vault.on("modify", (file) => {
-        if (file instanceof import_obsidian7.TFile) queue(file);
+        if (file instanceof import_obsidian8.TFile) queue(file);
       })
     );
     this.registerEvent(
       this.app.vault.on("delete", (file) => {
-        if (file instanceof import_obsidian7.TFile) {
+        if (file instanceof import_obsidian8.TFile) {
           if (this.index.removePath(file.path)) this.emitDataChange();
         }
       })
@@ -2763,7 +2983,7 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
     this.registerEvent(
       this.app.vault.on("rename", (file, oldPath) => {
         if (this.index.removePath(oldPath)) this.emitDataChange();
-        if (file instanceof import_obsidian7.TFile) queue(file);
+        if (file instanceof import_obsidian8.TFile) queue(file);
       })
     );
   }
@@ -2772,7 +2992,7 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
     this.pendingPaths.clear();
     for (const path of paths) {
       const abstractFile = this.app.vault.getAbstractFileByPath(path);
-      if (abstractFile instanceof import_obsidian7.TFile) await this.reindexFile(abstractFile);
+      if (abstractFile instanceof import_obsidian8.TFile) await this.reindexFile(abstractFile);
       else if (this.index.removePath(path)) this.emitDataChange();
     }
   }
@@ -2834,7 +3054,7 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
   }
   // ------------------------------------------------------------------- files
   async ensureFolder(folder) {
-    const normalized = (0, import_obsidian7.normalizePath)(folder).replace(/^\/+|\/+$/g, "");
+    const normalized = (0, import_obsidian8.normalizePath)(folder).replace(/^\/+|\/+$/g, "");
     if (!normalized || normalized === ".") return;
     const parts = normalized.split("/");
     let current = "";
@@ -2851,6 +3071,8 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
   resolveCoverUrl(entry) {
     const cover = entry.cover;
     if (!cover) return null;
+    const builtin = builtinBannerUrl(cover);
+    if (builtin) return builtin;
     if (/^https?:\/\//i.test(cover)) return cover;
     try {
       const file = this.app.metadataCache.getFirstLinkpathDest(cover, entry.path);
@@ -2872,7 +3094,7 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
   }
   async openEntry(entry) {
     const file = this.app.vault.getAbstractFileByPath(entry.path);
-    if (file instanceof import_obsidian7.TFile) await this.openFile(file);
+    if (file instanceof import_obsidian8.TFile) await this.openFile(file);
   }
   async handleDateClick(date) {
     const entries = this.index.getByDate(date);
@@ -2887,30 +3109,30 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
     }
   }
   async createDailyNote(date) {
-    const path = (0, import_obsidian7.normalizePath)(buildDailyNotePath(this.settings.dailyFolder, this.settings.dateFormat, date));
+    const path = (0, import_obsidian8.normalizePath)(buildDailyNotePath(this.settings.dailyFolder, this.settings.dateFormat, date));
     const existing = this.app.vault.getAbstractFileByPath(path);
-    if (existing instanceof import_obsidian7.TFile) {
+    if (existing instanceof import_obsidian8.TFile) {
       await this.openFile(existing);
       return existing;
     }
     try {
       const folder = parentFolder(path);
       if (folder) await this.ensureFolder(folder);
-      let content = buildDefaultDailyNoteContent(date);
+      let content = buildDefaultDailyNoteContent(date, this.settings.defaultBanner);
       if (this.settings.templatePath) {
-        const templateFile = this.app.vault.getAbstractFileByPath((0, import_obsidian7.normalizePath)(this.settings.templatePath));
-        if (templateFile instanceof import_obsidian7.TFile) {
+        const templateFile = this.app.vault.getAbstractFileByPath((0, import_obsidian8.normalizePath)(this.settings.templatePath));
+        if (templateFile instanceof import_obsidian8.TFile) {
           content = expandTemplate(await this.app.vault.cachedRead(templateFile), date, date);
         }
       }
       const file = await this.app.vault.create(path, content);
       await this.reindexFile(file);
-      new import_obsidian7.Notice(this.t("notice.noteCreated", { path: file.path }));
+      new import_obsidian8.Notice(this.t("notice.noteCreated", { path: file.path }));
       await this.openFile(file);
       return file;
     } catch (error) {
       console.error("[A Timeline] failed to create daily note", error);
-      new import_obsidian7.Notice(this.t("notice.createFailed", { error: String(error) }));
+      new import_obsidian8.Notice(this.t("notice.createFailed", { error: String(error) }));
       return null;
     }
   }
@@ -2939,29 +3161,52 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
   openMoodModal(date) {
     new MoodModal(this.app, this, date).open();
   }
+  // ------------------------------------------------------------------ banner
+  chooseBannerForActiveFile() {
+    const file = this.app.workspace.getActiveFile();
+    if (!file) {
+      new import_obsidian8.Notice(this.t("banner.noActiveNote"));
+      return;
+    }
+    this.openBannerModal(file.path);
+  }
+  openBannerModal(path) {
+    new BannerModal(this.app, this, path).open();
+  }
+  /** Write (or remove) the `banner` frontmatter field of a note and reindex it. */
+  async setEntryBanner(path, banner) {
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof import_obsidian8.TFile)) return false;
+    const content = await this.app.vault.read(file);
+    const next = setFrontmatterField(content, "banner", banner);
+    if (next === content) return false;
+    await this.app.vault.modify(file, next);
+    await this.reindexFile(file);
+    return true;
+  }
   // --------------------------------------------------------------- mood data
   async exportMoods(format) {
     const records = this.moods.exportRecords();
     if (Object.keys(records).length === 0) {
-      new import_obsidian7.Notice(this.t("notice.noMoodRecords"));
+      new import_obsidian8.Notice(this.t("notice.noMoodRecords"));
       return;
     }
     const filename = format === "json" ? "a-timeline-moods.json" : "a-timeline-moods.csv";
     const payload = format === "json" ? moodsToJson(records) : moodsToCsv(records);
     downloadText(filename, payload, format === "json" ? "application/json" : "text/csv");
-    new import_obsidian7.Notice(this.t("notice.exported", { file: filename }));
+    new import_obsidian8.Notice(this.t("notice.exported", { file: filename }));
   }
   async importMoodBackup(text) {
     const result = parseMoodImport(text);
     if (!result.ok) {
-      new import_obsidian7.Notice(this.t("settings.importFailed", { error: result.error }));
+      new import_obsidian8.Notice(this.t("settings.importFailed", { error: result.error }));
       return;
     }
     try {
       const summary = await this.moods.importRecords(result.records, "merge");
-      new import_obsidian7.Notice(this.t("settings.importDone", { count: summary.imported }));
+      new import_obsidian8.Notice(this.t("settings.importDone", { count: summary.imported }));
     } catch (error) {
-      new import_obsidian7.Notice(this.t("settings.importFailed", { error: String(error) }));
+      new import_obsidian8.Notice(this.t("settings.importFailed", { error: String(error) }));
     }
   }
 };

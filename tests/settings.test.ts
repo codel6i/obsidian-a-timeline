@@ -65,6 +65,13 @@ describe('normalizeSettings', () => {
     expect(settings.metadataPath).toBe(DEFAULT_SETTINGS.metadataPath);
   });
 
+  it('accepts only known built-in banner refs', () => {
+    expect(normalizeSettings({ defaultBanner: 'a-timeline:SEA' }).defaultBanner).toBe('a-timeline:sea');
+    expect(normalizeSettings({ defaultBanner: 'a-timeline:unknown' }).defaultBanner).toBe('');
+    expect(normalizeSettings({ defaultBanner: 'assets/x.svg' }).defaultBanner).toBe('');
+    expect(normalizeSettings({}).defaultBanner).toBe('');
+  });
+
   it('trims strings', () => {
     const settings = normalizeSettings({ dateFormat: '  YYYY/MM/DD  ', dateField: '  created ' });
     expect(settings.dateFormat).toBe('YYYY/MM/DD');

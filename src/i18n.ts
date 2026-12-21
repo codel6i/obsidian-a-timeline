@@ -140,7 +140,30 @@ const ZH: Record<string, string> = {
   "timeline.switchToList": "切换到列表视图",
   "timeline.gapDays": "间隔 {days} 天",
   "settings.importChoose": "选择备份文件…",
-  "settings.importNoFile": "未选择文件"
+  "settings.importNoFile": "未选择文件",
+  "cmd.chooseBanner": "选择内置 Banner…",
+  "banner.title": "选择内置 Banner",
+  "banner.hint": "内置 SVG 打包在插件里，不会写入仓库文件；也可以在笔记属性里写 banner: \"![[图片.svg]]\"。",
+  "banner.remove": "移除 banner",
+  "banner.close": "关闭",
+  "banner.applied": "已设置 Banner：{name}",
+  "banner.removed": "已移除 Banner",
+  "banner.failed": "设置 Banner 失败",
+  "banner.noActiveNote": "没有打开的笔记",
+  "banner.none": "无",
+  "banner.builtin.sea": "海边",
+  "banner.builtin.sunrise": "日出",
+  "banner.builtin.mountain": "群山",
+  "banner.builtin.forest": "森林",
+  "banner.builtin.starry": "星空",
+  "banner.builtin.sakura": "樱花",
+  "banner.builtin.clouds": "云海",
+  "banner.builtin.night": "夜色",
+  "settings.banner": "Banner",
+  "settings.defaultBanner": "新建日记默认 Banner",
+  "settings.defaultBannerDesc": "新建日记时自动写入 frontmatter 的内置 Banner；选「无」则不写。",
+  "settings.bannerGallery": "内置 Banner 图库",
+  "settings.bannerGalleryDesc": "这些 SVG 打包在插件内（不占仓库文件）。在笔记属性写 banner: a-timeline:<id>，或右键文件 → 选择内置 Banner…"
 };
 
 const EN: Record<string, string> = {
@@ -281,7 +304,30 @@ const EN: Record<string, string> = {
   "timeline.switchToList": "Switch to list view",
   "timeline.gapDays": "{days} days apart",
   "settings.importChoose": "Choose backup file…",
-  "settings.importNoFile": "No file selected"
+  "settings.importNoFile": "No file selected",
+  "cmd.chooseBanner": "Choose built-in banner…",
+  "banner.title": "Choose a built-in banner",
+  "banner.hint": "Built-in SVGs ship inside the plugin (no vault files). You can also write banner: \"![[image.svg]]\" in a note's properties.",
+  "banner.remove": "Remove banner",
+  "banner.close": "Close",
+  "banner.applied": "Banner set: {name}",
+  "banner.removed": "Banner removed",
+  "banner.failed": "Could not update the banner",
+  "banner.noActiveNote": "No active note",
+  "banner.none": "None",
+  "banner.builtin.sea": "Sea",
+  "banner.builtin.sunrise": "Sunrise",
+  "banner.builtin.mountain": "Mountains",
+  "banner.builtin.forest": "Forest",
+  "banner.builtin.starry": "Starry sky",
+  "banner.builtin.sakura": "Sakura",
+  "banner.builtin.clouds": "Clouds",
+  "banner.builtin.night": "Night",
+  "settings.banner": "Banner",
+  "settings.defaultBanner": "Default banner for new notes",
+  "settings.defaultBannerDesc": "Built-in banner written into new daily notes' frontmatter. Pick None to skip.",
+  "settings.bannerGallery": "Built-in banner gallery",
+  "settings.bannerGalleryDesc": "These SVGs live inside the plugin (no vault files). Write banner: a-timeline:<id> in a note's properties, or right-click a file → Choose built-in banner…"
 };
 
 export function resolveLanguage(setting: LanguageSetting, navigatorLanguage: string): ResolvedLanguage {

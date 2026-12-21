@@ -3,6 +3,24 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.7.0] - 2026-12-21
+
+### Added（Banner 支持 · 内置 SVG 图库 · 日历缩略图）
+
+- **`banner` frontmatter**：`extractCover` 优先读 `banner`（Banners 插件写法 `banner: "![[assets/x.svg]]"`、URL 或 `a-timeline:<id>`），再回退 `cover`/`image`/`thumbnail`/正文首图；SVG 同样支持。
+- **内置 SVG banner 图库**（`src/builtin-banners.ts`）：打包 8 张 SVG —— `sea` / `sunrise` / `mountain` / `forest` / `starry` / `sakura` / `clouds` / `night`。用 `a-timeline:<id>` 引用，`builtinBannerUrl()` 转成 `data:image/svg+xml;charset=utf-8,...` 内联 data URL，**不往仓库写任何图片文件**。
+- **`resolveCoverUrl`** 先识别内置引用（`builtinBannerUrl`），再走 http(s) / `metadataCache.getFirstLinkpathDest`。
+- **Banner 弹窗**（`src/modals/banner-modal.ts`）：8 张内置图网格（缩略图 + 名称、当前项 `is-selected` + `aria-pressed`）；点选 → `setEntryBanner` 写 frontmatter（`setFrontmatterField` → `vault.modify` → `reindexFile`）；已有内置 banner 时显示「移除 banner」。
+- **入口**：命令 `A Timeline: 选择内置 Banner…`；文件列表右键「选择内置 Banner…」（`file-menu`）。
+- **日历缩略图**：日历格 `.a-tl-cal-cell.has-cover` 的 `background-image` 来自 `resolveCoverUrl`，banner（含内置 SVG）自动成为右侧日历的缩略图背景（`background-size: cover`）；时间线卡片封面同样生效。
+- **设置页「Banner」分组**：`新建日记默认 Banner`（无 + 8 张内置图 → `settings.defaultBanner`，新建日记写入 `banner:`）与内置图库预览（显示 `a-timeline:<id>`）。
+- i18n 词条 138 → 161；版本 0.7.0；`main.js` 140,649 字节。
+
+### Tests
+
+- 新增 `builtin-banners.test.ts`（3）、`frontmatter.test.ts`（6）、`banner-modal.test.ts`（3）；`note-index` / `create-note` / `settings` 各 +1（banner 优先、默认 banner 内容、defaultBanner 归一化）。
+- 22 个测试文件 / **253** 用例通过；测试库 fixture 加 banner（2026-12-16 `a-timeline:sea`、2026-12-19 `![[assets/cover-sun.svg]]`），verify 23 → **26** PASS。
+
 ## [0.6.5] - 2026-12-21
 
 ### Fixed（重复打开同一篇日记）

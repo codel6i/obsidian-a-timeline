@@ -752,6 +752,46 @@
 
 - 真库 `D:\AME\日记` 覆盖安装 v0.6.5，Ctrl+R 后按「先开 2026-12-21 → 再点日历 21 号」验证不再重复开标签；点未打开日期仍新开标签。
 
+## 27. Banner 支持 + 内置 SVG 图库 + 日历缩略图（AT-TR-022）
+
+- 日期：2026-12-21 · 版本：v0.7.0 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 27.1 需求
+
+- 能显示 `banner`（含 SVG）→ 日历右栏用**缩略图**展示；
+- 插件**内置一批 SVG**（不写进仓库文件夹）；
+- 用起来方便（选择、移除、设为新日记默认）。
+
+### 27.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 内置图库 | 8 张 SVG（sea/sunrise/mountain/forest/starry/sakura/clouds/night），`a-timeline:<id>` → inline data URL | `src/builtin-banners.ts` |
+| 封面解析 | `extractCover` 优先 `banner`（`![[x.svg]]` / URL / `a-timeline:<id>`），再 cover/image/thumbnail/正文首图；`resolveCoverUrl` 先解析内置引用 | `src/note-index.ts`、`src/plugin.ts` |
+| frontmatter 写入 | 新 `setFrontmatterField`（增/改/删，空块自动移除）；`setEntryBanner` 写文件 → `reindexFile` | `src/frontmatter.ts`、`src/plugin.ts` |
+| 弹窗/入口 | `BannerModal`（网格 + 当前项 + 移除）；命令 `选择内置 Banner…`；`file-menu` 右键菜单 | `src/modals/banner-modal.ts`、`src/plugin.ts` |
+| 日历缩略图 | 复用 `.a-tl-cal-cell.has-cover` background-image；banner 解析成功后自动显示 | `src/views/calendar-view.ts`（无需改） |
+| 默认 Banner | `settings.defaultBanner`（`normalizeSettings` → `canonicalBannerRef`）；`buildDefaultDailyNoteContent(date, banner)` | `src/settings.ts`、`src/types.ts`、`src/create-note.ts` |
+| 设置页 | 新「Banner」分组：默认 Banner 下拉 + 8 张内置图库预览 | `src/settings-tab.ts`、`styles.css` |
+| i18n | +23 条（138 → 161） | `src/i18n.ts` |
+| 测试 | 新增 3 个文件（12 用例）+ 3 个既有文件各 +1 | `tests/` |
+| 测试库 | banner 夹具 2 条 + verify 3 条（23 → 26 PASS） | 测试库 |
+
+### 27.3 执行结果（2026-12-21 19:56）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 22 文件 / **253** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 140,649 字节 |
+| 测试库 `npm run verify` | ✅ 26/26 通过 |
+| 构建产物 | 含 `a-timeline:` 前缀与 `data:image/svg+xml;charset=utf-8,`；样式含 `.a-tl-banner-grid`/`.a-tl-banner-thumb`/`.a-tl-banner-gallery` |
+
+### 27.4 待人工确认
+
+- 真库 `D:\AME\日记` 覆盖安装 v0.7.0，Ctrl+R 后：右键笔记 →「选择内置 Banner…」选一张 → 右侧日历对应日期格出现缩略图；再点可移除。
+- 手写 `banner: "![[xxx.svg]]"`（Banners 插件写法）同样应生效。
+
 ---
 
 ### 变更记录（本文件）
@@ -779,3 +819,4 @@
 | 2026-12-20 | 追加 AT-TR-019 | v0.6.3：按社区审核意见修样式赋值 / minAppVersion / createEl；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-020 | v0.6.4：设置页 UI 优化（分段控件 / 胶囊图例 / 导入按钮）；17 文件 / 233 用例、verify 23/23 |
 | 2026-12-21 | 追加 AT-TR-021 | v0.6.5：修重复打开同一篇日记（已有 leaf 用 revealLeaf）；19 文件 / 238 用例、verify 23/23 |
+| 2026-12-21 | 追加 AT-TR-022 | v0.7.0：Banner 支持 + 内置 8 张 SVG + 日历缩略图 + 默认 banner；22 文件 / 253 用例、verify 26/26 |

@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BUILTIN_BANNERS,
+  BUILTIN_BANNER_PREFIX,
+  builtinBannerId,
+  builtinBannerUrl,
+  canonicalBannerRef,
+} from '../src/builtin-banners';
+
+describe('built-in banners', () => {
+  it('ships eight uniquely identified SVG banners', () => {
+    expect(BUILTIN_BANNERS).toHaveLength(8);
+    expect(new Set(BUILTIN_BANNERS.map((banner) => banner.id)).size).toBe(8);
+    for (const banner of BUILTIN_BANNERS) {
+      expect(banner.id).toMatch(/^[a-z]+$/);
+      expect(banner.labelKey).toBe('banner.builtin.' + banner.id);
+      expect(banner.svg.startsWith('<svg')).toBe(true);
+      expect(banner.svg).toContain('viewBox');
+      expect(banner.svg.endsWith('</svg>')).toBe(true);
+    }
+  });
+
+  it('resolves a-timeline: references to inline SVG data URLs', () => {
+    const url = builtinBannerUrl(BUILTIN_BANNER_PREFIX + 'sea');
+    expect(url).not.toBeNull();
+    expect(url!.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true);
+    expect(decodeURIComponent(url!.split(',')[1])).toContain('<svg');
+    expect(builtinBannerUrl('a-timeline:does-not-exist')).toBeNull();
+    expect(builtinBannerUrl('assets/sea.svg')).toBeNull();
+  });
+
+  it('parses ids case-insensitively and canonicalises refs', () => {
+    expect(builtinBannerId('  A-TIMELINE:SUNRISE ')).toBe('sunrise');
+    expect(builtinBannerId('sea')).toBeNull();
+    expect(canonicalBannerRef('a-timeline:Sakura')).toBe('a-timeline:sakura');
+    expect(canonicalBannerRef('nope')).toBe('');
+  });
+});

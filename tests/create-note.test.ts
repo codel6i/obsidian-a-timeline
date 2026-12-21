@@ -56,4 +56,11 @@ describe('buildDefaultDailyNoteContent', () => {
   it('writes frontmatter date and a heading', () => {
     expect(buildDefaultDailyNoteContent('2026-12-19')).toBe('---\ndate: 2026-12-19\n---\n\n# 2026-12-19\n\n');
   });
+
+  it('adds a banner field when a default banner is configured', () => {
+    expect(buildDefaultDailyNoteContent('2026-12-19', 'a-timeline:sea')).toBe(
+      '---\ndate: 2026-12-19\nbanner: "a-timeline:sea"\n---\n\n# 2026-12-19\n\n',
+    );
+    expect(buildDefaultDailyNoteContent('2026-12-19', '')).toBe(buildDefaultDailyNoteContent('2026-12-19'));
+  });
 });

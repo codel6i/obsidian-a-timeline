@@ -97,6 +97,13 @@ describe('markdown helpers', () => {
     expect(extractCover('![[photo.png]]', { cover: 'assets/cover.jpg' })).toBe('assets/cover.jpg');
   });
 
+  it('prefers the banner property and understands built-in banner refs', () => {
+    expect(extractCover('![[photo.png]]', { banner: 'a-timeline:sea' })).toBe('a-timeline:sea');
+    expect(extractCover('', { banner: '![[assets/sky.svg]]' })).toBe('assets/sky.svg');
+    expect(extractCover('', { banner: '[[assets/sky.svg|300]]' })).toBe('assets/sky.svg');
+    expect(extractCover('', { cover: 'assets/cover.jpg', banner: '   ' })).toBe('assets/cover.jpg');
+  });
+
   it('extracts the first wiki image embed', () => {
     expect(extractCover('text ![[notes.pdf]] then ![[photos/a.png|200]]', null)).toBe('photos/a.png');
   });

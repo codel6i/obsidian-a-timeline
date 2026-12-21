@@ -21,6 +21,7 @@ export function buildDailyNotePath(folder: string, dateFormat: string, date: str
   return normalized ? `${normalized}/${relative}` : relative;
 }
 
-export function buildDefaultDailyNoteContent(date: string): string {
-  return `---\ndate: ${date}\n---\n\n# ${date}\n\n`;
+export function buildDefaultDailyNoteContent(date: string, banner?: string | null): string {
+  const bannerLine = banner ? `banner: ${JSON.stringify(banner)}\n` : '';
+  return `---\ndate: ${date}\n${bannerLine}---\n\n# ${date}\n\n`;
 }

@@ -12,6 +12,7 @@
 | 时间线视图 | 粘性顶栏（可折叠，右上角原生风格图标：记录今日心情 / 视图切换（列表⇄时间线轨道）/ 折叠）+ 近 7 天心情趋势条；**时间线轨道模式**（按字数起伏的曲线轨道 + 左右交替卡片 + 节点偏移 + 居中月份/间隔胶囊 + 心情色节点）；按月份分组的卡片列表（封面缩略图、摘要、标签、心情 pill）；全文搜索（带清除按钮）；日期范围、心情、收藏、标签、封面有无筛选；空状态一键动作；分页加载；连续记录天数与记录总数 |
 | 心情记录 | 五级心情大卡片（很糟/不好/一般/不错/很棒）+ 8 个预设标签 chips + 自定义标签 + 备注；JSON 元数据持久化；CSV / JSON 导出；JSON 备份导入合并 |
 | 日记索引 | 扫描指定目录的 Markdown 笔记，按 frontmatter 日期字段、文件名日期模式识别日期；监听 vault 增删改重命名增量刷新；自动提取标题、摘要、标签、收藏、封面、字数 |
+| Banner | 支持 frontmatter `banner`（`![[x.svg]]` / URL / `a-timeline:<id>`）作为日历色块缩略图与时间线卡片封面；**插件内置 8 张 SVG banner**（不写入仓库）；命令/右键菜单选择、移除；设置页可设「新建日记默认 Banner」 |
 | 往年今日 | 日历下方列出往年同一天（同月同日）的日记摘要，可点击打开 |
 | 新建日记 | 点击没有日记的日期可确认创建；支持 Obsidian 模板文件（`{{date}}` / `{{title}}`）与嵌套目录日期格式 |
 | 界面与设置 | 中英文界面、语言/周起始日/日记目录/日期格式/模板/元数据路径/各项显示开关等设置；命令面板与侧边栏入口 |
@@ -42,6 +43,7 @@
    - `A Timeline: 打开时间线`
    - `A Timeline: 记录今天的心情`
    - `A Timeline: 创建或打开今天的日记`
+   - `A Timeline: 选择内置 Banner…`（文件列表右键也有）
 3. 日历里点击日期：有日记就打开；没有日记会按设置询问是否创建。
 4. 日历格子上的 `+` / `✎` 按钮可以给任意日期记录或编辑心情。
 5. 时间线顶部可以搜索、筛选、清除筛选，卡片点击可打开对应笔记。
@@ -70,7 +72,7 @@ excerpt: 今日小结        # 不填则自动截取正文
 ```bash
 npm install          # 安装开发依赖
 npm run typecheck    # tsc --noEmit
-npm test             # vitest run（15 个测试文件 / 220 个用例）
+npm test             # vitest run（22 个测试文件 / 253 个用例）
 npm run build        # esbuild 打包 src/main.ts -> main.js
 npm run check        # typecheck + test
 ```
@@ -101,9 +103,10 @@ a-timeline/
 │  ├─ mood-export.ts     # CSV/JSON 导出与导入解析
 │  ├─ create-note.ts     # 日记路径、模板展开、默认内容
 │  ├─ i18n.ts            # 中英文词条
-│  ├─ paths.ts / util.ts / download.ts
+│  ├─ paths.ts / util.ts / download.ts / workspace-utils.ts
+│  ├─ builtin-banners.ts # 内置 SVG banner 图库（a-timeline:<id> → data URL）
 │  ├─ views/             # CalendarView / TimelineView（键盘导航、趋势条、空状态）
-│  └─ modals/            # 心情弹窗 / 创建日记确认弹窗
+│  └─ modals/            # 心情弹窗 / 创建日记确认弹窗 / Banner 弹窗
 ├─ tests/                # vitest 单元测试 + jsdom 视图/弹窗测试 + obsidian stub
 └─ docs/                 # 开发文档、变更记录、测试文档与报告
 ```
