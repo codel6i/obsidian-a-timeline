@@ -2602,6 +2602,15 @@ var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
   }
 };
 
+// src/workspace-utils.ts
+function findLeafForFile(leaves, path) {
+  for (const leaf of leaves) {
+    const view = leaf.view;
+    if (view && view.file && view.file.path === path) return leaf;
+  }
+  return null;
+}
+
 // src/plugin.ts
 var ATimelinePlugin = class extends import_obsidian7.Plugin {
   constructor() {
@@ -2853,6 +2862,11 @@ var ATimelinePlugin = class extends import_obsidian7.Plugin {
     }
   }
   async openFile(file) {
+    const existing = findLeafForFile(this.app.workspace.getLeavesOfType("markdown"), file.path);
+    if (existing) {
+      await this.app.workspace.revealLeaf(existing);
+      return;
+    }
     const leaf = this.app.workspace.getLeaf("tab");
     await leaf.openFile(file);
   }

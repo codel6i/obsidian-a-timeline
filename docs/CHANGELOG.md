@@ -3,6 +3,21 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.6.5] - 2026-12-21
+
+### Fixed（重复打开同一篇日记）
+
+- **现象**：已经打开 `2026-12-21` 的日记标签页后，再点击右侧日历里 21 号（或时间线卡片/「往年今日」/「打开日记」等任何走 `openFile` 的入口），会再开一个相同笔记的新标签页。
+- **原因**：`ATimelinePlugin.openFile()` 无条件 `this.app.workspace.getLeaf('tab')` + `leaf.openFile(file)`，从不去看这个文件是否已经打开。
+- **修复**：新增纯函数 `findLeafForFile(leaves, path)`（`src/workspace-utils.ts`，按 `leaf.view.file.path` 匹配）；`openFile` 先在 `workspace.getLeavesOfType('markdown')` 里找已打开该文件的 leaf，找到就 `await workspace.revealLeaf(leaf)` 把它带到前台（侧边栏折叠也会展开），找不到才照旧 `getLeaf('tab')` 新开标签。
+- 版本 0.6.5；`main.js` 123,881 字节。
+
+### Tests
+
+- 新增 `tests/workspace-utils.test.ts`（3）：命中已打开 leaf、无匹配返回 null、忽略无 file 的 leaf。
+- 新增 `tests/plugin-open.test.ts`（2）：已打开时调 `revealLeaf` 且不调 `getLeaf`；未打开时 `getLeaf('tab')` + `openFile`。
+- 测试文件 17 → **19**，用例 233 → **238**（`tsc` 0 错误）；测试库 `verify` 23/23 并同步 v0.6.5。
+
 ## [0.6.4] - 2026-12-20
 
 ### Changed（设置页 UI 优化）

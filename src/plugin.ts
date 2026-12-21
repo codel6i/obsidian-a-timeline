@@ -14,6 +14,7 @@ import { TimelineView, VIEW_TYPE_TIMELINE } from './views/timeline-view';
 import { MoodModal } from './modals/mood-modal';
 import { CreateNoteModal } from './modals/create-note-modal';
 import { ATimelineSettingTab } from './settings-tab';
+import { findLeafForFile } from './workspace-utils';
 
 export default class ATimelinePlugin extends Plugin {
   settings: TimelineSettings = { ...DEFAULT_SETTINGS };
@@ -301,6 +302,13 @@ export default class ATimelinePlugin extends Plugin {
   }
 
   async openFile(file: TFile): Promise<void> {
+    // If the note is already open in some leaf, bring that leaf forward instead of
+    // opening a second tab for the same file.
+    const existing = findLeafForFile(this.app.workspace.getLeavesOfType('markdown'), file.path);
+    if (existing) {
+      await this.app.workspace.revealLeaf(existing);
+      return;
+    }
     const leaf = this.app.workspace.getLeaf('tab');
     await leaf.openFile(file);
   }

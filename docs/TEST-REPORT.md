@@ -721,6 +721,37 @@
 
 - 真库 `D:\AME\日记` 已覆盖安装 v0.6.4（只换 main.js/manifest/styles，保留 data.json）；Ctrl+R 后看设置页 4 处是否已优化，且「日期格式」显示为 `YYYY/MM/YYYY-MM-DD`。
 
+## 26. 修复重复打开同一篇日记（AT-TR-021）
+
+- 日期：2026-12-21 · 版本：v0.6.5 · 测试库：`D:\dev\obsidian_dev\a-timeline-test-vault`
+
+### 26.1 现象与原因
+
+- 用户：已打开 `2026-12-21` 的笔记标签，点右侧日历的 21 号又新开一个相同文件的标签。
+- 原因：`ATimelinePlugin.openFile` 无条件 `workspace.getLeaf('tab')` + `leaf.openFile`，不检查该文件是否已打开。
+
+### 26.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 纯函数 | `findLeafForFile(leaves, path)` 按 `leaf.view.file.path` 找已打开 leaf | `src/workspace-utils.ts` |
+| openFile | 先 `getLeavesOfType('markdown')` 查找；命中 → `await workspace.revealLeaf(leaf)`；未命中 → `getLeaf('tab')` + `openFile` | `src/plugin.ts` |
+| 测试 | 新增 `workspace-utils.test.ts`（3）与 `plugin-open.test.ts`（2） | `tests/` |
+| 测试库 | 同步 v0.6.5；verify 23/23 | 测试库 |
+
+### 26.3 执行结果（2026-12-21 19:44）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` | ✅ 0 错误 |
+| `npx vitest run` | ✅ 19 文件 / **238** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 123,881 字节 |
+| 测试库 `npm run verify` | ✅ 23/23 通过 |
+
+### 26.4 待人工确认
+
+- 真库 `D:\AME\日记` 覆盖安装 v0.6.5，Ctrl+R 后按「先开 2026-12-21 → 再点日历 21 号」验证不再重复开标签；点未打开日期仍新开标签。
+
 ---
 
 ### 变更记录（本文件）
@@ -747,3 +778,4 @@
 | 2026-12-20 | 追加 AT-TR-018 | v0.6.2：月份/间隔胶囊不再锚定曲线，改为跟随曲线偏移；230 用例通过、verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-019 | v0.6.3：按社区审核意见修样式赋值 / minAppVersion / createEl；verify 23/23 |
 | 2026-12-20 | 追加 AT-TR-020 | v0.6.4：设置页 UI 优化（分段控件 / 胶囊图例 / 导入按钮）；17 文件 / 233 用例、verify 23/23 |
+| 2026-12-21 | 追加 AT-TR-021 | v0.6.5：修重复打开同一篇日记（已有 leaf 用 revealLeaf）；19 文件 / 238 用例、verify 23/23 |
