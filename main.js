@@ -2198,7 +2198,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
         day.addClass("has-mood");
         day.setCssProps({ "--a-tl-mood-color": moodColor(mood.score) });
       }
-      day.createSpan({ cls: "a-tl-trend-weekday", text: weekdayName(point.date, lang) });
+      day.createSpan({ cls: "a-tl-trend-weekday", text: weekdayName(point.date, "en") });
       day.createSpan({ cls: "a-tl-trend-dot", text: mood ? moodOption(mood.score).emoji : "" });
       day.addEventListener("click", () => this.plugin.openMoodModal(point.date));
     }

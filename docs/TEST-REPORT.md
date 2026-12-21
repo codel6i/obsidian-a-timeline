@@ -876,6 +876,30 @@
 | `node build.mjs` | ✅ `main.js` 156,371 字节（CSS-only） |
 | 测试库 `npm run verify` | ✅ 26/26 |
 
+## 31. 近 7 天心情条改用英文星期（AT-TR-026）
+
+- 日期：2026-12-21 · 版本：v0.8.3
+
+### 31.1 反馈
+
+- 用户：中文「周/一」竖排不好看，「算了改成英语的周一等的单词」。
+
+### 31.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 标签文字 | `renderTrend` 固定 `weekdayName(point.date, 'en')` → Sun/Mon/Tue/Wed/Thu/Fri/Sat（中英界面一致） | `src/views/timeline-view.ts` |
+| 样式 | `.a-tl-trend-weekday` 去掉 `text-orientation: upright`（英文按 vertical-rl 旋转 90°），字号 0.78em | `styles.css` |
+| 测试 | `views.test.ts` 断言 7 天 weekdays 为 `['Sun',…,'Sat']` | `tests/views.test.ts` |
+
+### 31.3 执行结果（2026-12-21 20:17）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` / `vitest run` | ✅ 23 文件 / 254 用例通过 |
+| `node build.mjs` | ✅ `main.js` 156,371 字节 |
+| 测试库 `npm run verify` | ✅ 26/26 |
+
 ---
 
 ### 变更记录（本文件）
@@ -907,3 +931,4 @@
 | 2026-12-21 | 追加 AT-TR-023 | v0.8.0：内置 banner 扩容到 28 张（新增 20 张）；23 文件 / 254 用例、verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-024 | v0.8.1：近 7 天心情条改矩形卡片（左竖排星期 + 右表情）；23 文件 / 254 用例、verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-025 | v0.8.2：心情卡片收窄到 max-width 52px + 星期字号 0.62→0.8em；verify 26/26 |
+| 2026-12-21 | 追加 AT-TR-026 | v0.8.3：近 7 天心情条星期标签改英文（Sun…Sat）；verify 26/26 |

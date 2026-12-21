@@ -737,8 +737,7 @@
 .a-tl-trend-weekday {
   flex: 0 0 auto;
   writing-mode: vertical-rl;
-  text-orientation: upright;
-  font-size: 0.8em;
+  font-size: 0.78em;
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.02em;

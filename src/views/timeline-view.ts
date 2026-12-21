@@ -414,7 +414,9 @@ export class TimelineView extends ItemView {
         day.addClass('has-mood');
         day.setCssProps({ '--a-tl-mood-color': moodColor(mood.score) });
       }
-      day.createSpan({ cls: 'a-tl-trend-weekday', text: weekdayName(point.date, lang) });
+      // The 7-day strip uses short English weekday names (Mon/Tue/…) in every language:
+      // they stay readable in the narrow vertical label.
+      day.createSpan({ cls: 'a-tl-trend-weekday', text: weekdayName(point.date, 'en') });
       day.createSpan({ cls: 'a-tl-trend-dot', text: mood ? moodOption(mood.score).emoji : '' });
       day.addEventListener('click', () => this.plugin.openMoodModal(point.date));
     }

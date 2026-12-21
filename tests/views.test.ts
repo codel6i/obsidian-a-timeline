@@ -392,6 +392,8 @@ describe('TimelineView (UI interactions)', () => {
     expect(today.classList.contains('is-today')).toBe(true);
     expect(today.classList.contains('has-mood')).toBe(true);
     expect(today.getAttribute('aria-label')).toContain('2026-12-19');
+    const weekdays = [...days].map((day) => day.querySelector('.a-tl-trend-weekday')?.textContent);
+    expect(weekdays).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
     today.click();
     expect(plugin.openMoodModal).toHaveBeenCalledWith('2026-12-19');
   });

@@ -3,6 +3,15 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.8.3] - 2026-12-21
+
+### Changed（近 7 天心情条改用英文星期）
+
+- 「近 7 天心情」的星期标签改为**英文缩写**（Sun / Mon / Tue / Wed / Thu / Fri / Sat）——`renderTrend` 里固定 `weekdayName(point.date, 'en')`，中英文界面都用英文短名（竖排窄标签里更好读）。
+- 样式：`.a-tl-trend-weekday` 去掉 `text-orientation: upright`（英文默认旋转 90°），字号 0.78em。
+- 测试：`views.test.ts` 断言 7 天标签为 `['Sun','Mon','Tue','Wed','Thu','Fri','Sat']`。
+- 版本 0.8.3；`main.js` 156,371 字节。
+
 ## [0.8.2] - 2026-12-21
 
 ### Changed（近 7 天心情卡片微调）
