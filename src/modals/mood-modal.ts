@@ -68,6 +68,7 @@ export class MoodModal extends Modal {
     });
     this.labelsInput.value = existing ? existing.labels.join(', ') : '';
     this.labelsInput.addEventListener('input', () => this.syncChipsFromInput());
+    contentEl.createDiv({ cls: 'a-tl-mood-tags-hint', text: this.plugin.t('mood.tagsHint') });
 
     this.noteInput = contentEl.createEl('textarea', {
       cls: 'a-tl-modal-textarea',
@@ -149,11 +150,14 @@ export class MoodModal extends Modal {
       return;
     }
     try {
+      const labels = this.parseLabels();
+      const previous = this.plugin.moods.getRecord(this.date);
       await this.plugin.moods.setRecord(this.date, {
         score: this.selected,
-        labels: this.parseLabels(),
+        labels,
         note: this.noteInput?.value ?? '',
       });
+      await this.plugin.syncMoodLabelsToNote(this.date, previous?.labels ?? [], labels);
       new Notice(this.plugin.t('mood.saved', { date: formatted }));
       this.close();
     } catch (error) {
@@ -163,7 +167,9 @@ export class MoodModal extends Modal {
 
   private async remove(formatted: string): Promise<void> {
     try {
+      const previous = this.plugin.moods.getRecord(this.date);
       await this.plugin.moods.removeRecord(this.date);
+      await this.plugin.syncMoodLabelsToNote(this.date, previous?.labels ?? [], []);
       new Notice(this.plugin.t('mood.removed', { date: formatted }));
       this.close();
     } catch (error) {

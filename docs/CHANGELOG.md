@@ -3,6 +3,24 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.9.0] - 2026-12-24
+
+### Added（心情标签 ↔ 日记 tags 关联）
+
+- **保存心情时把标签写进当天日记的 `tags` frontmatter**：心情弹窗里选的预设 chips（工作 / 学习 / 运动 / 家庭 / 朋友 / 休息 / 天气 / 旅行）和自定义标签，保存后会作为 Obsidian tags 出现在那篇 md 的「笔记属性 → tags」里。
+  - 新增纯函数：`frontmatterTagList()` / `labelsToTags()` / `mergeMoodTags()`（`src/note-index.ts`）—— 保留笔记原有 tags（如 工作日 / 努力 / up），只追加/移除**心情标签**；
+  - `setFrontmatterList()`（`src/frontmatter.ts`）把 `tags` 写成 YAML 块列表（原 inline `tags: [a, b]` 也会被规范成块列表）；
+  - `ATimelinePlugin.syncMoodLabelsToNote(date, prevLabels, nextLabels)`：改完 `vault.modify` + `reindexFile`，索引里的 tags 立刻刷新；
+  - 弹窗保存 / 删除记录都会同步：去掉某个 chip → 该标签也会从笔记 tags 里移除；无关的笔记 tag 不动。
+  - 标签含空格会自动转成 `-`（如「读书 打卡」→ `读书-打卡`）以符合 Obsidian tag 规则。
+  - 弹窗里加了一行提示：`mood.tagsHint`（i18n 182 词条）。
+- 版本 0.9.0；`main.js` 160,815 字节。
+
+### Tests
+
+- `note-index.test.ts` +3（frontmatterTagList / labelsToTags / mergeMoodTags）；`frontmatter.test.ts` +4（setFrontmatterList 各种形态）；`modals.test.ts` 补 `syncMoodLabelsToNote` 断言。
+- 23 个测试文件 / **261** 用例通过。
+
 ## [0.8.5] - 2026-12-21
 
 ### Changed（字体排版对齐 Obsidian 字号体系）

@@ -54,6 +54,64 @@ export function normalizeTag(raw: string): string {
   return raw.trim().replace(/^#+/, '').replace(/[.,;:!?]+$/, '').trim();
 }
 
+/** Tags stored in frontmatter (`tags` / `tag`, string or list) in their original spelling. */
+export function frontmatterTagList(value: unknown): string[] {
+  const out: string[] = [];
+  const add = (raw: string): void => {
+    const tag = normalizeTag(raw);
+    if (!tag) return;
+    if (!out.some((existing) => existing.toLowerCase() === tag.toLowerCase())) out.push(tag);
+  };
+  if (typeof value === 'string') {
+    for (const part of value.split(/[,\s]+/)) add(part);
+  } else if (Array.isArray(value)) {
+    for (const item of value) if (typeof item === 'string') add(item);
+  }
+  return out;
+}
+
+/** Turn mood labels ("工作", "读书 打卡") into Obsidian-safe tags (no spaces, no leading #). */
+export function labelsToTags(labels: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const label of labels) {
+    const tag = normalizeTag(label).replace(/\s+/g, '-');
+    if (!tag) continue;
+    if (!out.some((existing) => existing.toLowerCase() === tag.toLowerCase())) out.push(tag);
+  }
+  return out;
+}
+
+/**
+ * Merge mood-record labels into a note's frontmatter tag list:
+ * new labels are appended, labels that were dropped from the record are removed,
+ * and unrelated note tags are left untouched.
+ */
+export function mergeMoodTags(
+  existing: readonly string[],
+  previousLabels: readonly string[],
+  nextLabels: readonly string[],
+): string[] {
+  const previous = labelsToTags(previousLabels).map((tag) => tag.toLowerCase());
+  const next = labelsToTags(nextLabels);
+  const nextKeys = new Set(next.map((tag) => tag.toLowerCase()));
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const tag of existing) {
+    const key = tag.toLowerCase();
+    if (previous.includes(key) && !nextKeys.has(key)) continue;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  for (const tag of next) {
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  return out;
+}
+
 export function extractTags(body: string, frontmatter: Record<string, unknown> | null | undefined): string[] {
   const tags = new Map<string, string>();
   const add = (raw: string): void => {
@@ -62,14 +120,7 @@ export function extractTags(body: string, frontmatter: Record<string, unknown> |
     const key = tag.toLowerCase();
     if (!tags.has(key)) tags.set(key, tag);
   };
-  const frontmatterTags = frontmatter?.tags ?? frontmatter?.tag;
-  if (typeof frontmatterTags === 'string') {
-    for (const part of frontmatterTags.split(/[,\s]+/)) add(part);
-  } else if (Array.isArray(frontmatterTags)) {
-    for (const value of frontmatterTags) {
-      if (typeof value === 'string') add(value);
-    }
-  }
+  for (const tag of frontmatterTagList(frontmatter?.tags ?? frontmatter?.tag)) add(tag);
   INLINE_TAG_RE.lastIndex = 0;
   let match: RegExpExecArray | null = INLINE_TAG_RE.exec(body);
   while (match !== null) {

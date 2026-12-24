@@ -1,7 +1,7 @@
 import { Notice, Plugin, TFile, WorkspaceLeaf, normalizePath } from 'obsidian';
 import type { JournalEntry, MoodScore, ResolvedLanguage, TimelineSettings } from './types';
 import { DEFAULT_SETTINGS, normalizeSettings } from './settings';
-import { JournalIndex, parseJournalNote, type NoteSource, type ParseOptions } from './note-index';
+import { JournalIndex, frontmatterTagList, mergeMoodTags, parseJournalNote, type NoteSource, type ParseOptions } from './note-index';
 import { MoodStore, moodOption } from './mood';
 import { resolveLanguage, translate } from './i18n';
 import { isPathInFolder, parentFolder, relativeToFolder, stripExtension } from './paths';
@@ -16,7 +16,7 @@ import { CreateNoteModal } from './modals/create-note-modal';
 import { ATimelineSettingTab } from './settings-tab';
 import { findLeafForFile } from './workspace-utils';
 import { builtinBannerUrl } from './builtin-banners';
-import { setFrontmatterField } from './frontmatter';
+import { parseFrontmatter, setFrontmatterField, setFrontmatterList } from './frontmatter';
 import { BannerModal } from './modals/banner-modal';
 
 export default class ATimelinePlugin extends Plugin {
@@ -424,6 +424,34 @@ export default class ATimelinePlugin extends Plugin {
 
   openBannerModal(path: string): void {
     new BannerModal(this.app, this, path).open();
+  }
+
+  /**
+   * Mirror a mood record's labels into that day's note `tags` frontmatter, so the labels
+   * (工作 / 学习 / 朋友 …) also show up in the note's Properties → tags list.
+   * Labels removed from the mood record are dropped again; unrelated note tags stay.
+   */
+  async syncMoodLabelsToNote(date: string, previousLabels: string[], nextLabels: string[]): Promise<boolean> {
+    const entry = this.index.getByDate(date)[0];
+    if (!entry) return false;
+    const file = this.app.vault.getAbstractFileByPath(entry.path);
+    if (!(file instanceof TFile)) return false;
+    try {
+      const content = await this.app.vault.read(file);
+      const existing = frontmatterTagList(parseFrontmatter(content).tags);
+      const next = mergeMoodTags(existing, previousLabels, nextLabels);
+      const unchanged =
+        existing.length === next.length && existing.every((tag, i) => tag.toLowerCase() === next[i].toLowerCase());
+      if (unchanged) return false;
+      const updated = setFrontmatterList(content, 'tags', next);
+      if (updated === content) return false;
+      await this.app.vault.modify(file, updated);
+      await this.reindexFile(file);
+      return true;
+    } catch (error) {
+      console.error('[A Timeline] failed to sync mood labels to note tags', entry.path, error);
+      return false;
+    }
   }
 
   /** Write (or remove) the `banner` frontmatter field of a note and reindex it. */

@@ -32,6 +32,7 @@ function makePlugin(records: Record<string, MoodRecord>) {
       }),
     },
     createDailyNote,
+    syncMoodLabelsToNote: vi.fn(async () => true),
   };
   return { plugin, createDailyNote };
 }
@@ -108,6 +109,7 @@ describe('MoodModal', () => {
       labels: ['工作', '朋友'],
       note: ' 今天不错 ',
     });
+    expect(plugin.syncMoodLabelsToNote).toHaveBeenCalledWith('2026-12-19', [], ['工作', '朋友']);
     expect(modal.contentEl.children.length).toBe(0);
   });
 
@@ -136,6 +138,7 @@ describe('MoodModal', () => {
     remove.click();
     await flush();
     expect(plugin.moods.removeRecord).toHaveBeenCalledWith('2026-12-19');
+    expect(plugin.syncMoodLabelsToNote).toHaveBeenCalledWith('2026-12-19', [], []);
     expect(records['2026-12-19']).toBeUndefined();
     expect(modal.contentEl.children.length).toBe(0);
   });

@@ -3,6 +3,9 @@ import {
   JournalIndex,
   countWords,
   extractCover,
+  frontmatterTagList,
+  labelsToTags,
+  mergeMoodTags,
   extractExcerpt,
   extractTags,
   extractTitle,
@@ -308,5 +311,32 @@ describe('JournalIndex', () => {
     index.clear();
     expect(index.count()).toBe(0);
     expect(index.getPrimary('2026-01-01')).toBeNull();
+  });
+});
+
+describe('mood label tags', () => {
+  it('reads frontmatter tag lists in either shape', () => {
+    expect(frontmatterTagList(['life', '阅读'])).toEqual(['life', '阅读']);
+    expect(frontmatterTagList('work, 阅读 #Life')).toEqual(['work', '阅读', 'Life']);
+    expect(frontmatterTagList(undefined)).toEqual([]);
+  });
+
+  it('converts mood labels into Obsidian-safe tags', () => {
+    expect(labelsToTags(['工作', '#学习', '读书 打卡', '  '])).toEqual(['工作', '学习', '读书-打卡']);
+    expect(labelsToTags(['Work', 'work'])).toEqual(['Work']);
+  });
+
+  it('merges new labels in and drops labels that were removed', () => {
+    expect(mergeMoodTags(['工作日', '努力', 'up'], [], ['工作', '学习'])).toEqual([
+      '工作日',
+      '努力',
+      'up',
+      '工作',
+      '学习',
+    ]);
+    // previously-added mood label removed from the record -> dropped from note tags, unrelated tags stay
+    expect(mergeMoodTags(['工作日', '工作', '学习'], ['工作', '学习'], ['学习'])).toEqual(['工作日', '学习']);
+    // no change
+    expect(mergeMoodTags(['工作', '学习'], ['工作'], ['工作', '学习'])).toEqual(['工作', '学习']);
   });
 });

@@ -958,6 +958,36 @@
 | `node build.mjs` | ✅ `main.js` 156,371 字节（CSS-only） |
 | 测试库 `npm run verify` | ✅ 26/26 |
 
+## 34. 心情标签与日记 tags 关联（AT-TR-029）
+
+- 日期：2026-12-24 · 版本：v0.9.0
+
+### 34.1 需求
+
+- 用户（截图）：心情弹窗里的 8 个标签 chips（工作/学习/……）希望「和 md 文档关联到一起，显示到 tags 中」→ 保存心情时把标签同步进当天笔记的 `tags` frontmatter。
+
+### 34.2 修改
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 标签工具 | `frontmatterTagList` / `labelsToTags` / `mergeMoodTags`（保留无关 tag、只增删心情标签） | `src/note-index.ts` |
+| frontmatter 列表写入 | `setFrontmatterList`（块列表，替换 inline/块形态；空列表删除字段） | `src/frontmatter.ts` |
+| 同步入口 | `syncMoodLabelsToNote(date, prev, next)` → `vault.read` → `setFrontmatterList('tags')` → `vault.modify` → `reindexFile` | `src/plugin.ts` |
+| 弹窗 | 保存/删除记录后调用同步；新增提示文案 `mood.tagsHint`（i18n 182） | `src/modals/mood-modal.ts`、`src/i18n.ts`、`styles.css` |
+| 测试 | note-index +3、frontmatter +4、modals 断言同步调用 | `tests/` |
+
+### 34.3 执行结果（2026-12-24 19:35）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` / `vitest run` | ✅ 23 文件 / **261** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 160,815 字节 |
+| 测试库 `npm run verify` | ✅ 26/26 |
+
+### 34.4 待人工确认
+
+- 真库 `D:\AME\日记` 覆盖安装 v0.9.0，Ctrl+R 后在 2026-12-24 心情弹窗里选「工作」「学习」保存 → 笔记属性 tags 出现这两项且保留 工作日/努力/up；取消一个再保存 → 只删对应的那个。
+
 ---
 
 ### 变更记录（本文件）
@@ -992,3 +1022,4 @@
 | 2026-12-21 | 追加 AT-TR-026 | v0.8.3：近 7 天心情条星期标签改英文（Sun…Sat）；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-027 | v0.8.4：英文星期改横向（去掉 vertical-rl），卡片 max-width 66px；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-028 | v0.8.5：字号统一到 Obsidian --font-ui-* 变量 + 字重变量；verify 26/26 |
+| 2026-12-24 | 追加 AT-TR-029 | v0.9.0：心情标签同步到日记 tags（mergeMoodTags / setFrontmatterList / syncMoodLabelsToNote）；23 文件 / 261 用例、verify 26/26 |

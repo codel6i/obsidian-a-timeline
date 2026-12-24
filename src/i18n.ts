@@ -183,7 +183,8 @@ const ZH: Record<string, string> = {
   "banner.builtin.bamboo": "竹林",
   "banner.builtin.cosmos": "星辰",
   "banner.builtin.rainbow": "彩虹",
-  "banner.builtin.coral": "珊瑚"
+  "banner.builtin.coral": "珊瑚",
+  "mood.tagsHint": "保存后这些标签会同步写入当天日记的 tags（移除标签也会从日记里去掉）"
 };
 
 const EN: Record<string, string> = {
@@ -367,7 +368,8 @@ const EN: Record<string, string> = {
   "banner.builtin.bamboo": "Bamboo",
   "banner.builtin.cosmos": "Cosmos",
   "banner.builtin.rainbow": "Rainbow",
-  "banner.builtin.coral": "Coral"
+  "banner.builtin.coral": "Coral",
+  "mood.tagsHint": "On save these labels are also written into the day's note tags (removing a label removes the tag again)."
 };
 
 export function resolveLanguage(setting: LanguageSetting, navigatorLanguage: string): ResolvedLanguage {

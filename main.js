@@ -493,6 +493,36 @@ ${block}
 ---
 ` + rest : rest;
 }
+function yamlScalar(value) {
+  if (/^[\w\u4e00-\u9fff][\w\u4e00-\u9fff /-]*$/.test(value) && !/^(true|false|null|yes|no)$/i.test(value)) return value;
+  return JSON.stringify(value);
+}
+function setFrontmatterList(content, key, values) {
+  const normalized = content.replace(/^\uFEFF/, "");
+  const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(normalized);
+  const block = values.length === 0 ? null : key + ":\n" + values.map((value) => "  - " + yamlScalar(value)).join("\n");
+  if (!match) return block === null ? normalized : `---
+${block}
+---
+` + normalized;
+  const lines = match[1].split(/\r?\n/);
+  const pattern = new RegExp("^" + escapeRegExp2(key) + "\\s*:");
+  const index = lines.findIndex((entry) => pattern.test(entry));
+  if (index >= 0) {
+    let end = index + 1;
+    while (end < lines.length && /^(\s+|- )/.test(lines[end])) end += 1;
+    if (block === null) lines.splice(index, end - index);
+    else lines.splice(index, end - index, ...block.split("\n"));
+  } else if (block !== null) {
+    lines.push(...block.split("\n"));
+  }
+  const text = lines.join("\n").replace(/\s+$/, "");
+  const rest = normalized.slice(match[0].length);
+  return text ? `---
+${text}
+---
+` + rest : rest;
+}
 
 // src/note-index.ts
 var IMAGE_EXT = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
@@ -513,6 +543,50 @@ function extractExcerpt(body, maxLength = DEFAULT_EXCERPT_LENGTH) {
 function normalizeTag(raw) {
   return raw.trim().replace(/^#+/, "").replace(/[.,;:!?]+$/, "").trim();
 }
+function frontmatterTagList(value) {
+  const out = [];
+  const add = (raw) => {
+    const tag = normalizeTag(raw);
+    if (!tag) return;
+    if (!out.some((existing) => existing.toLowerCase() === tag.toLowerCase())) out.push(tag);
+  };
+  if (typeof value === "string") {
+    for (const part of value.split(/[,\s]+/)) add(part);
+  } else if (Array.isArray(value)) {
+    for (const item of value) if (typeof item === "string") add(item);
+  }
+  return out;
+}
+function labelsToTags(labels) {
+  const out = [];
+  for (const label of labels) {
+    const tag = normalizeTag(label).replace(/\s+/g, "-");
+    if (!tag) continue;
+    if (!out.some((existing) => existing.toLowerCase() === tag.toLowerCase())) out.push(tag);
+  }
+  return out;
+}
+function mergeMoodTags(existing, previousLabels, nextLabels) {
+  const previous = labelsToTags(previousLabels).map((tag) => tag.toLowerCase());
+  const next = labelsToTags(nextLabels);
+  const nextKeys = new Set(next.map((tag) => tag.toLowerCase()));
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const tag of existing) {
+    const key = tag.toLowerCase();
+    if (previous.includes(key) && !nextKeys.has(key)) continue;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  for (const tag of next) {
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  return out;
+}
 function extractTags(body, frontmatter) {
   const tags = /* @__PURE__ */ new Map();
   const add = (raw) => {
@@ -521,14 +595,7 @@ function extractTags(body, frontmatter) {
     const key = tag.toLowerCase();
     if (!tags.has(key)) tags.set(key, tag);
   };
-  const frontmatterTags = frontmatter?.tags ?? frontmatter?.tag;
-  if (typeof frontmatterTags === "string") {
-    for (const part of frontmatterTags.split(/[,\s]+/)) add(part);
-  } else if (Array.isArray(frontmatterTags)) {
-    for (const value of frontmatterTags) {
-      if (typeof value === "string") add(value);
-    }
-  }
+  for (const tag of frontmatterTagList(frontmatter?.tags ?? frontmatter?.tag)) add(tag);
   INLINE_TAG_RE.lastIndex = 0;
   let match = INLINE_TAG_RE.exec(body);
   while (match !== null) {
@@ -1083,7 +1150,8 @@ var ZH = {
   "banner.builtin.bamboo": "\u7AF9\u6797",
   "banner.builtin.cosmos": "\u661F\u8FB0",
   "banner.builtin.rainbow": "\u5F69\u8679",
-  "banner.builtin.coral": "\u73CA\u745A"
+  "banner.builtin.coral": "\u73CA\u745A",
+  "mood.tagsHint": "\u4FDD\u5B58\u540E\u8FD9\u4E9B\u6807\u7B7E\u4F1A\u540C\u6B65\u5199\u5165\u5F53\u5929\u65E5\u8BB0\u7684 tags\uFF08\u79FB\u9664\u6807\u7B7E\u4E5F\u4F1A\u4ECE\u65E5\u8BB0\u91CC\u53BB\u6389\uFF09"
 };
 var EN = {
   "plugin.name": "A Timeline",
@@ -1266,7 +1334,8 @@ var EN = {
   "banner.builtin.bamboo": "Bamboo",
   "banner.builtin.cosmos": "Cosmos",
   "banner.builtin.rainbow": "Rainbow",
-  "banner.builtin.coral": "Coral"
+  "banner.builtin.coral": "Coral",
+  "mood.tagsHint": "On save these labels are also written into the day's note tags (removing a label removes the tag again)."
 };
 function resolveLanguage(setting, navigatorLanguage) {
   if (setting === "zh" || setting === "en") return setting;
@@ -2506,6 +2575,7 @@ var MoodModal = class extends import_obsidian4.Modal {
     });
     this.labelsInput.value = existing ? existing.labels.join(", ") : "";
     this.labelsInput.addEventListener("input", () => this.syncChipsFromInput());
+    contentEl.createDiv({ cls: "a-tl-mood-tags-hint", text: this.plugin.t("mood.tagsHint") });
     this.noteInput = contentEl.createEl("textarea", {
       cls: "a-tl-modal-textarea",
       attr: { placeholder: this.plugin.t("mood.notePlaceholder"), rows: "3" }
@@ -2577,11 +2647,14 @@ var MoodModal = class extends import_obsidian4.Modal {
       return;
     }
     try {
+      const labels = this.parseLabels();
+      const previous = this.plugin.moods.getRecord(this.date);
       await this.plugin.moods.setRecord(this.date, {
         score: this.selected,
-        labels: this.parseLabels(),
+        labels,
         note: this.noteInput?.value ?? ""
       });
+      await this.plugin.syncMoodLabelsToNote(this.date, previous?.labels ?? [], labels);
       new import_obsidian4.Notice(this.plugin.t("mood.saved", { date: formatted }));
       this.close();
     } catch (error) {
@@ -2590,7 +2663,9 @@ var MoodModal = class extends import_obsidian4.Modal {
   }
   async remove(formatted) {
     try {
+      const previous = this.plugin.moods.getRecord(this.date);
       await this.plugin.moods.removeRecord(this.date);
+      await this.plugin.syncMoodLabelsToNote(this.date, previous?.labels ?? [], []);
       new import_obsidian4.Notice(this.plugin.t("mood.removed", { date: formatted }));
       this.close();
     } catch (error) {
@@ -3293,6 +3368,32 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
   }
   openBannerModal(path) {
     new BannerModal(this.app, this, path).open();
+  }
+  /**
+   * Mirror a mood record's labels into that day's note `tags` frontmatter, so the labels
+   * (工作 / 学习 / 朋友 …) also show up in the note's Properties → tags list.
+   * Labels removed from the mood record are dropped again; unrelated note tags stay.
+   */
+  async syncMoodLabelsToNote(date, previousLabels, nextLabels) {
+    const entry = this.index.getByDate(date)[0];
+    if (!entry) return false;
+    const file = this.app.vault.getAbstractFileByPath(entry.path);
+    if (!(file instanceof import_obsidian8.TFile)) return false;
+    try {
+      const content = await this.app.vault.read(file);
+      const existing = frontmatterTagList(parseFrontmatter(content).tags);
+      const next = mergeMoodTags(existing, previousLabels, nextLabels);
+      const unchanged = existing.length === next.length && existing.every((tag, i) => tag.toLowerCase() === next[i].toLowerCase());
+      if (unchanged) return false;
+      const updated = setFrontmatterList(content, "tags", next);
+      if (updated === content) return false;
+      await this.app.vault.modify(file, updated);
+      await this.reindexFile(file);
+      return true;
+    } catch (error) {
+      console.error("[A Timeline] failed to sync mood labels to note tags", entry.path, error);
+      return false;
+    }
   }
   /** Write (or remove) the `banner` frontmatter field of a note and reindex it. */
   async setEntryBanner(path, banner) {
