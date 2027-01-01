@@ -3,6 +3,13 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [Unreleased]
+
+### Added（社区目录元数据 versions.json，2027-01-01）
+
+- 新增 `versions.json`：插件版本 → 最低 Obsidian 版本（`0.6.2` → `1.5.0`；`0.6.3` 及以后 → `1.7.2`）。官方社区目录（community.obsidian.md）要求提供，用于「运行中的 Obsidian 低于 `manifest.minAppVersion` 时回退到兼容版本」。
+- 背景：`manifest.json` 从 0.9.3 起一路上升但没发同名 tag 的 Release，社区目录的自动校验在 2027-01-01 14:30 把 `a-timeline` 从 `community-plugins.json` 摘掉（Obsidian Bot 镜像提交 `9db95c09`）；补发 `0.9.11` 的 tag + Release 后条件已恢复，条目需在 community.obsidian.md 作者后台重新发布。
+
 ## [0.9.11] - 2027-01-01
 
 ### Changed（近 7 天心情条单格再放宽一点）
