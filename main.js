@@ -176,6 +176,17 @@ function canonicalBannerRef(value) {
   const id = builtinBannerId(value);
   return id ? BUILTIN_BANNER_PREFIX + id : "";
 }
+var RANDOM_BANNER_VALUE = "random";
+function randomBuiltinBanner(random = Math.random) {
+  const value = typeof random === "function" ? random() : Math.random();
+  const raw = Number.isFinite(value) ? Math.floor(value * BUILTIN_BANNERS.length) : 0;
+  const index = Math.min(BUILTIN_BANNERS.length - 1, Math.max(0, raw));
+  return BUILTIN_BANNER_PREFIX + BUILTIN_BANNERS[index].id;
+}
+function resolveDefaultBanner(setting, random = Math.random) {
+  const value = typeof setting === "string" ? setting.trim() : "";
+  return value.toLowerCase() === RANDOM_BANNER_VALUE ? randomBuiltinBanner(random) : value;
+}
 
 // src/settings.ts
 var DEFAULT_SETTINGS = {
@@ -210,7 +221,8 @@ function normalizeSettings(input) {
   const requestedPageSize = Number(raw.timelinePageSize);
   const pageSize = Number.isFinite(requestedPageSize) ? Math.min(500, Math.max(10, Math.round(requestedPageSize))) : DEFAULT_SETTINGS.timelinePageSize;
   const metadataPath = normalizeVaultPath(asString(raw.metadataPath, DEFAULT_SETTINGS.metadataPath));
-  const defaultBanner = canonicalBannerRef(asString(raw.defaultBanner, DEFAULT_SETTINGS.defaultBanner));
+  const requestedBanner = asString(raw.defaultBanner, DEFAULT_SETTINGS.defaultBanner);
+  const defaultBanner = requestedBanner.toLowerCase() === RANDOM_BANNER_VALUE ? RANDOM_BANNER_VALUE : canonicalBannerRef(requestedBanner);
   return {
     dailyFolder: normalizeFolder(asString(raw.dailyFolder, DEFAULT_SETTINGS.dailyFolder)),
     dateFormat: asString(raw.dateFormat, DEFAULT_SETTINGS.dateFormat) || DEFAULT_SETTINGS.dateFormat,
@@ -1132,7 +1144,8 @@ var ZH = {
   "banner.builtin.night": "\u591C\u8272",
   "settings.banner": "Banner",
   "settings.defaultBanner": "\u65B0\u5EFA\u65E5\u8BB0\u9ED8\u8BA4 Banner",
-  "settings.defaultBannerDesc": "\u65B0\u5EFA\u65E5\u8BB0\u65F6\u81EA\u52A8\u5199\u5165 frontmatter \u7684\u5185\u7F6E Banner\uFF1B\u9009\u300C\u65E0\u300D\u5219\u4E0D\u5199\u3002",
+  "settings.defaultBannerDesc": "\u65B0\u5EFA\u65E5\u8BB0\u65F6\u81EA\u52A8\u5199\u5165 frontmatter \u7684\u5185\u7F6E Banner\uFF1B\u9009\u300C\u65E0\u300D\u5219\u4E0D\u5199\uFF0C\u9009\u300C\u968F\u673A\u300D\u5219\u6BCF\u7BC7\u968F\u673A\u6311\u4E00\u5F20\u3002",
+  "settings.defaultBannerRandom": "\u968F\u673A\uFF08\u6BCF\u6B21\u65B0\u5EFA\u968F\u673A\u4E00\u5F20\u5185\u7F6E banner\uFF09",
   "settings.bannerGallery": "\u5185\u7F6E Banner \u56FE\u5E93",
   "settings.bannerGalleryDesc": "\u8FD9\u4E9B SVG \u6253\u5305\u5728\u63D2\u4EF6\u5185\uFF08\u4E0D\u5360\u4ED3\u5E93\u6587\u4EF6\uFF09\u3002\u5728\u7B14\u8BB0\u5C5E\u6027\u5199 banner: a-timeline:<id>\uFF0C\u6216\u53F3\u952E\u6587\u4EF6 \u2192 \u9009\u62E9\u5185\u7F6E Banner\u2026",
   "banner.builtin.aurora": "\u6781\u5149",
@@ -1316,7 +1329,8 @@ var EN = {
   "banner.builtin.night": "Night",
   "settings.banner": "Banner",
   "settings.defaultBanner": "Default banner for new notes",
-  "settings.defaultBannerDesc": "Built-in banner written into new daily notes' frontmatter. Pick None to skip.",
+  "settings.defaultBannerDesc": "Built-in banner written into new daily notes' frontmatter. Pick None to skip, or Random to pick a fresh one for each note.",
+  "settings.defaultBannerRandom": "Random (a random built-in banner each time)",
   "settings.bannerGallery": "Built-in banner gallery",
   "settings.bannerGalleryDesc": "These SVGs live inside the plugin (no vault files). Write banner: a-timeline:<id> in a note's properties, or right-click a file \u2192 Choose built-in banner\u2026",
   "banner.builtin.aurora": "Aurora",
@@ -2836,6 +2850,7 @@ var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
     heading("settings.banner");
     new import_obsidian6.Setting(containerEl).setName(t("settings.defaultBanner")).setDesc(t("settings.defaultBannerDesc")).addDropdown((dropdown) => {
       dropdown.addOption("", t("banner.none"));
+      dropdown.addOption(RANDOM_BANNER_VALUE, t("settings.defaultBannerRandom"));
       for (const banner of BUILTIN_BANNERS) {
         dropdown.addOption(BUILTIN_BANNER_PREFIX + banner.id, t(banner.labelKey));
       }
@@ -3332,7 +3347,7 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
           content = expandTemplate(await this.app.vault.cachedRead(templateFile), date, date);
         }
       }
-      content = withDefaultBanner(content, this.settings.defaultBanner);
+      content = withDefaultBanner(content, resolveDefaultBanner(this.settings.defaultBanner));
       const file = await this.app.vault.create(path, content);
       await this.reindexFile(file);
       new import_obsidian8.Notice(this.t("notice.noteCreated", { path: file.path }));

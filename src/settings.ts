@@ -1,6 +1,6 @@
 import type { LanguageSetting, MoodMarkerStyle, TimelineSettings, WeekStart } from './types';
 import { normalizeFolder, normalizeVaultPath } from './paths';
-import { canonicalBannerRef } from './builtin-banners';
+import { RANDOM_BANNER_VALUE, canonicalBannerRef } from './builtin-banners';
 
 export const DEFAULT_SETTINGS: TimelineSettings = {
   dailyFolder: 'Timeline/Daily',
@@ -45,7 +45,9 @@ export function normalizeSettings(input: unknown): TimelineSettings {
     ? Math.min(500, Math.max(10, Math.round(requestedPageSize)))
     : DEFAULT_SETTINGS.timelinePageSize;
   const metadataPath = normalizeVaultPath(asString(raw.metadataPath, DEFAULT_SETTINGS.metadataPath));
-  const defaultBanner = canonicalBannerRef(asString(raw.defaultBanner, DEFAULT_SETTINGS.defaultBanner));
+  const requestedBanner = asString(raw.defaultBanner, DEFAULT_SETTINGS.defaultBanner);
+  const defaultBanner =
+    requestedBanner.toLowerCase() === RANDOM_BANNER_VALUE ? RANDOM_BANNER_VALUE : canonicalBannerRef(requestedBanner);
   return {
     dailyFolder: normalizeFolder(asString(raw.dailyFolder, DEFAULT_SETTINGS.dailyFolder)),
     dateFormat: asString(raw.dateFormat, DEFAULT_SETTINGS.dateFormat) || DEFAULT_SETTINGS.dateFormat,

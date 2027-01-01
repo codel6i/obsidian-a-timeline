@@ -1028,6 +1028,39 @@
 - 之前代理(`127.0.0.1:7897`)不可用导致 `91f2e80`(0.9.0) 未推；本轮直连可用后已 `git push`（a3f993c..91f2e80）+ tag `0.9.0` + GitHub Release `A Timeline 0.9.0`。
 - 备注：本机 `~/.gitconfig` 里 `http.https://github.com/.proxy=http://127.0.0.1:7897` 仍在；本次用 `git -c http.https://github.com/.proxy= ...` 临时绕过，直连即可。
 
+## 36. 新建日记「随机 Banner」（AT-TR-031）
+
+- 日期：2027-01-01 · 版本：v0.9.2
+
+### 36.1 需求与实现
+
+| 项 | 内容 | 文件 |
+| --- | --- | --- |
+| 需求 | 新建日记时随机给一张内置 SVG banner | 设置项 `defaultBanner` 新增哨兵值 `random` |
+| 随机函数 | `randomBuiltinBanner(random = Math.random)`：越界/异常 RNG 也落回合法 id；`resolveDefaultBanner(setting, random)` 把 `random` 哨兵解析成 `a-timeline:<id>` | `src/builtin-banners.ts` |
+| 设置归一化 | `normalizeSettings` 保留 `random`（大小写/首尾空白不敏感），其他未知 banner 值照旧回落为空 | `src/settings.ts` |
+| 创建日记 | `createDailyNote` 用 `resolveDefaultBanner(this.settings.defaultBanner)`，模板里已有 `banner:` 的仍优先（`withDefaultBanner`） | `src/plugin.ts` |
+| 设置页 | 「新建日记默认 Banner」下拉在「无」后新增「随机（每次新建随机一张内置 banner）」，共 30 项（无 + random + 28 张） | `src/settings-tab.ts` |
+| i18n | 新增 `settings.defaultBannerRandom`，更新 `settings.defaultBannerDesc`（zh/en，183 词条） | `src/i18n.ts` |
+
+### 36.2 执行结果（2027-01-01 12:38）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` / `vitest run` | ✅ 23 文件 / **270** 用例通过（+4） |
+| `node build.mjs` | ✅ `main.js` 162,706 字节 |
+| 测试库 `npm run vault:sync` + `npm run vault:verify` | ✅ 26/26 |
+
+### 36.3 测试库实机验证（2027-01-01 via CUA / Obsidian 1.16.2 + 插件 v0.9.2）
+
+| 步骤 | 结果 |
+| --- | --- |
+| 设置 → A Timeline → Banner → 「新建日记默认 Banner」下拉 | ✅ 出现第 2 项「随机（每次新建随机一张内置 banner）」，描述也更新成「…选「随机」则每篇随机挑一张」 |
+| 选中「随机」 | ✅ `data.json` 写入 `"defaultBanner": "random"` |
+| 日历 2026年12月 → 点 2026-12-18（缺日记）→ 确认框 → 创建 | ✅ 生成 `Timeline/Daily/2026/12/2026-12-18.md`，frontmatter 多了 `banner: "a-timeline:clouds"` |
+| 再点 2026-12-17 → 创建 | ✅ 生成 `2026-12-17.md`，`banner: "a-timeline:ink"`（与上一篇不同 → 确实每次随机） |
+| 清理 | 删掉两篇新建日记、`git checkout` 回 `data.json`（`defaultBanner` 恢复为未设置）→ `npm run vault:verify` 26/26、`git status` 干净 |
+
 ---
 
 ### 变更记录（本文件）
@@ -1062,5 +1095,6 @@
 | 2026-12-21 | 追加 AT-TR-026 | v0.8.3：近 7 天心情条星期标签改英文（Sun…Sat）；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-027 | v0.8.4：英文星期改横向（去掉 vertical-rl），卡片 max-width 66px；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-028 | v0.8.5：字号统一到 Obsidian --font-ui-* 变量 + 字重变量；verify 26/26 |
+| 2027-01-01 | 追加 AT-TR-031 | v0.9.2：新建日记「随机 Banner」（RANDOM_BANNER_VALUE / randomBuiltinBanner / resolveDefaultBanner）；23 文件 / 270 用例、verify 26/26、实机两篇随机到 clouds 与 ink |
 | 2027-01-01 | 追加 AT-TR-030 | v0.9.1：审查修复 6 项（MoodStore 订阅 / 切语言 layout / 模板 banner / active file / fresh frontmatter / tag 单数）；23 文件 / 266 用例、verify 26/26 |
 | 2026-12-24 | 追加 AT-TR-029 | v0.9.0：心情标签同步到日记 tags（mergeMoodTags / setFrontmatterList / syncMoodLabelsToNote）；23 文件 / 261 用例、verify 26/26 |

@@ -94,7 +94,7 @@
 | 日期格式 | 既用来从文件名识别日期，也用来生成新建日记的路径，如 `YYYY-MM-DD`、`YYYY/MM/YYYY-MM-DD` |
 | Frontmatter 日期字段 | 优先读该字段（默认 `date`），读不到再退回文件名 |
 | 日记模板 | 新建日记时套用 Obsidian 模板文件（支持 `{{date}}` / `{{title}}`） |
-| 新建日记默认 Banner | 新建的日记自动带一个内置 banner |
+| 新建日记默认 Banner | 新建的日记自动带一个内置 banner：固定某张，或选「随机」每次随机挑一张（28 张里随机，写进 `banner: a-timeline:<id>`） |
 | 心情元数据路径 | 心情 JSON 存在哪（默认 `Timeline/timeline-metadata.json`） |
 | 显示类开关 | 日历心情标记与样式、同日角标、摘要、封面、往年今日、创建前确认 |
 | 数据 | 导出 JSON / 导出 CSV / 导入心情备份 / 恢复默认设置 |
@@ -109,7 +109,7 @@
 | 日记索引 | 扫描指定目录的 Markdown 笔记，按 frontmatter 日期字段、文件名日期模式识别日期；监听 vault 增删改重命名增量刷新；自动提取标题、摘要、标签、收藏、封面、字数 |
 | Banner | 支持 frontmatter `banner`（`![[x.svg]]` / URL / `a-timeline:<id>`）作为日历色块缩略图与时间线卡片封面；**插件内置 28 张 SVG banner**（不写入仓库）；命令/右键菜单选择、移除；设置页可设「新建日记默认 Banner」 |
 | 往年今日 | 日历下方列出往年同一天（同月同日）的日记摘要，可点击打开 |
-| 新建日记 | 点击没有日记的日期可确认创建；支持 Obsidian 模板文件（`{{date}}` / `{{title}}`）与嵌套目录日期格式 |
+| 新建日记 | 点击没有日记的日期可确认创建；支持 Obsidian 模板文件（`{{date}}` / `{{title}}`）与嵌套目录日期格式；可设默认 Banner（固定某张，或**每次随机一张**） |
 | 界面与设置 | 中英文界面、语言/周起始日/日记目录/日期格式/模板/元数据路径/各项显示开关等设置；命令面板与侧边栏入口 |
 
 ### 日记笔记约定（全部可选）
@@ -140,6 +140,7 @@ banner: a-timeline:sea  # 可选：内置 banner id，或 ![[x.svg]] / 图片 UR
 - **banner 怎么加？** frontmatter 写 `banner: ![[assets/cover.svg]]` / 图片 URL，或命令 `A Timeline: 选择内置 Banner…` 从 28 张内置图里挑（写为 `a-timeline:<id>`）。
 - **心情数据存在哪？** 插件目录里的 JSON（默认 `Timeline/timeline-metadata.json`），可在设置里导出 CSV / JSON 备份、再导入合并。
 - **会不会改我的笔记？** 只在你保存心情标签、选 Banner、新建日记时写 frontmatter 或新建文件；不会改正文。
+- **想让每篇新日记的 banner 都不一样？** 设置 → A Timeline → 「新建日记默认 Banner」选 **随机** —— 之后每新建一篇日记都会从 28 张内置 SVG 里随机挑一张写进 `banner:`。
 - **想换语言？** 设置 → A Timeline → 界面语言（跟随系统 / 简体中文 / English）。
 
 ## 开发
@@ -147,7 +148,7 @@ banner: a-timeline:sea  # 可选：内置 banner id，或 ![[x.svg]] / 图片 UR
 ```bash
 npm install          # 安装开发依赖
 npm run typecheck    # tsc --noEmit
-npm test             # vitest run（23 个测试文件 / 266 个用例）
+npm test             # vitest run（23 个测试文件 / 270 个用例）
 npm run build        # esbuild 打包 src/main.ts -> main.js
 npm run check        # typecheck + test
 npm run vault:sync   # 把当前构建复制到本地测试库（见下）

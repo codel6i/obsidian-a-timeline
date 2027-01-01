@@ -15,7 +15,7 @@ import { MoodModal } from './modals/mood-modal';
 import { CreateNoteModal } from './modals/create-note-modal';
 import { ATimelineSettingTab } from './settings-tab';
 import { findLeafForFile } from './workspace-utils';
-import { builtinBannerUrl } from './builtin-banners';
+import { builtinBannerUrl, resolveDefaultBanner } from './builtin-banners';
 import { parseFrontmatter, setFrontmatterField, setFrontmatterList } from './frontmatter';
 import { BannerModal } from './modals/banner-modal';
 
@@ -366,7 +366,7 @@ export default class ATimelinePlugin extends Plugin {
         }
       }
       // A template filled from a file may not carry a banner field — add the configured one.
-      content = withDefaultBanner(content, this.settings.defaultBanner);
+      content = withDefaultBanner(content, resolveDefaultBanner(this.settings.defaultBanner));
       const file = await this.app.vault.create(path, content);
       await this.reindexFile(file);
       new Notice(this.t('notice.noteCreated', { path: file.path }));

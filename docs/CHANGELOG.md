@@ -3,6 +3,21 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.9.2] - 2027-01-01
+
+### Added（新建日记「随机 Banner」）
+
+- 设置项「新建日记默认 Banner」新增 **「随机」** 选项（值 `random`）：选它以后，每次新建日记（点日历空格 → 确认创建，或命令「创建或打开今天的日记」）都会从 28 张内置 SVG banner 里随机挑一张，写进笔记的 `banner: a-timeline:<id>`；模板里已经写了 `banner:` 的仍然优先（`withDefaultBanner` 不动它）。
+  - `src/builtin-banners.ts`：新增 `RANDOM_BANNER_VALUE = 'random'`、`randomBuiltinBanner(random = Math.random)`（越界/异常 RNG 也安全）、`resolveDefaultBanner(setting, random)`。
+  - `src/settings.ts`：`normalizeSettings` 保留 `random` 哨兵（大小写、首尾空白不敏感），其它不认识的 banner 值照旧回落成空串。
+  - `src/plugin.ts`：`createDailyNote` 改用 `resolveDefaultBanner(this.settings.defaultBanner)`。
+  - `src/settings-tab.ts`：下拉在「无」后面插入选项「随机（每次新建随机一张内置 banner）」。
+  - `src/i18n.ts`：新增 `settings.defaultBannerRandom`，更新 `settings.defaultBannerDesc`（zh / en，183 词条）。
+- 版本 0.9.2；`main.js` 162,706 字节。
+
+### Tests
+
+- `builtin-banners.test.ts` +3（`randomBuiltinBanner` 的边界值 / 均匀铺满 28 张、`resolveDefaultBanner` 的 random 哨兵）；`settings.test.ts` 补 `random` 归一化断言；`settings-tab.test.ts` +1（下拉第 2 项是 `random`、共 30 个选项、选它保存 `{ defaultBanner: 'random' }`）→ 23 个测试文件 / **270** 用例通过。
 ## [0.9.1] - 2027-01-01
 
 ### Fixed（代码审查发现的 6 个问题）

@@ -171,3 +171,20 @@ export function canonicalBannerRef(value: string | null | undefined): string {
   const id = builtinBannerId(value);
   return id ? BUILTIN_BANNER_PREFIX + id : '';
 }
+
+/** Sentinel stored in `defaultBanner` meaning "pick a random built-in banner for every new note". */
+export const RANDOM_BANNER_VALUE = 'random';
+
+/** Random built-in banner reference (`a-timeline:<id>`), injectable RNG for tests. */
+export function randomBuiltinBanner(random: () => number = Math.random): string {
+  const value = typeof random === 'function' ? random() : Math.random();
+  const raw = Number.isFinite(value) ? Math.floor(value * BUILTIN_BANNERS.length) : 0;
+  const index = Math.min(BUILTIN_BANNERS.length - 1, Math.max(0, raw));
+  return BUILTIN_BANNER_PREFIX + BUILTIN_BANNERS[index].id;
+}
+
+/** Resolve the "default banner for new notes" setting into a concrete banner ref. */
+export function resolveDefaultBanner(setting: string | null | undefined, random: () => number = Math.random): string {
+  const value = typeof setting === 'string' ? setting.trim() : '';
+  return value.toLowerCase() === RANDOM_BANNER_VALUE ? randomBuiltinBanner(random) : value;
+}

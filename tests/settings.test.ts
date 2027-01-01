@@ -70,6 +70,9 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ defaultBanner: 'a-timeline:unknown' }).defaultBanner).toBe('');
     expect(normalizeSettings({ defaultBanner: 'assets/x.svg' }).defaultBanner).toBe('');
     expect(normalizeSettings({}).defaultBanner).toBe('');
+    // the random sentinel survives normalisation; anything else unknown still collapses
+    expect(normalizeSettings({ defaultBanner: 'random' }).defaultBanner).toBe('random');
+    expect(normalizeSettings({ defaultBanner: ' RANDOM ' }).defaultBanner).toBe('random');
   });
 
   it('trims strings', () => {

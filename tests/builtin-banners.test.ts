@@ -6,6 +6,9 @@ import {
   builtinBannerId,
   builtinBannerUrl,
   canonicalBannerRef,
+  randomBuiltinBanner,
+  resolveDefaultBanner,
+  RANDOM_BANNER_VALUE,
 } from '../src/builtin-banners';
 
 describe('built-in banners', () => {
@@ -37,5 +40,32 @@ describe('built-in banners', () => {
     expect(builtinBannerId('sea')).toBeNull();
     expect(canonicalBannerRef('a-timeline:Sakura')).toBe('a-timeline:sakura');
     expect(canonicalBannerRef('nope')).toBe('');
+  });
+});
+
+describe('random built-in banner', () => {
+  it('maps the rng to a valid a-timeline ref', () => {
+    expect(randomBuiltinBanner(() => 0)).toBe(BUILTIN_BANNER_PREFIX + BUILTIN_BANNERS[0].id);
+    expect(randomBuiltinBanner(() => 0.5)).toBe(BUILTIN_BANNER_PREFIX + BUILTIN_BANNERS[14].id);
+    expect(randomBuiltinBanner(() => 0.999999)).toBe(BUILTIN_BANNER_PREFIX + BUILTIN_BANNERS[27].id);
+    // out-of-range / broken rng still yields a usable banner
+    expect(randomBuiltinBanner(() => 1)).toBe(BUILTIN_BANNER_PREFIX + BUILTIN_BANNERS[27].id);
+    expect(randomBuiltinBanner(() => -1)).toBe(BUILTIN_BANNER_PREFIX + BUILTIN_BANNERS[0].id);
+    expect(builtinBannerId(randomBuiltinBanner())).not.toBeNull();
+  });
+
+  it('spreads draws across the library', () => {
+    const seen = new Set(Array.from({ length: 56 }, (_, i) => randomBuiltinBanner(() => i / 56)));
+    expect(seen.size).toBe(28);
+  });
+
+  it('resolves the defaultBanner setting, including the random sentinel', () => {
+    expect(resolveDefaultBanner('')).toBe('');
+    expect(resolveDefaultBanner(null)).toBe('');
+    expect(resolveDefaultBanner(' a-timeline:sea ')).toBe('a-timeline:sea');
+    expect(resolveDefaultBanner(RANDOM_BANNER_VALUE, () => 0.5)).toBe(
+      BUILTIN_BANNER_PREFIX + BUILTIN_BANNERS[14].id,
+    );
+    expect(builtinBannerId(resolveDefaultBanner(RANDOM_BANNER_VALUE))).not.toBeNull();
   });
 });

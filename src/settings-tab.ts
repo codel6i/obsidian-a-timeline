@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from './settings';
 import { MOOD_OPTIONS } from './mood';
 import { computeStreak } from './mood-stats';
 import { todayIso } from './date-utils';
-import { BUILTIN_BANNERS, BUILTIN_BANNER_PREFIX, builtinBannerUrl } from './builtin-banners';
+import { RANDOM_BANNER_VALUE, BUILTIN_BANNERS, BUILTIN_BANNER_PREFIX, builtinBannerUrl } from './builtin-banners';
 
 export class ATimelineSettingTab extends PluginSettingTab {
   constructor(app: App, private readonly plugin: ATimelinePlugin) {
@@ -132,6 +132,7 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setDesc(t('settings.defaultBannerDesc'))
       .addDropdown((dropdown) => {
         dropdown.addOption('', t('banner.none'));
+        dropdown.addOption(RANDOM_BANNER_VALUE, t('settings.defaultBannerRandom'));
         for (const banner of BUILTIN_BANNERS) {
           dropdown.addOption(BUILTIN_BANNER_PREFIX + banner.id, t(banner.labelKey));
         }

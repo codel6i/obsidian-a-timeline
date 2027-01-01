@@ -65,4 +65,21 @@ describe('ATimelineSettingTab', () => {
     expect(button).toBeTruthy();
     expect(tab.containerEl.querySelector('.a-tl-import-file')?.textContent).toBe('未选择文件');
   });
+  it('offers Random in the default-banner dropdown and saves it', () => {
+    const plugin = makePlugin();
+    const tab = new ATimelineSettingTab({} as never, plugin as never);
+    tab.display();
+    const selects = [...tab.containerEl.querySelectorAll('select')] as HTMLSelectElement[];
+    const banner = selects.find((select) =>
+      [...select.options].some((option) => option.value === 'a-timeline:sea'),
+    )!;
+    expect(banner).toBeTruthy();
+    expect(banner.options[0].value).toBe('');
+    expect(banner.options[1].value).toBe('random');
+    expect(banner.options[1].textContent).toContain('随机');
+    expect(banner.options).toHaveLength(30);
+    banner.value = 'random';
+    banner.dispatchEvent(new Event('change'));
+    expect(plugin.saveSettings).toHaveBeenCalledWith({ defaultBanner: 'random' });
+  });
 });
