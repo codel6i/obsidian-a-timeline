@@ -1011,6 +1011,18 @@
 | `node build.mjs` | ✅ `main.js` 161,535 字节 |
 | 测试库 `npm run verify` | ✅ 26/26 |
 
+### 35.4 测试库实机验证（2027-01-01 via CUA / Obsidian 1.16.2）
+
+在 Obsidian 里打开 `a-timeline-test-vault`（插件 v0.9.1），walk through：
+
+| 步骤 | 结果 |
+| --- | --- |
+| 日历 → 2027-01-01 → 确认框「创建日记」 | ✅ 生成 `Timeline/Daily/2027/01/2027-01-01.md`（模板内容：title/date/tags: []） |
+| 时间线「记录心情」→ 选「工作」「学习」+「不错」→ 保存 | ✅ 笔记 frontmatter 变 `tags:\n  - 工作\n  - 学习`；卡片出现 `#工作 #学习`；日历格出现心情点；统计「本月 1 篇 · 1 天心情」 |
+| 再开弹窗取消「工作」→ 保存 | ✅ tags 只剩 `学习`，mood record labels 同步为 `[学习]` |
+| 设置 → A Timeline → 界面语言 改 English | ✅ 时间线视图立刻全英文（Timeline / Last 7 days / Search title… / Awful..Great / Favorites only / 3 days apart）；侧栏 tab 标题需重开 tab（Obsidian 的 display text 缓存） |
+| 清理 | 删掉 2027-01-01 笔记、`git checkout` 回 data.json / timeline-metadata.json → `verify` 26/26、git status 干净 |
+
 ### 35.3 另：v0.9.0 补推
 
 - 之前代理(`127.0.0.1:7897`)不可用导致 `91f2e80`(0.9.0) 未推；本轮直连可用后已 `git push`（a3f993c..91f2e80）+ tag `0.9.0` + GitHub Release `A Timeline 0.9.0`。
