@@ -1,49 +1,63 @@
-# A Timeline
+<div align="center">
 
-> 把每天的 Markdown 笔记变成**可视化日历**、**可搜索的时间线**和**心情记录器**。  
-> Turn a folder of daily notes into a calendar, a searchable timeline and a mood tracker.
+# 🗓️ A Timeline
 
-![A Timeline](docs/images/timeline.png)
+**把每天的 Markdown 笔记变成可视化日历、可搜索的时间线与心情记录器。**
 
-## 功能
+Turn a folder of daily notes into a calendar, a searchable timeline and a mood tracker.
 
-- **日历** — 月历网格 + 心情色点 + 封面缩略图 + 同日多篇角标 + 「往年今日」；方向键 / Enter / M 键盘操作。
-- **时间线** — 按字数起伏的曲线轨道 + 左右交替卡片，可切列表、搜索、按日期 / 心情 / 收藏 / 标签 / 封面筛选。
-- **心情记录** — 五级心情 + 标签 + 备注；保存后标签自动写进当天笔记的 `tags`。
-- **Banner** — 内置 28 张 SVG 封面，`banner: a-timeline:<id>` 即可；新建日记可设固定或**随机** banner。
-- **新建日记** — 点日历上的空日期按模板创建，支持 `YYYY/MM/YYYY-MM-DD` 这类嵌套路径。
+[![Version](https://img.shields.io/badge/version-0.9.2-4c8bf5)](https://github.com/codel6i/obsidian-a-timeline/releases)
+[![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A5%201.7.2-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
+[![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
-## 安装
+[功能](#-功能) · [安装](#-安装) · [使用](#-使用) · [联系](#-联系)
 
-1. **社区插件市场（推荐）**：设置 → 第三方插件 → 浏览 → 搜索 `A Timeline` → 安装 → 启用。
-2. **手动**：把 `main.js`、`manifest.json`、`styles.css` 放进 `<vault>/.obsidian/plugins/a-timeline/`，再在「第三方插件」里启用。
-3. **BRAT**：添加 `codel6i/obsidian-a-timeline`。
+<img src="docs/images/timeline.png" alt="A Timeline 时间线视图" width="100%">
 
-## 使用
+</div>
 
-**1. 打开** — 点左侧功能区的日历图标，或 `Ctrl/Cmd + P` 搜 `A Timeline`。
+---
 
-![从功能区打开日历](docs/images/open-calendar.gif)
+## ✨ 功能
 
-![命令面板里的 A Timeline 命令](docs/images/command-palette.png)
+| 模块 | 你能做什么 |
+| :--- | :--- |
+| 📅 **日历** | 月历格子上看心情色点、封面缩略图、`+1` 多篇角标；`‹ ›` 翻月、「今天」回当月；方向键 / `Enter` / `M` 全键盘操作；底部「往年今日」 |
+| 🕰 **时间线** | 按字数起伏的曲线轨道 + 左右交替卡片，一键切回列表；搜索标题 / 正文 / 标签，按日期、心情、收藏、标签、封面筛选 |
+| 😊 **心情** | 五级心情 + 8 个预设标签 + 备注；保存时标签自动写进当天笔记的 `tags` |
+| 🖼 **Banner** | 内置 28 张 SVG 封面（`a-timeline:<id>`），也支持本地图片 / URL；新建日记可设固定或**随机** banner |
+| 📝 **新建日记** | 点日历上的空日期按模板新建，自动建年 / 月子目录 |
 
-**2. 日历** — 点日期打开 / 新建当天日记；格子右下角 ＋ / ✎ 记录或修改心情；`‹ 月份 ›` 翻月，「今天」回到当月。
+## 📦 安装
 
-![日历](docs/images/calendar.png)
+- **社区插件市场（推荐）**：设置 → 第三方插件 → 浏览 → 搜索 `A Timeline` → 安装 → 启用
+- **BRAT**：添加 `codel6i/obsidian-a-timeline`
+- **手动**：下载 Release 里的 `main.js`、`manifest.json`、`styles.css`，放进 `<vault>/.obsidian/plugins/a-timeline/` 后启用
 
-**3. 记录心情** — 五级心情 + 标签 + 备注；保存后标签会写进当天笔记的 `tags`。
+## 🚀 使用
 
-![记录心情](docs/images/record-mood.gif)
+**1 · 打开** — 点左侧功能区的日历图标，或 `Ctrl/Cmd + P` 搜 `A Timeline`
 
-**4. 时间线与搜索** — 搜索标题 / 正文 / 标签，按日期范围、心情、收藏、标签、封面筛选；右上角切换「轨道 ⇄ 列表」。
+<img src="docs/images/open-calendar.gif" alt="从功能区打开日历" width="820">
 
-![搜索](docs/images/search.gif)
+**2 · 日历** — 点日期打开 / 新建当天日记；格子右下角 `＋` / `✎` 记或改心情
 
-**5. 设置** — 界面语言、每周起始日、日记目录、日期格式、模板、默认 Banner、显示开关、导入导出。
+<img src="docs/images/calendar.png" alt="日历侧栏" width="420">
 
-![设置](docs/images/settings.png)
+**3 · 记心情** — 五级心情 + 标签 + 备注，标签会同步进当天笔记的 `tags`
 
-### 日记笔记约定（全部可选）
+<img src="docs/images/record-mood.gif" alt="记录心情" width="820">
+
+**4 · 时间线与搜索** — 搜索标题 / 正文 / 标签，多维筛选；右上角切换「轨道 ⇄ 列表」
+
+<img src="docs/images/search.gif" alt="搜索与筛选" width="820">
+
+**5 · 设置** — 界面语言、每周起始日、日记目录与日期格式、模板、默认 Banner、显示开关
+
+<img src="docs/images/settings.png" alt="设置页" width="560">
+
+<details>
+<summary>📝 日记笔记约定（全部可选）</summary>
 
 ```yaml
 ---
@@ -57,15 +71,24 @@ excerpt: 今日小结
 ---
 ```
 
-心情数据存在 `Timeline/timeline-metadata.json`（可在设置里改）；日记正文是普通 Markdown，插件不会改正文。
+心情数据存在 `Timeline/timeline-metadata.json`（可在设置里改）；日记正文始终是普通 Markdown，插件不会改它。
 
-## 联系
+</details>
+
+## 💬 联系
 
 有想法或者问题可以通过邮箱沟通：**2537229297@qq.com**
 
-## 开发
+## 🛠 开发
 
-`npm install` → `npm run check`（tsc + 270 个用例）→ `npm run build`。  
+`npm install` → `npm run check` → `npm run build`
+
 架构 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) · 变更 [docs/CHANGELOG.md](docs/CHANGELOG.md) · 测试 [docs/TESTING.md](docs/TESTING.md) / [docs/TEST-REPORT.md](docs/TEST-REPORT.md) · 测试库 [docs/TEST-VAULT.md](docs/TEST-VAULT.md)
+
+---
+
+<div align="center">
+<sub>如果这个小插件对你有帮助，欢迎去仓库点个 ⭐</sub>
+</div>
 
 MIT License
