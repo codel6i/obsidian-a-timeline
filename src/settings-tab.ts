@@ -1,6 +1,6 @@
 import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import type ATimelinePlugin from './plugin';
-import type { LanguageSetting, MoodMarkerStyle, WeekStart } from './types';
+import type { LanguageSetting, MoodColorMap, MoodMarkerStyle, MoodScore, WeekStart } from './types';
 import { DEFAULT_SETTINGS } from './settings';
 import { DEFAULT_MOOD_COLORS, MOOD_OPTIONS, moodColor, normalizeHexColor } from './mood';
 import { computeStreak } from './mood-stats';
@@ -228,16 +228,32 @@ export class ATimelineSettingTab extends PluginSettingTab {
       .setName(t('settings.legend'))
       .setDesc(t('settings.legendDesc'));
     const legend = containerEl.createDiv({ cls: 'a-tl-settings-legend' });
+    const legendChips = new Map<MoodScore, HTMLElement>();
     for (const option of MOOD_OPTIONS) {
       const chip = legend.createDiv({ cls: 'a-tl-legend-chip' });
       chip.setCssProps({ '--a-tl-mood-color': moodColor(option.score, settings.moodColors) });
       chip.createSpan({ cls: 'a-tl-legend-dot' });
       chip.createSpan({ cls: 'a-tl-legend-label', text: this.plugin.t(option.labelKey) });
+      legendChips.set(option.score, chip);
     }
     new Setting(containerEl)
       .setName(t('settings.moodColors'))
       .setDesc(t('settings.moodColorsDesc'));
     const colorEditor = containerEl.createDiv({ cls: 'a-tl-mood-colors' });
+    const swatches = new Map<MoodScore, { item: HTMLElement; input: HTMLInputElement; hex: HTMLElement }>();
+    // Update the existing nodes in place: re-running display() would rebuild the whole tab and
+    // jump the settings pane back to the top after every colour pick.
+    const applyMoodColors = (colors: MoodColorMap): void => {
+      for (const option of MOOD_OPTIONS) {
+        const color = moodColor(option.score, colors);
+        legendChips.get(option.score)?.setCssProps({ '--a-tl-mood-color': color });
+        const swatch = swatches.get(option.score);
+        if (!swatch) continue;
+        swatch.item.setCssProps({ '--a-tl-mood-color': color });
+        swatch.input.value = color;
+        swatch.hex.textContent = color;
+      }
+    };
     for (const option of MOOD_OPTIONS) {
       const color = moodColor(option.score, settings.moodColors);
       const item = colorEditor.createDiv({ cls: 'a-tl-mood-color-item' });
@@ -252,12 +268,14 @@ export class ATimelineSettingTab extends PluginSettingTab {
       });
       input.value = color;
       item.createSpan({ cls: 'a-tl-mood-color-label', text: option.emoji + ' ' + t(option.labelKey) });
-      item.createSpan({ cls: 'a-tl-mood-color-hex', text: color });
+      const hex = item.createSpan({ cls: 'a-tl-mood-color-hex', text: color });
+      swatches.set(option.score, { item, input, hex });
       input.addEventListener('change', () => {
         const next = normalizeHexColor(input.value) ?? DEFAULT_MOOD_COLORS[option.score];
+        const colors = { ...this.plugin.settings.moodColors, [option.score]: next };
         void this.plugin
-          .saveSettings({ moodColors: { ...settings.moodColors, [option.score]: next } })
-          .then(() => this.display());
+          .saveSettings({ moodColors: colors })
+          .then(() => applyMoodColors(this.plugin.settings.moodColors));
       });
     }
     const colorResetRow = containerEl.createDiv({ cls: 'a-tl-mood-colors-reset' });
@@ -267,7 +285,9 @@ export class ATimelineSettingTab extends PluginSettingTab {
       attr: { type: 'button' },
     });
     colorResetBtn.addEventListener('click', () => {
-      void this.plugin.saveSettings({ moodColors: { ...DEFAULT_MOOD_COLORS } }).then(() => this.display());
+      void this.plugin
+        .saveSettings({ moodColors: { ...DEFAULT_MOOD_COLORS } })
+        .then(() => applyMoodColors(this.plugin.settings.moodColors));
     });
     new Setting(containerEl)
       .setName(t('settings.metadataPath'))

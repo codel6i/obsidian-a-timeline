@@ -104,4 +104,30 @@ describe('ATimelineSettingTab', () => {
       moodColors: { '-2': '#2e9d5b', '-1': '#7cb342', '0': '#9aa0a6', '1': '#e8913a', '2': '#d9534f' },
     });
   });
+
+  it('updates the swatches and legend in place after a colour change, without rebuilding the tab', async () => {
+    const plugin = makePlugin();
+    const tab = new ATimelineSettingTab({} as never, plugin as never);
+    tab.display();
+    const inputs = [...tab.containerEl.querySelectorAll('input[type="color"]')] as HTMLInputElement[];
+    const hexes = [...tab.containerEl.querySelectorAll('.a-tl-mood-color-hex')] as HTMLElement[];
+    const chips = [...tab.containerEl.querySelectorAll('.a-tl-legend-chip')] as HTMLElement[];
+    inputs[4].value = '#123456';
+    inputs[4].dispatchEvent(new Event('change'));
+    await Promise.resolve();
+    await Promise.resolve();
+    // the very same nodes are reused, so the settings pane keeps its scroll position
+    expect([...tab.containerEl.querySelectorAll('input[type="color"]')][4]).toBe(inputs[4]);
+    expect(hexes[4].textContent).toBe('#123456');
+    expect(chips[4].style.getPropertyValue('--a-tl-mood-color')).toBe('#123456');
+
+    const reset = [...tab.containerEl.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('恢复默认颜色'),
+    ) as HTMLButtonElement;
+    reset.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(hexes[4].textContent).toBe('#d9534f');
+    expect(chips[4].style.getPropertyValue('--a-tl-mood-color')).toBe('#d9534f');
+  });
 });

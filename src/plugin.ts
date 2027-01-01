@@ -102,6 +102,22 @@ export default class ATimelinePlugin extends Plugin {
     this.settings = normalizeSettings(raw);
   }
 
+  /**
+   * `data.json` was changed on disk by something other than this plugin (Sync, a manual edit, …).
+   * Reload the settings and repaint the open views so the new colours / options take effect.
+   */
+  async onExternalSettingsChange(): Promise<void> {
+    const previous = this.settings;
+    const raw: unknown = await this.loadData();
+    const next = normalizeSettings(raw);
+    if (JSON.stringify(next) === JSON.stringify(previous)) return;
+    this.settings = next;
+    this.language = resolveLanguage(next.language, this.navigatorLanguage());
+    if (next.metadataPath !== previous.metadataPath) {
+      await this.reloadMoodStore();
+    }
+    this.emitDataChange();
+  }
   async saveSettings(patch?: Partial<TimelineSettings>): Promise<void> {
     const previous = this.settings;
     const next = patch ? normalizeSettings({ ...previous, ...patch }) : previous;

@@ -3,6 +3,20 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.9.4] - 2027-01-01
+
+### Fixed（心情颜色改完后视图不跟着变、设置页跳回顶部）
+
+- **时间线筛选 chip 的颜色是打开视图那一刻写死的**，改完设置不会重绘 → 新增 `TimelineView.syncMoodColors()`，在每次 `refresh()` 里按 `settings.moodColors` 重新写入 chip 的 `--a-tl-mood-color`。
+- **筛选 chip 平时看不出颜色**（只有 hover / 选中才上色），等于少了一处图例 → chip 里加一个色点（`.a-tl-mood-chip-dot`），静默状态也显示当前配置色。
+- **近 7 天心情条的颜色太淡**（底色 20% + 细描边）→ 底色提到 30%、描边改 1.5px 实色，整格边框也带上心情色（今天仍用强调色）。
+- **改色后图例 / 日历 / 时间线不刷新**：外部改 `data.json`（同步、手改）现在会触发 `Plugin.onExternalSettingsChange()` → 重新读取设置并 `emitDataChange()`，已打开的视图立刻重绘。
+- **设置页选完颜色就跳回顶部**：原先每次 `change` 都重跑 `display()` 重建整个面板 → 改成**原地更新**图例 chip、取色器与 hex 文本（`applyMoodColors`），不再重建、不再丢滚动位置。
+- 版本 0.9.4；`main.js` 168,584 字节。（按约定：本轮**未打 tag、未发 Release**）
+
+### Tests
+
+- `views.test.ts` +1（改设置后筛选 chip 与日历图例实时变色；`fakePlugin` 补上真实的 `onDataChange` / `emitDataChange`）、`settings-tab.test.ts` +1（改色后复用同一批 DOM 节点、图例与 hex 同步更新）→ 23 个测试文件 / **276** 用例通过。
 ## [0.9.3] - 2027-01-01
 
 ### Added（心情颜色可自定义，来自 issue #1）

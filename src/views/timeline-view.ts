@@ -227,12 +227,15 @@ export class TimelineView extends ItemView {
     });
 
     const moodRow = filterBox.createDiv({ cls: 'a-tl-filter-row a-tl-mood-filter' });
+    this.moodButtons.clear();
     for (const option of MOOD_OPTIONS) {
       const btn = moodRow.createEl('button', {
         cls: 'a-tl-mood-chip',
-        text: option.emoji + ' ' + this.plugin.t(option.labelKey),
         attr: { type: 'button' },
       });
+      // the dot makes the chip double as a legend, so the configured colour is visible at rest
+      btn.createSpan({ cls: 'a-tl-mood-chip-dot' });
+      btn.createSpan({ cls: 'a-tl-mood-chip-label', text: option.emoji + ' ' + this.plugin.t(option.labelKey) });
       btn.setCssProps({ '--a-tl-mood-color': moodColor(option.score, this.plugin.settings.moodColors) });
       btn.addEventListener('click', () => {
         const active = this.filters.moods.includes(option.score);
@@ -344,6 +347,19 @@ export class TimelineView extends ItemView {
     setIcon(this.collapseBtn, this.collapsed ? 'chevron-down' : 'chevron-up');
   }
 
+  /**
+   * The filter chips are built once in buildLayout(), so their colours have to be re-applied
+   * whenever the mood colours change (otherwise they keep the colour from when the view opened).
+   */
+  private syncMoodColors(): void {
+    const colors = this.plugin.settings.moodColors;
+    for (const [score, btn] of this.moodButtons) {
+      const color = moodColor(score, colors);
+      btn.setCssProps({ '--a-tl-mood-color': color });
+      const dot = btn.querySelector('.a-tl-mood-chip-dot') as HTMLElement | null;
+      if (dot) dot.setCssStyles({ backgroundColor: color });
+    }
+  }
   private refresh(): void {
     // Static labels (title, filter captions, placeholders) are built once — rebuild them
     // when the interface language changed since the last render.
@@ -351,6 +367,7 @@ export class TimelineView extends ItemView {
       this.buildLayout();
       this.renderedLanguage = this.plugin.language;
     }
+    this.syncMoodColors();
     this.fillTagOptions();
     this.syncControls();
     this.renderTrend();

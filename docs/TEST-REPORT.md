@@ -1135,7 +1135,39 @@
 | 2026-12-21 | 追加 AT-TR-026 | v0.8.3：近 7 天心情条星期标签改英文（Sun…Sat）；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-027 | v0.8.4：英文星期改横向（去掉 vertical-rl），卡片 max-width 66px；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-028 | v0.8.5：字号统一到 Obsidian --font-ui-* 变量 + 字重变量；verify 26/26 |
+| 2027-01-01 | 追加 AT-TR-033 | v0.9.4：心情颜色实时生效（chip 色点 / 外部改 data.json 重载）+ 设置页不再跳回顶部；23 文件 / 276 用例、verify 26/26 |
 | 2027-01-01 | 追加 AT-TR-032 | v0.9.3：心情颜色可自定义（issue #1）；默认改绿→红；23 文件 / 274 用例、verify 26/26 |
 | 2027-01-01 | 追加 AT-TR-031 | v0.9.2：新建日记「随机 Banner」（RANDOM_BANNER_VALUE / randomBuiltinBanner / resolveDefaultBanner）；23 文件 / 270 用例、verify 26/26、实机两篇随机到 clouds 与 ink |
 | 2027-01-01 | 追加 AT-TR-030 | v0.9.1：审查修复 6 项（MoodStore 订阅 / 切语言 layout / 模板 banner / active file / fresh frontmatter / tag 单数）；23 文件 / 266 用例、verify 26/26 |
 | 2026-12-24 | 追加 AT-TR-029 | v0.9.0：心情标签同步到日记 tags（mergeMoodTags / setFrontmatterList / syncMoodLabelsToNote）；23 文件 / 261 用例、verify 26/26 |
+
+## 38. 心情颜色实时生效 + 设置页不跳回顶部（AT-TR-033）
+
+- 日期：2027-01-01 · 版本：v0.9.4
+
+### 38.1 现象（用户反馈）
+
+| 现象 | 原因 |
+| --- | --- |
+| 改完心情颜色，图例和日历没跟着变 | 时间线筛选 chip 的 `--a-tl-mood-color` 在 `buildLayout()` 里写死一次，之后改设置不会重写；外部改 `data.json` 也没有任何重载入口 |
+| 筛选 chip 平时看不出颜色 | CSS 只在 `:hover` / `.is-active` 用到 `--a-tl-mood-color` |
+| 近 7 天心情条颜色几乎看不见 | 底色 `color-mix` 只有 20%、描边 55% |
+| 设置页选完颜色点空白处退出后，回到页面顶部 | 每次 `change` 都 `.then(() => this.display())`，整页重建导致滚动位置丢失 |
+
+### 38.2 实现
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/views/timeline-view.ts` | 新增 `syncMoodColors()`，在 `refresh()` 开头重写全部筛选 chip 的颜色；chip 内加色点 `.a-tl-mood-chip-dot` |
+| `src/plugin.ts` | 新增 `onExternalSettingsChange()`：重读 `data.json`、归一化、变化则 `emitDataChange()` |
+| `src/settings-tab.ts` | 去掉 `display()` 重建，改成 `applyMoodColors()` 原地更新图例 chip / 取色器 / hex |
+| `styles.css` | `.a-tl-mood-chip-dot`、`.a-tl-mood-chip-label`；趋势格边框与圆点改用更浓的心情色 |
+
+### 38.3 执行结果（2027-01-01 13:45）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` / `vitest run` | ✅ 23 文件 / **276** 用例通过（+2） |
+| `node build.mjs` | ✅ `main.js` 168,584 字节 |
+| 测试库 `npm run vault:sync` + `npm run vault:verify` | ✅ 26/26（在干净克隆上自检；工作副本里有用户自己新增的 `2027/01/2027-01-01.md` 与 1 条心情，属预期外内容） |
+| 实机（Obsidian 1.16.2） | ✅ 不重载直接把 `moodColors['2']` 改成 `#00a0ff`：日历头图例第 5 点、时间线「很棒」chip 色点、12-20 轨道节点与卡片 pill 同时变蓝；还原后重载恢复用户自己的 `#a21144` |

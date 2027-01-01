@@ -2161,12 +2161,14 @@ var TimelineView = class extends import_obsidian3.ItemView {
       this.renderList();
     });
     const moodRow = filterBox.createDiv({ cls: "a-tl-filter-row a-tl-mood-filter" });
+    this.moodButtons.clear();
     for (const option of MOOD_OPTIONS) {
       const btn = moodRow.createEl("button", {
         cls: "a-tl-mood-chip",
-        text: option.emoji + " " + this.plugin.t(option.labelKey),
         attr: { type: "button" }
       });
+      btn.createSpan({ cls: "a-tl-mood-chip-dot" });
+      btn.createSpan({ cls: "a-tl-mood-chip-label", text: option.emoji + " " + this.plugin.t(option.labelKey) });
       btn.setCssProps({ "--a-tl-mood-color": moodColor(option.score, this.plugin.settings.moodColors) });
       btn.addEventListener("click", () => {
         const active = this.filters.moods.includes(option.score);
@@ -2262,11 +2264,25 @@ var TimelineView = class extends import_obsidian3.ItemView {
     this.collapseBtn.setAttribute("aria-expanded", this.collapsed ? "false" : "true");
     (0, import_obsidian3.setIcon)(this.collapseBtn, this.collapsed ? "chevron-down" : "chevron-up");
   }
+  /**
+   * The filter chips are built once in buildLayout(), so their colours have to be re-applied
+   * whenever the mood colours change (otherwise they keep the colour from when the view opened).
+   */
+  syncMoodColors() {
+    const colors = this.plugin.settings.moodColors;
+    for (const [score, btn] of this.moodButtons) {
+      const color = moodColor(score, colors);
+      btn.setCssProps({ "--a-tl-mood-color": color });
+      const dot = btn.querySelector(".a-tl-mood-chip-dot");
+      if (dot) dot.setCssStyles({ backgroundColor: color });
+    }
+  }
   refresh() {
     if (this.renderedLanguage !== this.plugin.language) {
       this.buildLayout();
       this.renderedLanguage = this.plugin.language;
     }
+    this.syncMoodColors();
     this.fillTagOptions();
     this.syncControls();
     this.renderTrend();
@@ -2955,14 +2971,28 @@ var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
     heading("settings.data");
     new import_obsidian6.Setting(containerEl).setName(t("settings.legend")).setDesc(t("settings.legendDesc"));
     const legend = containerEl.createDiv({ cls: "a-tl-settings-legend" });
+    const legendChips = /* @__PURE__ */ new Map();
     for (const option of MOOD_OPTIONS) {
       const chip = legend.createDiv({ cls: "a-tl-legend-chip" });
       chip.setCssProps({ "--a-tl-mood-color": moodColor(option.score, settings.moodColors) });
       chip.createSpan({ cls: "a-tl-legend-dot" });
       chip.createSpan({ cls: "a-tl-legend-label", text: this.plugin.t(option.labelKey) });
+      legendChips.set(option.score, chip);
     }
     new import_obsidian6.Setting(containerEl).setName(t("settings.moodColors")).setDesc(t("settings.moodColorsDesc"));
     const colorEditor = containerEl.createDiv({ cls: "a-tl-mood-colors" });
+    const swatches = /* @__PURE__ */ new Map();
+    const applyMoodColors = (colors) => {
+      for (const option of MOOD_OPTIONS) {
+        const color = moodColor(option.score, colors);
+        legendChips.get(option.score)?.setCssProps({ "--a-tl-mood-color": color });
+        const swatch = swatches.get(option.score);
+        if (!swatch) continue;
+        swatch.item.setCssProps({ "--a-tl-mood-color": color });
+        swatch.input.value = color;
+        swatch.hex.textContent = color;
+      }
+    };
     for (const option of MOOD_OPTIONS) {
       const color = moodColor(option.score, settings.moodColors);
       const item = colorEditor.createDiv({ cls: "a-tl-mood-color-item" });
@@ -2977,10 +3007,12 @@ var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
       });
       input.value = color;
       item.createSpan({ cls: "a-tl-mood-color-label", text: option.emoji + " " + t(option.labelKey) });
-      item.createSpan({ cls: "a-tl-mood-color-hex", text: color });
+      const hex = item.createSpan({ cls: "a-tl-mood-color-hex", text: color });
+      swatches.set(option.score, { item, input, hex });
       input.addEventListener("change", () => {
         const next = normalizeHexColor(input.value) ?? DEFAULT_MOOD_COLORS[option.score];
-        void this.plugin.saveSettings({ moodColors: { ...settings.moodColors, [option.score]: next } }).then(() => this.display());
+        const colors = { ...this.plugin.settings.moodColors, [option.score]: next };
+        void this.plugin.saveSettings({ moodColors: colors }).then(() => applyMoodColors(this.plugin.settings.moodColors));
       });
     }
     const colorResetRow = containerEl.createDiv({ cls: "a-tl-mood-colors-reset" });
@@ -2990,7 +3022,7 @@ var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
       attr: { type: "button" }
     });
     colorResetBtn.addEventListener("click", () => {
-      void this.plugin.saveSettings({ moodColors: { ...DEFAULT_MOOD_COLORS } }).then(() => this.display());
+      void this.plugin.saveSettings({ moodColors: { ...DEFAULT_MOOD_COLORS } }).then(() => applyMoodColors(this.plugin.settings.moodColors));
     });
     new import_obsidian6.Setting(containerEl).setName(t("settings.metadataPath")).setDesc(t("settings.metadataPathDesc")).addText((text) => {
       text.setPlaceholder("Timeline/timeline-metadata.json").setValue(settings.metadataPath);
@@ -3186,6 +3218,22 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
   async loadSettings() {
     const raw = await this.loadData();
     this.settings = normalizeSettings(raw);
+  }
+  /**
+   * `data.json` was changed on disk by something other than this plugin (Sync, a manual edit, …).
+   * Reload the settings and repaint the open views so the new colours / options take effect.
+   */
+  async onExternalSettingsChange() {
+    const previous = this.settings;
+    const raw = await this.loadData();
+    const next = normalizeSettings(raw);
+    if (JSON.stringify(next) === JSON.stringify(previous)) return;
+    this.settings = next;
+    this.language = resolveLanguage(next.language, this.navigatorLanguage());
+    if (next.metadataPath !== previous.metadataPath) {
+      await this.reloadMoodStore();
+    }
+    this.emitDataChange();
   }
   async saveSettings(patch) {
     const previous = this.settings;

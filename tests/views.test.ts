@@ -23,6 +23,7 @@ function mood(score: MoodScore): MoodRecord {
 }
 
 function fakePlugin(index: JournalIndex, moods: Record<string, MoodRecord>, language: ResolvedLanguage = 'zh') {
+  const listeners: Array<() => void> = [];
   const plugin: any = {
     settings: normalizeSettings({}),
     language,
@@ -34,7 +35,16 @@ function fakePlugin(index: JournalIndex, moods: Record<string, MoodRecord>, lang
     },
     t: (key: string, vars?: Record<string, string | number>) => translate(language, key, vars),
     moodLabel: (score: MoodScore) => translate(language, 'mood.' + (score === -2 ? 'awful' : score === -1 ? 'bad' : score === 0 ? 'neutral' : score === 1 ? 'good' : 'great')),
-    onDataChange: () => () => undefined,
+    onDataChange: (listener: () => void) => {
+      listeners.push(listener);
+      return () => {
+        const at = listeners.indexOf(listener);
+        if (at >= 0) listeners.splice(at, 1);
+      };
+    },
+    emitDataChange: () => {
+      for (const listener of [...listeners]) listener();
+    },
     resolveCoverUrl: () => null,
     handleDateClick: vi.fn(),
     openMoodModal: vi.fn(),
@@ -616,5 +626,41 @@ describe('TimelineView (UI interactions)', () => {
     expect(recordBtn.textContent).not.toContain('记录今日心情');
     recordBtn.click();
     expect(plugin.openMoodModal).toHaveBeenCalledWith('2026-12-19');
+  });
+});
+
+describe('mood colours follow the settings live', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 19, 10, 0, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('recolours the timeline filter chips and the calendar legend after a settings change', async () => {
+    const index = new JournalIndex();
+    index.replaceAll([makeEntry('2026-12-19')]);
+    const plugin = fakePlugin(index, { '2026-12-19': mood(2) });
+    const view = new TimelineView({} as never, plugin);
+    await view.onOpen();
+    const calendar = new CalendarView({} as never, plugin);
+    await calendar.onOpen();
+
+    const chip = [...view.contentEl.querySelectorAll('.a-tl-mood-chip')].find((el) =>
+      el.textContent?.includes('很棒'),
+    ) as HTMLElement;
+    const chipDot = chip.querySelector('.a-tl-mood-chip-dot') as HTMLElement;
+    expect(chip.style.getPropertyValue('--a-tl-mood-color')).toBe('#d9534f');
+    expect(chipDot.style.backgroundColor).toBe('rgb(217, 83, 79)');
+
+    plugin.settings.moodColors = { ...plugin.settings.moodColors, 2: '#123456' };
+    plugin.emitDataChange();
+
+    expect(chip.style.getPropertyValue('--a-tl-mood-color')).toBe('#123456');
+    expect(chipDot.style.backgroundColor).toBe('rgb(18, 52, 86)');
+    const legendDots = [...calendar.contentEl.querySelectorAll('.a-tl-cal-legend-item .a-tl-legend-dot')] as HTMLElement[];
+    expect(legendDots).toHaveLength(5);
+    expect(legendDots[4].style.backgroundColor).toBe('rgb(18, 52, 86)');
   });
 });
