@@ -131,3 +131,4 @@ git checkout -- .          # 还原笔记、心情元数据、设置
 | 2027-01-01 | 清理与插件测试无关的开发脚手架：删除 `scripts/`、`package.json`、`README.md`（说明文档归档到插件仓库 `docs/TEST-VAULT.md`）；同步/自检脚本挪到插件仓库 `tools/vault/`，命令改为 `npm run vault:sync` / `npm run vault:verify` |
 | 2027-01-01 | 顺便修掉 v0.6.3 那次 UI 测试误输入留下的夹具污染：`2025/12/2025-12-20.md` 正文恢复了原句（重复插入的乱码文字删掉） |
 | 2027-01-01 | 同步插件 v0.9.2：新建日记「随机 Banner」（defaultBanner 下拉新增「随机」）；实机验证后夹具与 data.json 已还原 |
+| 2027-01-01 | 同步插件 v0.9.3：心情颜色可自定义（默认改「绿→红」）；实机验证后 data.json 已还原 |

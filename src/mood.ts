@@ -8,20 +8,54 @@ export interface MoodOption {
   emoji: string;
 }
 
+/** Default colour per mood level: green (awful) → red (great). Users can override in settings. */
+export const DEFAULT_MOOD_COLORS: Record<MoodScore, string> = {
+  [-2]: '#2e9d5b',
+  [-1]: '#7cb342',
+  [0]: '#9aa0a6',
+  [1]: '#e8913a',
+  [2]: '#d9534f',
+};
+
 export const MOOD_OPTIONS: readonly MoodOption[] = [
-  { score: -2, labelKey: 'mood.awful', color: '#d9534f', emoji: '😞' },
-  { score: -1, labelKey: 'mood.bad', color: '#e8913a', emoji: '😕' },
-  { score: 0, labelKey: 'mood.neutral', color: '#9aa0a6', emoji: '😐' },
-  { score: 1, labelKey: 'mood.good', color: '#7cb342', emoji: '🙂' },
-  { score: 2, labelKey: 'mood.great', color: '#2e9d5b', emoji: '😄' },
+  { score: -2, labelKey: 'mood.awful', color: DEFAULT_MOOD_COLORS[-2], emoji: '😞' },
+  { score: -1, labelKey: 'mood.bad', color: DEFAULT_MOOD_COLORS[-1], emoji: '😕' },
+  { score: 0, labelKey: 'mood.neutral', color: DEFAULT_MOOD_COLORS[0], emoji: '😐' },
+  { score: 1, labelKey: 'mood.good', color: DEFAULT_MOOD_COLORS[1], emoji: '🙂' },
+  { score: 2, labelKey: 'mood.great', color: DEFAULT_MOOD_COLORS[2], emoji: '😄' },
 ];
+
+const HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+/** Normalise `#rgb` / `#rrggbb` to lower-case `#rrggbb`; null when the value is not a hex colour. */
+export function normalizeHexColor(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!HEX_COLOR_RE.test(trimmed)) return null;
+  let hex = trimmed.slice(1).toLowerCase();
+  if (hex.length === 3) hex = hex.split('').map((char) => char + char).join('');
+  return '#' + hex;
+}
+
+/** Fill a (possibly partial / invalid) colour map with the defaults. */
+export function normalizeMoodColors(raw: unknown): Record<MoodScore, string> {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const result: Record<MoodScore, string> = { ...DEFAULT_MOOD_COLORS };
+  for (const option of MOOD_OPTIONS) {
+    const value = normalizeHexColor(source[String(option.score)]);
+    if (value) result[option.score] = value;
+  }
+  return result;
+}
 
 export function isMoodScore(value: unknown): value is MoodScore {
   return value === -2 || value === -1 || value === 0 || value === 1 || value === 2;
 }
 
-export function moodColor(score: MoodScore): string {
-  return MOOD_OPTIONS.find((option) => option.score === score)?.color ?? '#9aa0a6';
+/** Colour for a mood level, preferring the user's configured map and falling back to the defaults. */
+export function moodColor(score: MoodScore, colors?: Partial<Record<MoodScore, string>> | null): string {
+  const custom = colors ? normalizeHexColor(colors[score]) : null;
+  return custom ?? DEFAULT_MOOD_COLORS[score] ?? '#9aa0a6';
 }
 
 export function moodOption(score: MoodScore): MoodOption {

@@ -1,6 +1,7 @@
 import type { LanguageSetting, MoodMarkerStyle, TimelineSettings, WeekStart } from './types';
 import { normalizeFolder, normalizeVaultPath } from './paths';
 import { RANDOM_BANNER_VALUE, canonicalBannerRef } from './builtin-banners';
+import { DEFAULT_MOOD_COLORS, normalizeMoodColors } from './mood';
 
 export const DEFAULT_SETTINGS: TimelineSettings = {
   dailyFolder: 'Timeline/Daily',
@@ -12,6 +13,7 @@ export const DEFAULT_SETTINGS: TimelineSettings = {
   metadataPath: 'Timeline/timeline-metadata.json',
   showCalendarMood: true,
   moodMarkerStyle: 'dot',
+  moodColors: { ...DEFAULT_MOOD_COLORS },
   showNoteCountBadge: true,
   showExcerpt: true,
   showCover: true,
@@ -58,6 +60,7 @@ export function normalizeSettings(input: unknown): TimelineSettings {
     metadataPath: metadataPath || DEFAULT_SETTINGS.metadataPath,
     showCalendarMood: asBoolean(raw.showCalendarMood, DEFAULT_SETTINGS.showCalendarMood),
     moodMarkerStyle,
+    moodColors: normalizeMoodColors(raw.moodColors),
     showNoteCountBadge: asBoolean(raw.showNoteCountBadge, DEFAULT_SETTINGS.showNoteCountBadge),
     showExcerpt: asBoolean(raw.showExcerpt, DEFAULT_SETTINGS.showExcerpt),
     showCover: asBoolean(raw.showCover, DEFAULT_SETTINGS.showCover),

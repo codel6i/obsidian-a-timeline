@@ -1916,3 +1916,54 @@
 .a-tl-download-anchor {
   display: none;
 }
+
+/* ---- settings: mood colour editor ---- */
+.a-tl-mood-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+
+.a-tl-mood-color-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+}
+
+.a-tl-mood-color-item::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--a-tl-mood-color, var(--text-muted));
+}
+
+.a-tl-mood-color-input {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.a-tl-mood-color-label {
+  font-size: var(--font-ui-small);
+}
+
+.a-tl-mood-color-hex {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.a-tl-mood-colors-reset {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 16px;
+}

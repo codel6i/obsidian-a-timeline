@@ -3,6 +3,22 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.9.3] - 2027-01-01
+
+### Added（心情颜色可自定义，来自 issue #1）
+
+- 设置里新增**「心情颜色」**：五级心情各一个取色器（`<input type="color">`）+ 十六进制值显示 + 「恢复默认颜色」按钮。
+- **默认配色改为「绿 → 红」**（issue #1 的要求）：很糟 `#2e9d5b`（绿）、不好 `#7cb342`（浅绿）、一般 `#9aa0a6`（灰）、不错 `#e8913a`（橙）、很棒 `#d9534f`（红）——正好是旧配色的反向。
+- 受影响的显示统一走一个来源：`settings.moodColors` → `moodColor(score, colors)`；覆盖图例（设置页 + 日历头）、日历色点 / 色条、心情弹窗卡片外框、时间线筛选 chip / 近 7 天趋势点 / 轨道节点 / 卡片心情 pill。
+  - `src/mood.ts`：`DEFAULT_MOOD_COLORS`、`normalizeHexColor()`（`#rgb`/`#rrggbb`，非法返回 null）、`normalizeMoodColors()`、`moodColor(score, colors?)`。
+  - `src/types.ts` / `src/settings.ts`：`TimelineSettings.moodColors`（默认 = 新调色板；`normalizeSettings` 合并用户值，非法值回落默认）。
+  - `src/views/calendar-view.ts`、`src/views/timeline-view.ts`、`src/modals/mood-modal.ts`、`src/settings-tab.ts`：全部改读 `plugin.settings.moodColors`。
+  - `src/i18n.ts`：新增 `settings.moodColors` / `moodColorsDesc` / `moodColorsReset` / `moodColorAria`（zh/en，187 词条）；`styles.css` 新增 `.a-tl-mood-colors*` 样式。
+- 版本 0.9.3；`main.js` 166,425 字节。（按约定：本轮**未打 tag、未发 Release**）
+
+### Tests
+
+- `mood-store.test.ts` +1（`normalizeHexColor` / `normalizeMoodColors` / `moodColor` 自定义覆盖）、`settings.test.ts` +1（默认调色板 + 非法值回落）、`views.test.ts` +1（配置色驱动轨道节点与日历图例；旧断言 `#2e9d5b` → `#d9534f`）、`settings-tab.test.ts` +1（5 个取色器 + 保存 + 恢复默认）→ 23 个测试文件 / **274** 用例通过。
 ## [0.9.2] - 2027-01-01
 
 ### Added（新建日记「随机 Banner」）

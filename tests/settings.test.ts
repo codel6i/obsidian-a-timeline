@@ -75,6 +75,22 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ defaultBanner: ' RANDOM ' }).defaultBanner).toBe('random');
   });
 
+  it('defaults the mood palette to green→red and merges overrides', () => {
+    expect(normalizeSettings({}).moodColors).toEqual({
+      '-2': '#2e9d5b',
+      '-1': '#7cb342',
+      '0': '#9aa0a6',
+      '1': '#e8913a',
+      '2': '#d9534f',
+    });
+    const custom = normalizeSettings({ moodColors: { '-2': '#0F0', '2': '#FF0000', '1': 'nope' } }).moodColors;
+    expect(custom[-2]).toBe('#00ff00');
+    expect(custom[2]).toBe('#ff0000');
+    expect(custom[1]).toBe('#e8913a');
+    expect(custom[0]).toBe('#9aa0a6');
+    expect(normalizeSettings({ moodColors: 'bad' }).moodColors['-2']).toBe('#2e9d5b');
+  });
+
   it('trims strings', () => {
     const settings = normalizeSettings({ dateFormat: '  YYYY/MM/DD  ', dateField: '  created ' });
     expect(settings.dateFormat).toBe('YYYY/MM/DD');

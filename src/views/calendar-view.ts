@@ -184,7 +184,7 @@ export class CalendarView extends ItemView {
         attr: { 'aria-label': label, title: label },
       });
       const dot = item.createSpan({ cls: 'a-tl-legend-dot' });
-      dot.setCssStyles({ backgroundColor: option.color });
+      dot.setCssStyles({ backgroundColor: moodColor(option.score, this.plugin.settings.moodColors) });
     }
   }
 
@@ -250,11 +250,11 @@ export class CalendarView extends ItemView {
       const moodLabel = this.plugin.t('cal.moodTooltip') + ': ' + this.plugin.moodLabel(mood.score);
       if (settings.moodMarkerStyle === 'bar') {
         const bar = el.createDiv({ cls: 'a-tl-cal-mood-bar' });
-        bar.setCssStyles({ backgroundColor: moodColor(mood.score) });
+        bar.setCssStyles({ backgroundColor: moodColor(mood.score, settings.moodColors) });
         bar.setAttribute('aria-label', moodLabel);
       } else {
         const dot = el.createDiv({ cls: 'a-tl-cal-mood-dot' });
-        dot.setCssStyles({ backgroundColor: moodColor(mood.score) });
+        dot.setCssStyles({ backgroundColor: moodColor(mood.score, settings.moodColors) });
         dot.setAttribute('aria-label', moodLabel);
       }
     }

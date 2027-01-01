@@ -557,7 +557,7 @@ describe('TimelineView (UI interactions)', () => {
     expect(todayItem.classList.contains('is-today')).toBe(true);
     const todayNode = todayItem.querySelector('.a-tl-rail-node') as HTMLElement;
     expect(todayNode.classList.contains('has-mood')).toBe(true);
-    expect(todayNode.style.getPropertyValue('--a-tl-mood-color')).toBe('#2e9d5b');
+    expect(todayNode.style.getPropertyValue('--a-tl-mood-color')).toBe('#d9534f');
     // node offset is driven by the diary word count (maxWords=60)
     expect(todayNode.style.getPropertyValue('--a-tl-node-shift')).toBe('40px');
     const smallerNode = items[1].querySelector('.a-tl-rail-node') as HTMLElement;
@@ -574,6 +574,22 @@ describe('TimelineView (UI interactions)', () => {
     input.value = '2026-11-02';
     input.dispatchEvent(new Event('input'));
     expect(view.contentEl.querySelectorAll('.a-tl-rail-item')).toHaveLength(1);
+  });
+
+  it('honours configured mood colours in the rail node and the calendar legend', async () => {
+    const index = new JournalIndex();
+    index.replaceAll([makeEntry('2026-12-19', { wordCount: 60 })]);
+    const plugin = fakePlugin(index, { '2026-12-19': mood(2) });
+    plugin.settings.moodColors = { ...plugin.settings.moodColors, 2: '#123456' };
+    const view = new TimelineView({} as never, plugin);
+    await view.onOpen();
+    (view.contentEl.querySelector('.a-tl-mode-btn') as HTMLElement).click();
+    const node = view.contentEl.querySelector('.a-tl-rail-node.has-mood') as HTMLElement;
+    expect(node.style.getPropertyValue('--a-tl-mood-color')).toBe('#123456');
+    const calendar = new CalendarView({} as never, plugin);
+    await calendar.onOpen();
+    const dots = [...calendar.contentEl.querySelectorAll('.a-tl-cal-legend-item .a-tl-legend-dot')] as HTMLElement[];
+    expect(dots[4].style.backgroundColor).toBe('rgb(18, 52, 86)');
   });
 
   it('restores the timeline view mode from localStorage and switches back to list', async () => {

@@ -52,7 +52,7 @@ Turn a folder of daily notes into a calendar, a searchable timeline and a mood t
 
 <img src="docs/images/search.gif" alt="搜索与筛选" width="820">
 
-**5 · 设置** — 界面语言、每周起始日、日记目录与日期格式、模板、默认 Banner、显示开关
+**5 · 设置** — 界面语言、每周起始日、日记目录与日期格式、模板、默认 Banner、**心情颜色**、显示开关
 
 <img src="docs/images/settings.png" alt="设置页" width="560">
 

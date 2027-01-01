@@ -6,6 +6,8 @@ import {
   isMoodScore,
   moodColor,
   moodOption,
+  normalizeHexColor,
+  normalizeMoodColors,
   normalizeMoodRecord,
   parseMoodMetadata,
   serializeMoodMetadata,
@@ -37,6 +39,25 @@ describe('mood helpers', () => {
     expect(MOOD_OPTIONS.map((o) => o.score)).toEqual([-2, -1, 0, 1, 2]);
     expect(new Set(MOOD_OPTIONS.map((o) => o.color)).size).toBe(5);
     for (const option of MOOD_OPTIONS) expect(option.color).toMatch(/^#/);
+  });
+
+  it('accepts user-configured mood colours (with normalisation)', () => {
+    expect(moodColor(2, { 2: '#123456' })).toBe('#123456');
+    expect(moodColor(2)).toBe('#d9534f');
+    expect(moodColor(2, { 2: 'not-a-colour' })).toBe('#d9534f');
+    expect(normalizeHexColor(' #ABC ')).toBe('#aabbcc');
+    expect(normalizeHexColor('#00ff00')).toBe('#00ff00');
+    expect(normalizeHexColor('red')).toBeNull();
+    expect(normalizeHexColor('')).toBeNull();
+    expect(normalizeHexColor(null)).toBeNull();
+    expect(normalizeMoodColors({ 2: '#123456' })).toEqual({
+      '-2': '#2e9d5b',
+      '-1': '#7cb342',
+      '0': '#9aa0a6',
+      '1': '#e8913a',
+      '2': '#123456',
+    });
+    expect(normalizeMoodColors(null)[2]).toBe('#d9534f');
   });
 
   it('validates mood scores', () => {

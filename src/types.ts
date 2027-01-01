@@ -36,6 +36,9 @@ export type LanguageSetting = 'auto' | 'zh' | 'en';
 export type ResolvedLanguage = 'zh' | 'en';
 export type MoodMarkerStyle = 'dot' | 'bar';
 
+/** Hex colour (`#rrggbb`) per mood level — configurable in settings. */
+export type MoodColorMap = Record<MoodScore, string>;
+
 export interface TimelineSettings {
   dailyFolder: string;
   dateFormat: string;
@@ -46,6 +49,8 @@ export interface TimelineSettings {
   metadataPath: string;
   showCalendarMood: boolean;
   moodMarkerStyle: MoodMarkerStyle;
+  /** Colour used for each mood level (legend, calendar dots/bars, modal outline, pills). */
+  moodColors: MoodColorMap;
   showNoteCountBadge: boolean;
   showExcerpt: boolean;
   showCover: boolean;

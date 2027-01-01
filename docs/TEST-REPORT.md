@@ -1061,6 +1061,46 @@
 | 再点 2026-12-17 → 创建 | ✅ 生成 `2026-12-17.md`，`banner: "a-timeline:ink"`（与上一篇不同 → 确实每次随机） |
 | 清理 | 删掉两篇新建日记、`git checkout` 回 `data.json`（`defaultBanner` 恢复为未设置）→ `npm run vault:verify` 26/26、`git status` 干净 |
 
+## 37. 心情颜色自定义（issue #1）（AT-TR-032）
+
+- 日期：2027-01-01 · 版本：v0.9.3
+
+### 37.1 需求（GitHub issue #1，caomei2015）
+
+| 点 | 内容 |
+| --- | --- |
+| 核心 | 五级心情颜色可由用户自行设置 |
+| 默认 | 改成「绿 → 红」：很糟=绿、不好=浅绿、一般=灰、不错=橙、很棒=红 |
+| 生效范围 | 图例（设置页 + 日历头）、日历色点 / 色条、心情弹窗卡片外框；以及所有用心情色的地方（时间线筛选 chip / 趋势点 / 轨道节点 / 卡片 pill） |
+
+### 37.2 实现
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/mood.ts` | `DEFAULT_MOOD_COLORS`（新默认 绿→红）、`normalizeHexColor`、`normalizeMoodColors`、`moodColor(score, colors?)` |
+| `src/types.ts` | `MoodColorMap` + `TimelineSettings.moodColors` |
+| `src/settings.ts` | 默认值 + `normalizeSettings` 合并/校验 |
+| `src/settings-tab.ts` | 「心情颜色」5 个取色器 + hex + 「恢复默认颜色」 |
+| `src/views/calendar-view.ts` / `timeline-view.ts` / `modals/mood-modal.ts` | 全部改用 `settings.moodColors` |
+| `src/i18n.ts` / `styles.css` | 4 个新词条（187 条）；`.a-tl-mood-colors*` 样式 |
+
+### 37.3 执行结果（2027-01-01 13:05）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` / `vitest run` | ✅ 23 文件 / **274** 用例通过（+4） |
+| `node build.mjs` | ✅ `main.js` 166,425 字节 |
+| 测试库 `npm run vault:sync` + `npm run vault:verify` | ✅ 26/26 |
+
+### 37.4 测试库实机验证（Obsidian 1.16.2 + v0.9.3）
+
+| 步骤 | 结果 |
+| --- | --- |
+| 装 0.9.3 → 打开日历 2026年12月 | ✅ 默认配色已换成绿→红：12-20（很棒）红点、12-19 / 12-18（不错）橙点、12-16（一般）灰点、12-1（很糟）绿点；头部 5 色图例同色 |
+| 设置 → A Timeline → 数据 →「心情颜色」 | ✅ 5 个取色器（很糟 #2e9d5b / 不好 #7cb342 / 一般 #9aa0a6 / 不错 #e8913a / 很棒 #d9534f）+「恢复默认颜色」按钮 |
+| 把 `moodColors['2']` 改成 `#0000ff`（写进 data.json 后重载） | ✅ 头部图例第 5 个点变蓝、日历 12-20 的色点变蓝（其余等级不变） |
+| 清理 | `git checkout` 还原 `data.json` → `verify` 26/26、vault 干净 |
+
 ---
 
 ### 变更记录（本文件）
@@ -1095,6 +1135,7 @@
 | 2026-12-21 | 追加 AT-TR-026 | v0.8.3：近 7 天心情条星期标签改英文（Sun…Sat）；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-027 | v0.8.4：英文星期改横向（去掉 vertical-rl），卡片 max-width 66px；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-028 | v0.8.5：字号统一到 Obsidian --font-ui-* 变量 + 字重变量；verify 26/26 |
+| 2027-01-01 | 追加 AT-TR-032 | v0.9.3：心情颜色可自定义（issue #1）；默认改绿→红；23 文件 / 274 用例、verify 26/26 |
 | 2027-01-01 | 追加 AT-TR-031 | v0.9.2：新建日记「随机 Banner」（RANDOM_BANNER_VALUE / randomBuiltinBanner / resolveDefaultBanner）；23 文件 / 270 用例、verify 26/26、实机两篇随机到 clouds 与 ink |
 | 2027-01-01 | 追加 AT-TR-030 | v0.9.1：审查修复 6 项（MoodStore 订阅 / 切语言 layout / 模板 banner / active file / fresh frontmatter / tag 单数）；23 文件 / 266 用例、verify 26/26 |
 | 2026-12-24 | 追加 AT-TR-029 | v0.9.0：心情标签同步到日记 tags（mergeMoodTags / setFrontmatterList / syncMoodLabelsToNote）；23 文件 / 261 用例、verify 26/26 |

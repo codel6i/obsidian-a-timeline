@@ -82,4 +82,26 @@ describe('ATimelineSettingTab', () => {
     banner.dispatchEvent(new Event('change'));
     expect(plugin.saveSettings).toHaveBeenCalledWith({ defaultBanner: 'random' });
   });
+  it('renders five mood colour pickers and saves a chosen colour', () => {
+    const plugin = makePlugin();
+    const tab = new ATimelineSettingTab({} as never, plugin as never);
+    tab.display();
+    const inputs = [...tab.containerEl.querySelectorAll('input[type="color"]')] as HTMLInputElement[];
+    expect(inputs).toHaveLength(5);
+    expect(inputs[0].value).toBe('#2e9d5b');
+    expect(inputs[4].value).toBe('#d9534f');
+    inputs[4].value = '#123456';
+    inputs[4].dispatchEvent(new Event('change'));
+    expect(plugin.saveSettings).toHaveBeenCalledWith({
+      moodColors: { '-2': '#2e9d5b', '-1': '#7cb342', '0': '#9aa0a6', '1': '#e8913a', '2': '#123456' },
+    });
+    const reset = [...tab.containerEl.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('恢复默认颜色'),
+    ) as HTMLButtonElement;
+    expect(reset).toBeTruthy();
+    reset.click();
+    expect(plugin.saveSettings).toHaveBeenCalledWith({
+      moodColors: { '-2': '#2e9d5b', '-1': '#7cb342', '0': '#9aa0a6', '1': '#e8913a', '2': '#d9534f' },
+    });
+  });
 });

@@ -233,7 +233,7 @@ export class TimelineView extends ItemView {
         text: option.emoji + ' ' + this.plugin.t(option.labelKey),
         attr: { type: 'button' },
       });
-      btn.setCssProps({ '--a-tl-mood-color': option.color });
+      btn.setCssProps({ '--a-tl-mood-color': moodColor(option.score, this.plugin.settings.moodColors) });
       btn.addEventListener('click', () => {
         const active = this.filters.moods.includes(option.score);
         const moods = active
@@ -420,7 +420,7 @@ export class TimelineView extends ItemView {
       if (point.date === today) day.addClass('is-today');
       if (mood) {
         day.addClass('has-mood');
-        day.setCssProps({ '--a-tl-mood-color': moodColor(mood.score) });
+        day.setCssProps({ '--a-tl-mood-color': moodColor(mood.score, this.plugin.settings.moodColors) });
       }
       // The 7-day strip uses short English weekday names (Mon/Tue/…) in every language:
       // they stay readable in the narrow vertical label.
@@ -609,7 +609,7 @@ export class TimelineView extends ItemView {
     const mood = this.plugin.moods.getRecord(entry.date);
     if (mood) {
       node.addClass('has-mood');
-      node.setCssProps({ '--a-tl-mood-color': moodColor(mood.score) });
+      node.setCssProps({ '--a-tl-mood-color': moodColor(mood.score, this.plugin.settings.moodColors) });
     }
 
     const content = item.createDiv({ cls: 'a-tl-rail-content' });
@@ -669,9 +669,9 @@ export class TimelineView extends ItemView {
     if (mood) {
       const option = moodOption(mood.score);
       const pill = meta.createSpan({ cls: 'a-tl-mood-pill' });
-      pill.setCssProps({ '--a-tl-mood-color': moodColor(mood.score) });
+      pill.setCssProps({ '--a-tl-mood-color': moodColor(mood.score, this.plugin.settings.moodColors) });
       const dot = pill.createSpan({ cls: 'a-tl-mood-dot' });
-      dot.setCssStyles({ backgroundColor: moodColor(mood.score) });
+      dot.setCssStyles({ backgroundColor: moodColor(mood.score, this.plugin.settings.moodColors) });
       pill.createSpan({ text: option.emoji + ' ' + this.plugin.t(option.labelKey) });
     }
     for (const tag of entry.tags) {

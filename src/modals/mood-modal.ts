@@ -1,7 +1,7 @@
 import { App, Modal, Notice, setIcon } from 'obsidian';
 import type ATimelinePlugin from '../plugin';
 import { formatIsoForDisplay } from '../date-utils';
-import { MOOD_OPTIONS, isMoodScore } from '../mood';
+import { MOOD_OPTIONS, isMoodScore, moodColor } from '../mood';
 import type { MoodScore } from '../types';
 
 export class MoodModal extends Modal {
@@ -35,7 +35,7 @@ export class MoodModal extends Modal {
         cls: 'a-tl-mood-option',
         attr: { type: 'button', 'aria-pressed': selected ? 'true' : 'false', title: this.plugin.t(option.labelKey) },
       });
-      btn.setCssProps({ '--a-tl-mood-color': option.color });
+      btn.setCssProps({ '--a-tl-mood-color': moodColor(option.score, this.plugin.settings.moodColors) });
       btn.createSpan({ cls: 'a-tl-mood-option-emoji', text: option.emoji });
       btn.createSpan({ cls: 'a-tl-mood-option-label', text: this.plugin.t(option.labelKey) });
       if (selected) btn.addClass('is-selected');

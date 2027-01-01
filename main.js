@@ -188,61 +188,6 @@ function resolveDefaultBanner(setting, random = Math.random) {
   return value.toLowerCase() === RANDOM_BANNER_VALUE ? randomBuiltinBanner(random) : value;
 }
 
-// src/settings.ts
-var DEFAULT_SETTINGS = {
-  dailyFolder: "Timeline/Daily",
-  dateFormat: "YYYY-MM-DD",
-  dateField: "date",
-  templatePath: "",
-  weekStart: "monday",
-  language: "auto",
-  metadataPath: "Timeline/timeline-metadata.json",
-  showCalendarMood: true,
-  moodMarkerStyle: "dot",
-  showNoteCountBadge: true,
-  showExcerpt: true,
-  showCover: true,
-  showOnThisDay: true,
-  timelinePageSize: 50,
-  confirmCreate: true,
-  defaultBanner: ""
-};
-function asBoolean(value, fallback) {
-  return typeof value === "boolean" ? value : fallback;
-}
-function asString(value, fallback) {
-  return typeof value === "string" ? value.trim() : fallback;
-}
-function normalizeSettings(input) {
-  const raw = input && typeof input === "object" && !Array.isArray(input) ? input : {};
-  const language = raw.language === "zh" || raw.language === "en" || raw.language === "auto" ? raw.language : DEFAULT_SETTINGS.language;
-  const weekStart = raw.weekStart === "sunday" || raw.weekStart === "monday" ? raw.weekStart : DEFAULT_SETTINGS.weekStart;
-  const moodMarkerStyle = raw.moodMarkerStyle === "bar" || raw.moodMarkerStyle === "dot" ? raw.moodMarkerStyle : DEFAULT_SETTINGS.moodMarkerStyle;
-  const requestedPageSize = Number(raw.timelinePageSize);
-  const pageSize = Number.isFinite(requestedPageSize) ? Math.min(500, Math.max(10, Math.round(requestedPageSize))) : DEFAULT_SETTINGS.timelinePageSize;
-  const metadataPath = normalizeVaultPath(asString(raw.metadataPath, DEFAULT_SETTINGS.metadataPath));
-  const requestedBanner = asString(raw.defaultBanner, DEFAULT_SETTINGS.defaultBanner);
-  const defaultBanner = requestedBanner.toLowerCase() === RANDOM_BANNER_VALUE ? RANDOM_BANNER_VALUE : canonicalBannerRef(requestedBanner);
-  return {
-    dailyFolder: normalizeFolder(asString(raw.dailyFolder, DEFAULT_SETTINGS.dailyFolder)),
-    dateFormat: asString(raw.dateFormat, DEFAULT_SETTINGS.dateFormat) || DEFAULT_SETTINGS.dateFormat,
-    dateField: asString(raw.dateField, DEFAULT_SETTINGS.dateField) || DEFAULT_SETTINGS.dateField,
-    templatePath: normalizeVaultPath(asString(raw.templatePath, DEFAULT_SETTINGS.templatePath)),
-    weekStart,
-    language,
-    metadataPath: metadataPath || DEFAULT_SETTINGS.metadataPath,
-    showCalendarMood: asBoolean(raw.showCalendarMood, DEFAULT_SETTINGS.showCalendarMood),
-    moodMarkerStyle,
-    showNoteCountBadge: asBoolean(raw.showNoteCountBadge, DEFAULT_SETTINGS.showNoteCountBadge),
-    showExcerpt: asBoolean(raw.showExcerpt, DEFAULT_SETTINGS.showExcerpt),
-    showCover: asBoolean(raw.showCover, DEFAULT_SETTINGS.showCover),
-    showOnThisDay: asBoolean(raw.showOnThisDay, DEFAULT_SETTINGS.showOnThisDay),
-    timelinePageSize: pageSize,
-    confirmCreate: asBoolean(raw.confirmCreate, DEFAULT_SETTINGS.confirmCreate),
-    defaultBanner
-  };
-}
-
 // src/date-utils.ts
 var ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 var EN_MONTHS = [
@@ -452,6 +397,287 @@ function relativeDayLabel(iso, today, lang) {
   if (diff === -1) return "Yesterday";
   if (diff === 1) return "Tomorrow";
   return null;
+}
+
+// src/mood.ts
+var DEFAULT_MOOD_COLORS = {
+  [-2]: "#2e9d5b",
+  [-1]: "#7cb342",
+  [0]: "#9aa0a6",
+  [1]: "#e8913a",
+  [2]: "#d9534f"
+};
+var MOOD_OPTIONS = [
+  { score: -2, labelKey: "mood.awful", color: DEFAULT_MOOD_COLORS[-2], emoji: "\u{1F61E}" },
+  { score: -1, labelKey: "mood.bad", color: DEFAULT_MOOD_COLORS[-1], emoji: "\u{1F615}" },
+  { score: 0, labelKey: "mood.neutral", color: DEFAULT_MOOD_COLORS[0], emoji: "\u{1F610}" },
+  { score: 1, labelKey: "mood.good", color: DEFAULT_MOOD_COLORS[1], emoji: "\u{1F642}" },
+  { score: 2, labelKey: "mood.great", color: DEFAULT_MOOD_COLORS[2], emoji: "\u{1F604}" }
+];
+var HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+function normalizeHexColor(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!HEX_COLOR_RE.test(trimmed)) return null;
+  let hex = trimmed.slice(1).toLowerCase();
+  if (hex.length === 3) hex = hex.split("").map((char) => char + char).join("");
+  return "#" + hex;
+}
+function normalizeMoodColors(raw) {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const result = { ...DEFAULT_MOOD_COLORS };
+  for (const option of MOOD_OPTIONS) {
+    const value = normalizeHexColor(source[String(option.score)]);
+    if (value) result[option.score] = value;
+  }
+  return result;
+}
+function isMoodScore(value) {
+  return value === -2 || value === -1 || value === 0 || value === 1 || value === 2;
+}
+function moodColor(score, colors) {
+  const custom = colors ? normalizeHexColor(colors[score]) : null;
+  return custom ?? DEFAULT_MOOD_COLORS[score] ?? "#9aa0a6";
+}
+function moodOption(score) {
+  return MOOD_OPTIONS.find((option) => option.score === score) ?? MOOD_OPTIONS[2];
+}
+function normalizeLabels(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = /* @__PURE__ */ new Set();
+  const result = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const label = item.trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(label);
+    if (result.length >= 20) break;
+  }
+  return result;
+}
+function normalizeMoodRecord(raw, fallbackTime = "") {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw;
+  if (!isMoodScore(record.score)) return null;
+  const recordedAt = typeof record.recordedAt === "string" && record.recordedAt.trim() ? record.recordedAt : fallbackTime;
+  const updatedAt = typeof record.updatedAt === "string" && record.updatedAt.trim() ? record.updatedAt : recordedAt;
+  return {
+    score: record.score,
+    labels: normalizeLabels(record.labels),
+    note: typeof record.note === "string" ? record.note.trim().slice(0, 500) : "",
+    recordedAt,
+    updatedAt
+  };
+}
+function emptyMoodMetadata() {
+  return { version: 1, updatedAt: "", moods: {} };
+}
+function parseMoodMetadata(text) {
+  if (!text) return emptyMoodMetadata();
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return emptyMoodMetadata();
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptyMoodMetadata();
+  const source = raw;
+  const hasNestedMoods = source.moods && typeof source.moods === "object" && !Array.isArray(source.moods);
+  const candidate = hasNestedMoods ? source.moods : Object.keys(source).some((key) => isValidIsoDate(key)) ? source : null;
+  if (!candidate) return emptyMoodMetadata();
+  const moods = {};
+  for (const [date, value] of Object.entries(candidate)) {
+    if (!isValidIsoDate(date)) continue;
+    const record = normalizeMoodRecord(value);
+    if (record) moods[date] = record;
+  }
+  return {
+    version: 1,
+    updatedAt: typeof source.updatedAt === "string" ? source.updatedAt : "",
+    moods
+  };
+}
+function serializeMoodMetadata(records, updatedAt) {
+  const sorted = {};
+  for (const date of Object.keys(records).sort()) sorted[date] = records[date];
+  return `${JSON.stringify({ version: 1, updatedAt, moods: sorted }, null, 2)}
+`;
+}
+var MoodStore = class {
+  constructor(port, now = () => (/* @__PURE__ */ new Date()).toISOString()) {
+    this.port = port;
+    this.now = now;
+    __publicField(this, "records", {});
+    __publicField(this, "loaded", false);
+    __publicField(this, "listeners", /* @__PURE__ */ new Set());
+    __publicField(this, "pendingWrite", Promise.resolve());
+  }
+  get isLoaded() {
+    return this.loaded;
+  }
+  async load() {
+    const raw = await this.port.read();
+    this.records = parseMoodMetadata(raw).moods;
+    this.loaded = true;
+    this.notify();
+  }
+  getRecord(date) {
+    return this.records[date];
+  }
+  getScore(date) {
+    return this.records[date]?.score;
+  }
+  exportRecords() {
+    const copy = {};
+    for (const [date, record] of Object.entries(this.records)) {
+      copy[date] = { ...record, labels: [...record.labels] };
+    }
+    return copy;
+  }
+  count() {
+    return Object.keys(this.records).length;
+  }
+  async setRecord(date, input) {
+    if (!isValidIsoDate(date)) throw new Error(`Invalid date: ${date}`);
+    if (!isMoodScore(input.score)) throw new Error("Invalid mood score");
+    const now = this.now();
+    const existing = this.records[date];
+    const record = {
+      score: input.score,
+      labels: normalizeLabels(input.labels ?? existing?.labels ?? []),
+      note: (input.note ?? existing?.note ?? "").trim().slice(0, 500),
+      recordedAt: existing?.recordedAt ?? now,
+      updatedAt: now
+    };
+    this.records = { ...this.records, [date]: record };
+    await this.persist();
+    this.notify();
+    return record;
+  }
+  async removeRecord(date) {
+    if (!this.records[date]) return false;
+    const next = { ...this.records };
+    delete next[date];
+    this.records = next;
+    await this.persist();
+    this.notify();
+    return true;
+  }
+  /**
+   * Merge imported records into the store. "merge" skips records that are not
+   * newer than the local one; "replace" swaps the whole map.
+   */
+  async importRecords(input, mode = "merge") {
+    const now = this.now();
+    const clean = {};
+    for (const [date, raw] of Object.entries(input)) {
+      if (!isValidIsoDate(date)) continue;
+      const record = normalizeMoodRecord(raw, now);
+      if (record) clean[date] = record;
+    }
+    let added = 0;
+    let updated = 0;
+    if (mode === "replace") {
+      for (const date of Object.keys(clean)) {
+        if (this.records[date]) updated += 1;
+        else added += 1;
+      }
+      this.records = clean;
+    } else {
+      for (const [date, record] of Object.entries(clean)) {
+        const existing = this.records[date];
+        if (!existing) {
+          this.records = { ...this.records, [date]: record };
+          added += 1;
+        } else if (record.updatedAt > existing.updatedAt) {
+          this.records = { ...this.records, [date]: record };
+          updated += 1;
+        }
+      }
+    }
+    const imported = added + updated;
+    if (imported > 0 || mode === "replace") {
+      await this.persist();
+      this.notify();
+    }
+    return { imported, added, updated };
+  }
+  onChange(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+  async flush() {
+    await this.pendingWrite.catch(() => void 0);
+  }
+  async persist() {
+    const payload = serializeMoodMetadata(this.records, this.now());
+    const run = this.pendingWrite.catch(() => void 0).then(() => this.port.write(payload));
+    this.pendingWrite = run;
+    await run;
+  }
+  notify() {
+    for (const listener of [...this.listeners]) listener();
+  }
+};
+
+// src/settings.ts
+var DEFAULT_SETTINGS = {
+  dailyFolder: "Timeline/Daily",
+  dateFormat: "YYYY-MM-DD",
+  dateField: "date",
+  templatePath: "",
+  weekStart: "monday",
+  language: "auto",
+  metadataPath: "Timeline/timeline-metadata.json",
+  showCalendarMood: true,
+  moodMarkerStyle: "dot",
+  moodColors: { ...DEFAULT_MOOD_COLORS },
+  showNoteCountBadge: true,
+  showExcerpt: true,
+  showCover: true,
+  showOnThisDay: true,
+  timelinePageSize: 50,
+  confirmCreate: true,
+  defaultBanner: ""
+};
+function asBoolean(value, fallback) {
+  return typeof value === "boolean" ? value : fallback;
+}
+function asString(value, fallback) {
+  return typeof value === "string" ? value.trim() : fallback;
+}
+function normalizeSettings(input) {
+  const raw = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const language = raw.language === "zh" || raw.language === "en" || raw.language === "auto" ? raw.language : DEFAULT_SETTINGS.language;
+  const weekStart = raw.weekStart === "sunday" || raw.weekStart === "monday" ? raw.weekStart : DEFAULT_SETTINGS.weekStart;
+  const moodMarkerStyle = raw.moodMarkerStyle === "bar" || raw.moodMarkerStyle === "dot" ? raw.moodMarkerStyle : DEFAULT_SETTINGS.moodMarkerStyle;
+  const requestedPageSize = Number(raw.timelinePageSize);
+  const pageSize = Number.isFinite(requestedPageSize) ? Math.min(500, Math.max(10, Math.round(requestedPageSize))) : DEFAULT_SETTINGS.timelinePageSize;
+  const metadataPath = normalizeVaultPath(asString(raw.metadataPath, DEFAULT_SETTINGS.metadataPath));
+  const requestedBanner = asString(raw.defaultBanner, DEFAULT_SETTINGS.defaultBanner);
+  const defaultBanner = requestedBanner.toLowerCase() === RANDOM_BANNER_VALUE ? RANDOM_BANNER_VALUE : canonicalBannerRef(requestedBanner);
+  return {
+    dailyFolder: normalizeFolder(asString(raw.dailyFolder, DEFAULT_SETTINGS.dailyFolder)),
+    dateFormat: asString(raw.dateFormat, DEFAULT_SETTINGS.dateFormat) || DEFAULT_SETTINGS.dateFormat,
+    dateField: asString(raw.dateField, DEFAULT_SETTINGS.dateField) || DEFAULT_SETTINGS.dateField,
+    templatePath: normalizeVaultPath(asString(raw.templatePath, DEFAULT_SETTINGS.templatePath)),
+    weekStart,
+    language,
+    metadataPath: metadataPath || DEFAULT_SETTINGS.metadataPath,
+    showCalendarMood: asBoolean(raw.showCalendarMood, DEFAULT_SETTINGS.showCalendarMood),
+    moodMarkerStyle,
+    moodColors: normalizeMoodColors(raw.moodColors),
+    showNoteCountBadge: asBoolean(raw.showNoteCountBadge, DEFAULT_SETTINGS.showNoteCountBadge),
+    showExcerpt: asBoolean(raw.showExcerpt, DEFAULT_SETTINGS.showExcerpt),
+    showCover: asBoolean(raw.showCover, DEFAULT_SETTINGS.showCover),
+    showOnThisDay: asBoolean(raw.showOnThisDay, DEFAULT_SETTINGS.showOnThisDay),
+    timelinePageSize: pageSize,
+    confirmCreate: asBoolean(raw.confirmCreate, DEFAULT_SETTINGS.confirmCreate),
+    defaultBanner
+  };
 }
 
 // src/frontmatter.ts
@@ -786,204 +1012,6 @@ var JournalIndex = class {
   }
 };
 
-// src/mood.ts
-var MOOD_OPTIONS = [
-  { score: -2, labelKey: "mood.awful", color: "#d9534f", emoji: "\u{1F61E}" },
-  { score: -1, labelKey: "mood.bad", color: "#e8913a", emoji: "\u{1F615}" },
-  { score: 0, labelKey: "mood.neutral", color: "#9aa0a6", emoji: "\u{1F610}" },
-  { score: 1, labelKey: "mood.good", color: "#7cb342", emoji: "\u{1F642}" },
-  { score: 2, labelKey: "mood.great", color: "#2e9d5b", emoji: "\u{1F604}" }
-];
-function isMoodScore(value) {
-  return value === -2 || value === -1 || value === 0 || value === 1 || value === 2;
-}
-function moodColor(score) {
-  return MOOD_OPTIONS.find((option) => option.score === score)?.color ?? "#9aa0a6";
-}
-function moodOption(score) {
-  return MOOD_OPTIONS.find((option) => option.score === score) ?? MOOD_OPTIONS[2];
-}
-function normalizeLabels(raw) {
-  if (!Array.isArray(raw)) return [];
-  const seen = /* @__PURE__ */ new Set();
-  const result = [];
-  for (const item of raw) {
-    if (typeof item !== "string") continue;
-    const label = item.trim();
-    if (!label) continue;
-    const key = label.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    result.push(label);
-    if (result.length >= 20) break;
-  }
-  return result;
-}
-function normalizeMoodRecord(raw, fallbackTime = "") {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const record = raw;
-  if (!isMoodScore(record.score)) return null;
-  const recordedAt = typeof record.recordedAt === "string" && record.recordedAt.trim() ? record.recordedAt : fallbackTime;
-  const updatedAt = typeof record.updatedAt === "string" && record.updatedAt.trim() ? record.updatedAt : recordedAt;
-  return {
-    score: record.score,
-    labels: normalizeLabels(record.labels),
-    note: typeof record.note === "string" ? record.note.trim().slice(0, 500) : "",
-    recordedAt,
-    updatedAt
-  };
-}
-function emptyMoodMetadata() {
-  return { version: 1, updatedAt: "", moods: {} };
-}
-function parseMoodMetadata(text) {
-  if (!text) return emptyMoodMetadata();
-  let raw;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return emptyMoodMetadata();
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptyMoodMetadata();
-  const source = raw;
-  const hasNestedMoods = source.moods && typeof source.moods === "object" && !Array.isArray(source.moods);
-  const candidate = hasNestedMoods ? source.moods : Object.keys(source).some((key) => isValidIsoDate(key)) ? source : null;
-  if (!candidate) return emptyMoodMetadata();
-  const moods = {};
-  for (const [date, value] of Object.entries(candidate)) {
-    if (!isValidIsoDate(date)) continue;
-    const record = normalizeMoodRecord(value);
-    if (record) moods[date] = record;
-  }
-  return {
-    version: 1,
-    updatedAt: typeof source.updatedAt === "string" ? source.updatedAt : "",
-    moods
-  };
-}
-function serializeMoodMetadata(records, updatedAt) {
-  const sorted = {};
-  for (const date of Object.keys(records).sort()) sorted[date] = records[date];
-  return `${JSON.stringify({ version: 1, updatedAt, moods: sorted }, null, 2)}
-`;
-}
-var MoodStore = class {
-  constructor(port, now = () => (/* @__PURE__ */ new Date()).toISOString()) {
-    this.port = port;
-    this.now = now;
-    __publicField(this, "records", {});
-    __publicField(this, "loaded", false);
-    __publicField(this, "listeners", /* @__PURE__ */ new Set());
-    __publicField(this, "pendingWrite", Promise.resolve());
-  }
-  get isLoaded() {
-    return this.loaded;
-  }
-  async load() {
-    const raw = await this.port.read();
-    this.records = parseMoodMetadata(raw).moods;
-    this.loaded = true;
-    this.notify();
-  }
-  getRecord(date) {
-    return this.records[date];
-  }
-  getScore(date) {
-    return this.records[date]?.score;
-  }
-  exportRecords() {
-    const copy = {};
-    for (const [date, record] of Object.entries(this.records)) {
-      copy[date] = { ...record, labels: [...record.labels] };
-    }
-    return copy;
-  }
-  count() {
-    return Object.keys(this.records).length;
-  }
-  async setRecord(date, input) {
-    if (!isValidIsoDate(date)) throw new Error(`Invalid date: ${date}`);
-    if (!isMoodScore(input.score)) throw new Error("Invalid mood score");
-    const now = this.now();
-    const existing = this.records[date];
-    const record = {
-      score: input.score,
-      labels: normalizeLabels(input.labels ?? existing?.labels ?? []),
-      note: (input.note ?? existing?.note ?? "").trim().slice(0, 500),
-      recordedAt: existing?.recordedAt ?? now,
-      updatedAt: now
-    };
-    this.records = { ...this.records, [date]: record };
-    await this.persist();
-    this.notify();
-    return record;
-  }
-  async removeRecord(date) {
-    if (!this.records[date]) return false;
-    const next = { ...this.records };
-    delete next[date];
-    this.records = next;
-    await this.persist();
-    this.notify();
-    return true;
-  }
-  /**
-   * Merge imported records into the store. "merge" skips records that are not
-   * newer than the local one; "replace" swaps the whole map.
-   */
-  async importRecords(input, mode = "merge") {
-    const now = this.now();
-    const clean = {};
-    for (const [date, raw] of Object.entries(input)) {
-      if (!isValidIsoDate(date)) continue;
-      const record = normalizeMoodRecord(raw, now);
-      if (record) clean[date] = record;
-    }
-    let added = 0;
-    let updated = 0;
-    if (mode === "replace") {
-      for (const date of Object.keys(clean)) {
-        if (this.records[date]) updated += 1;
-        else added += 1;
-      }
-      this.records = clean;
-    } else {
-      for (const [date, record] of Object.entries(clean)) {
-        const existing = this.records[date];
-        if (!existing) {
-          this.records = { ...this.records, [date]: record };
-          added += 1;
-        } else if (record.updatedAt > existing.updatedAt) {
-          this.records = { ...this.records, [date]: record };
-          updated += 1;
-        }
-      }
-    }
-    const imported = added + updated;
-    if (imported > 0 || mode === "replace") {
-      await this.persist();
-      this.notify();
-    }
-    return { imported, added, updated };
-  }
-  onChange(listener) {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-  async flush() {
-    await this.pendingWrite.catch(() => void 0);
-  }
-  async persist() {
-    const payload = serializeMoodMetadata(this.records, this.now());
-    const run = this.pendingWrite.catch(() => void 0).then(() => this.port.write(payload));
-    this.pendingWrite = run;
-    await run;
-  }
-  notify() {
-    for (const listener of [...this.listeners]) listener();
-  }
-};
-
 // src/i18n.ts
 var ZH = {
   "plugin.name": "A Timeline",
@@ -1110,6 +1138,10 @@ var ZH = {
   "settings.intro": "A Timeline \u628A\u65E5\u8BB0\u76EE\u5F55\u91CC\u7684\u6BCF\u65E5\u7B14\u8BB0\u663E\u793A\u4E3A\u53EF\u89C6\u5316\u65E5\u5386\u4E0E\u53EF\u641C\u7D22\u7684\u65F6\u95F4\u7EBF\uFF0C\u5E76\u652F\u6301\u5FC3\u60C5\u8BB0\u5F55\u3002",
   "settings.legend": "\u5FC3\u60C5\u989C\u8272\u56FE\u4F8B",
   "settings.legendDesc": "\u65E5\u5386\u4E0E\u65F6\u95F4\u7EBF\u4F7F\u7528\u8FD9\u4E9B\u989C\u8272\u8868\u793A\u4E94\u7EA7\u5FC3\u60C5\u3002",
+  "settings.moodColors": "\u5FC3\u60C5\u989C\u8272",
+  "settings.moodColorsDesc": "\u4E94\u7EA7\u5FC3\u60C5\u5404\u81EA\u7684\u989C\u8272\uFF1B\u56FE\u4F8B\u3001\u65E5\u5386\u8272\u70B9 / \u8272\u6761\u3001\u5FC3\u60C5\u5F39\u7A97\u5361\u7247\u5916\u6846\u3001\u65F6\u95F4\u7EBF pill \u90FD\u8DDF\u7740\u8FD9\u91CC\u53D8\u3002",
+  "settings.moodColorsReset": "\u6062\u590D\u9ED8\u8BA4\u989C\u8272",
+  "settings.moodColorAria": "{mood} \u7684\u989C\u8272",
   "settings.reset": "\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E",
   "settings.resetDesc": "\u628A\u6240\u6709\u8BBE\u7F6E\u9879\u6062\u590D\u4E3A\u521D\u6B21\u5B89\u88C5\u65F6\u7684\u9ED8\u8BA4\u503C\uFF08\u4E0D\u4F1A\u5220\u9664\u65E5\u8BB0\u6216\u5FC3\u60C5\u8BB0\u5F55\uFF09\u3002",
   "settings.resetButton": "\u6062\u590D\u9ED8\u8BA4",
@@ -1295,6 +1327,10 @@ var EN = {
   "settings.intro": "A Timeline turns daily notes in your journal folder into a visual calendar and a searchable timeline with mood tracking.",
   "settings.legend": "Mood color legend",
   "settings.legendDesc": "These colors represent the five mood levels in the calendar and timeline.",
+  "settings.moodColors": "Mood colors",
+  "settings.moodColorsDesc": "Color for each mood level \u2014 used by the legend, calendar dots / bars, the mood modal card outline and timeline pills.",
+  "settings.moodColorsReset": "Reset colors",
+  "settings.moodColorAria": "Color for {mood}",
   "settings.reset": "Reset to defaults",
   "settings.resetDesc": "Restore every setting to its initial default (notes and mood records are not deleted).",
   "settings.resetButton": "Reset",
@@ -1636,7 +1672,7 @@ var CalendarView = class extends import_obsidian2.ItemView {
         attr: { "aria-label": label, title: label }
       });
       const dot = item.createSpan({ cls: "a-tl-legend-dot" });
-      dot.setCssStyles({ backgroundColor: option.color });
+      dot.setCssStyles({ backgroundColor: moodColor(option.score, this.plugin.settings.moodColors) });
     }
   }
   handleCellKeydown(event, cell) {
@@ -1697,11 +1733,11 @@ var CalendarView = class extends import_obsidian2.ItemView {
       const moodLabel = this.plugin.t("cal.moodTooltip") + ": " + this.plugin.moodLabel(mood.score);
       if (settings.moodMarkerStyle === "bar") {
         const bar = el.createDiv({ cls: "a-tl-cal-mood-bar" });
-        bar.setCssStyles({ backgroundColor: moodColor(mood.score) });
+        bar.setCssStyles({ backgroundColor: moodColor(mood.score, settings.moodColors) });
         bar.setAttribute("aria-label", moodLabel);
       } else {
         const dot = el.createDiv({ cls: "a-tl-cal-mood-dot" });
-        dot.setCssStyles({ backgroundColor: moodColor(mood.score) });
+        dot.setCssStyles({ backgroundColor: moodColor(mood.score, settings.moodColors) });
         dot.setAttribute("aria-label", moodLabel);
       }
     }
@@ -2131,7 +2167,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
         text: option.emoji + " " + this.plugin.t(option.labelKey),
         attr: { type: "button" }
       });
-      btn.setCssProps({ "--a-tl-mood-color": option.color });
+      btn.setCssProps({ "--a-tl-mood-color": moodColor(option.score, this.plugin.settings.moodColors) });
       btn.addEventListener("click", () => {
         const active = this.filters.moods.includes(option.score);
         const moods = active ? this.filters.moods.filter((score) => score !== option.score) : [...this.filters.moods, option.score];
@@ -2295,7 +2331,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
       if (point.date === today) day.addClass("is-today");
       if (mood) {
         day.addClass("has-mood");
-        day.setCssProps({ "--a-tl-mood-color": moodColor(mood.score) });
+        day.setCssProps({ "--a-tl-mood-color": moodColor(mood.score, this.plugin.settings.moodColors) });
       }
       day.createSpan({ cls: "a-tl-trend-weekday", text: weekdayName(point.date, "en") });
       day.createSpan({ cls: "a-tl-trend-dot", text: mood ? moodOption(mood.score).emoji : "" });
@@ -2462,7 +2498,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
     const mood = this.plugin.moods.getRecord(entry.date);
     if (mood) {
       node.addClass("has-mood");
-      node.setCssProps({ "--a-tl-mood-color": moodColor(mood.score) });
+      node.setCssProps({ "--a-tl-mood-color": moodColor(mood.score, this.plugin.settings.moodColors) });
     }
     const content = item.createDiv({ cls: "a-tl-rail-content" });
     const head = content.createDiv({ cls: "a-tl-rail-head" });
@@ -2515,9 +2551,9 @@ var TimelineView = class extends import_obsidian3.ItemView {
     if (mood) {
       const option = moodOption(mood.score);
       const pill = meta.createSpan({ cls: "a-tl-mood-pill" });
-      pill.setCssProps({ "--a-tl-mood-color": moodColor(mood.score) });
+      pill.setCssProps({ "--a-tl-mood-color": moodColor(mood.score, this.plugin.settings.moodColors) });
       const dot = pill.createSpan({ cls: "a-tl-mood-dot" });
-      dot.setCssStyles({ backgroundColor: moodColor(mood.score) });
+      dot.setCssStyles({ backgroundColor: moodColor(mood.score, this.plugin.settings.moodColors) });
       pill.createSpan({ text: option.emoji + " " + this.plugin.t(option.labelKey) });
     }
     for (const tag of entry.tags) {
@@ -2578,7 +2614,7 @@ var MoodModal = class extends import_obsidian4.Modal {
         cls: "a-tl-mood-option",
         attr: { type: "button", "aria-pressed": selected ? "true" : "false", title: this.plugin.t(option.labelKey) }
       });
-      btn.setCssProps({ "--a-tl-mood-color": option.color });
+      btn.setCssProps({ "--a-tl-mood-color": moodColor(option.score, this.plugin.settings.moodColors) });
       btn.createSpan({ cls: "a-tl-mood-option-emoji", text: option.emoji });
       btn.createSpan({ cls: "a-tl-mood-option-label", text: this.plugin.t(option.labelKey) });
       if (selected) btn.addClass("is-selected");
@@ -2921,10 +2957,41 @@ var ATimelineSettingTab = class extends import_obsidian6.PluginSettingTab {
     const legend = containerEl.createDiv({ cls: "a-tl-settings-legend" });
     for (const option of MOOD_OPTIONS) {
       const chip = legend.createDiv({ cls: "a-tl-legend-chip" });
-      chip.setCssProps({ "--a-tl-mood-color": option.color });
+      chip.setCssProps({ "--a-tl-mood-color": moodColor(option.score, settings.moodColors) });
       chip.createSpan({ cls: "a-tl-legend-dot" });
       chip.createSpan({ cls: "a-tl-legend-label", text: this.plugin.t(option.labelKey) });
     }
+    new import_obsidian6.Setting(containerEl).setName(t("settings.moodColors")).setDesc(t("settings.moodColorsDesc"));
+    const colorEditor = containerEl.createDiv({ cls: "a-tl-mood-colors" });
+    for (const option of MOOD_OPTIONS) {
+      const color = moodColor(option.score, settings.moodColors);
+      const item = colorEditor.createDiv({ cls: "a-tl-mood-color-item" });
+      item.setCssProps({ "--a-tl-mood-color": color });
+      const input = item.createEl("input", {
+        cls: "a-tl-mood-color-input",
+        attr: {
+          type: "color",
+          value: color,
+          "aria-label": t("settings.moodColorAria", { mood: t(option.labelKey) })
+        }
+      });
+      input.value = color;
+      item.createSpan({ cls: "a-tl-mood-color-label", text: option.emoji + " " + t(option.labelKey) });
+      item.createSpan({ cls: "a-tl-mood-color-hex", text: color });
+      input.addEventListener("change", () => {
+        const next = normalizeHexColor(input.value) ?? DEFAULT_MOOD_COLORS[option.score];
+        void this.plugin.saveSettings({ moodColors: { ...settings.moodColors, [option.score]: next } }).then(() => this.display());
+      });
+    }
+    const colorResetRow = containerEl.createDiv({ cls: "a-tl-mood-colors-reset" });
+    const colorResetBtn = colorResetRow.createEl("button", {
+      cls: "a-tl-btn a-tl-btn-ghost",
+      text: t("settings.moodColorsReset"),
+      attr: { type: "button" }
+    });
+    colorResetBtn.addEventListener("click", () => {
+      void this.plugin.saveSettings({ moodColors: { ...DEFAULT_MOOD_COLORS } }).then(() => this.display());
+    });
     new import_obsidian6.Setting(containerEl).setName(t("settings.metadataPath")).setDesc(t("settings.metadataPathDesc")).addText((text) => {
       text.setPlaceholder("Timeline/timeline-metadata.json").setValue(settings.metadataPath);
       text.inputEl.addEventListener("blur", () => {
