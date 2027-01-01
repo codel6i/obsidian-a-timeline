@@ -27,25 +27,61 @@ export function isTruthyFlag(value: unknown): boolean {
   return value === true || value === 'true' || value === 1;
 }
 
+/**
+ * Reduce Markdown to the plain prose a card excerpt should show: no code fences, images,
+ * link syntax, task checkboxes, list bullets, table pipes, rules or inline emphasis markers.
+ * Empty task items (`- [ ]` with nothing after it) disappear completely instead of leaving
+ * a row of `[ ] [ ] [ ]` behind.
+ */
 export function stripMarkdown(markdown: string): string {
   return markdown
+    // fenced code blocks and HTML comments carry no prose
     .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/~~~[\s\S]*?~~~/g, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    // images / embeds are dropped, links keep their text
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/!\[\[[^\]]*\]\]/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2')
+    .replace(/\[\^[^\]]+\]/g, ' ')
+    // table pipes become spaces, then separator rows / horizontal rules are dropped
+    .replace(/\|/g, ' ')
+    .replace(/^[ \t]*:?-{2,}:?(?:[ \t]+:?-{2,}:?)*[ \t]*$/gm, ' ')
+    .replace(/^[ \t]*(?:[-*_][ \t]*){3,}$/gm, ' ')
+    // headings and blockquotes keep their text
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^\s*>\s?/gm, '')
-    .replace(/[*_`~]/g, '')
+    // task list markers: drop the checkbox, keep the task text (empty ones vanish)
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX~-]\]\s*/gm, '')
+    // remaining list markers
     .replace(/^\s*[-*+]\s+/gm, '')
-    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/^\s*\d+[.)]\s+/gm, '')
+    // inline emphasis / code / strikethrough markers
+    .replace(/[*_`~]/g, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-export function extractExcerpt(body: string, maxLength: number = DEFAULT_EXCERPT_LENGTH): string {
-  const text = stripMarkdown(body);
+/** Drop the leading heading when it just repeats the note title (the card already shows it). */
+function dropLeadingTitleHeading(body: string, title: string): string {
+  const wanted = title.trim().toLowerCase();
+  if (!wanted) return body;
+  const lines = body.split('\n');
+  let at = 0;
+  while (at < lines.length && lines[at].trim() === '') at += 1;
+  const heading = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(lines[at] ?? '');
+  if (heading && heading[1].trim().toLowerCase() === wanted) lines[at] = '';
+  return lines.join('\n');
+}
+
+export function extractExcerpt(
+  body: string,
+  maxLength: number = DEFAULT_EXCERPT_LENGTH,
+  title?: string,
+): string {
+  const text = stripMarkdown(title ? dropLeadingTitleHeading(body, title) : body);
   if (text.length <= maxLength) return text;
   return `${text.slice(0, maxLength).trimEnd()}…`;
 }
@@ -217,7 +253,7 @@ export function parseJournalNote(source: NoteSource, options: ParseOptions): Jou
       : typeof frontmatter.summary === 'string'
         ? frontmatter.summary.trim()
         : '';
-  const excerpt = frontmatterExcerpt || extractExcerpt(body);
+  const excerpt = stripMarkdown(frontmatterExcerpt) || extractExcerpt(body, DEFAULT_EXCERPT_LENGTH, title);
   const tags = extractTags(body, frontmatter);
   const favorite =
     isTruthyFlag(frontmatter.favorite) || isTruthyFlag(frontmatter.starred) || isTruthyFlag(frontmatter.star);

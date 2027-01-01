@@ -771,10 +771,20 @@ function isTruthyFlag(value) {
   return value === true || value === "true" || value === 1;
 }
 function stripMarkdown(markdown) {
-  return markdown.replace(/```[\s\S]*?```/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/!\[\[[^\]]*\]\]/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2").replace(/^#{1,6}\s+/gm, "").replace(/^\s*>\s?/gm, "").replace(/[*_`~]/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/^\s*\d+\.\s+/gm, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return markdown.replace(/```[\s\S]*?```/g, " ").replace(/~~~[\s\S]*?~~~/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/!\[\[[^\]]*\]\]/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2").replace(/\[\^[^\]]+\]/g, " ").replace(/\|/g, " ").replace(/^[ \t]*:?-{2,}:?(?:[ \t]+:?-{2,}:?)*[ \t]*$/gm, " ").replace(/^[ \t]*(?:[-*_][ \t]*){3,}$/gm, " ").replace(/^#{1,6}\s+/gm, "").replace(/^\s*>\s?/gm, "").replace(/^\s*(?:[-*+]|\d+[.)])\s+\[[ xX~-]\]\s*/gm, "").replace(/^\s*[-*+]\s+/gm, "").replace(/^\s*\d+[.)]\s+/gm, "").replace(/[*_`~]/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
-function extractExcerpt(body, maxLength = DEFAULT_EXCERPT_LENGTH) {
-  const text = stripMarkdown(body);
+function dropLeadingTitleHeading(body, title) {
+  const wanted = title.trim().toLowerCase();
+  if (!wanted) return body;
+  const lines = body.split("\n");
+  let at = 0;
+  while (at < lines.length && lines[at].trim() === "") at += 1;
+  const heading = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(lines[at] ?? "");
+  if (heading && heading[1].trim().toLowerCase() === wanted) lines[at] = "";
+  return lines.join("\n");
+}
+function extractExcerpt(body, maxLength = DEFAULT_EXCERPT_LENGTH, title) {
+  const text = stripMarkdown(title ? dropLeadingTitleHeading(body, title) : body);
   if (text.length <= maxLength) return text;
   return `${text.slice(0, maxLength).trimEnd()}\u2026`;
 }
@@ -907,7 +917,7 @@ function parseJournalNote(source, options) {
   const { body } = splitFrontmatter(source.content);
   const title = extractTitle(body, frontmatter, source.basename);
   const frontmatterExcerpt = typeof frontmatter.excerpt === "string" ? frontmatter.excerpt.trim() : typeof frontmatter.summary === "string" ? frontmatter.summary.trim() : "";
-  const excerpt = frontmatterExcerpt || extractExcerpt(body);
+  const excerpt = stripMarkdown(frontmatterExcerpt) || extractExcerpt(body, DEFAULT_EXCERPT_LENGTH, title);
   const tags = extractTags(body, frontmatter);
   const favorite = isTruthyFlag(frontmatter.favorite) || isTruthyFlag(frontmatter.starred) || isTruthyFlag(frontmatter.star);
   const cover = extractCover(body, frontmatter);

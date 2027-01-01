@@ -70,6 +70,20 @@ describe('markdown helpers', () => {
     expect(stripMarkdown('before\n```js\nconst a = 1;\n```\nafter').trim()).toBe('before after');
   });
 
+  it('drops task-list checkboxes and keeps the task text', () => {
+    expect(stripMarkdown('- [ ] 买菜\n- [x] 做饭\n- [ ] ')).toBe('买菜 做饭');
+  });
+
+  it('removes horizontal rules, table separators and table pipes', () => {
+    expect(stripMarkdown('a\n\n---\n\n| 项目 | 值 |\n| --- | --- |\n| 体重 | 62 |')).toBe(
+      'a 项目 值 体重 62',
+    );
+  });
+
+  it('drops a leading heading that repeats the title', () => {
+    const body = '# 2027-01-01\n\n## 今日三件事\n\n- [ ] \n\n## 小结\n';
+    expect(extractExcerpt(body, 140, '2027-01-01')).toBe('今日三件事 小结');
+  });
   it('extracts a short excerpt unchanged', () => {
     expect(extractExcerpt('Hello world')).toBe('Hello world');
   });
