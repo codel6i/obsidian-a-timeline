@@ -486,7 +486,7 @@ export default class ATimelinePlugin extends Plugin {
 
   // --------------------------------------------------------------- mood data
 
-  async exportMoods(format: 'json' | 'csv'): Promise<void> {
+  exportMoods(format: 'json' | 'csv'): void {
     const records = this.moods.exportRecords();
     if (Object.keys(records).length === 0) {
       new Notice(this.t('notice.noMoodRecords'));

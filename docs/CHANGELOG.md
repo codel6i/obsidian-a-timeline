@@ -15,6 +15,25 @@
 - 「日记笔记约定」从一段 YAML 改成**属性表**：`date` / `title` / `tags` / `favorite` / `cover` / `banner` / `excerpt` 逐个写清作用与显示位置；特别说明 `title` 会显示在**侧边栏日历的日期格**里（打开「显示日记摘要」时），以及 `tags` 也认 `tag`、`favorite` 也认 `starred` / `star`、`cover` 也认 `image` / `thumbnail`、`banner` 优先于 `cover`、`excerpt` 也认 `summary`。
 - 只改 README（master 分支 0.9.11 的版本），不动代码。
 
+## [0.9.12] - 2027-01-01
+
+### Fixed（社区目录审核反馈：去掉直接写样式等 lint 问题）
+
+- **`obsidianmd/no-static-styles-assignment`（Error）**：`src/dropdown.ts` 里 7 处直接写 `el.style.width / left / top` 改成 Obsidian 的 `setCssStyles()`（`close()` / `applyWidth()` / `fitToMenu()` / `position()`）。
+- **`@typescript-eslint/no-unnecessary-type-assertion`**：去掉 7 处多余断言（`src/dropdown.ts`、`src/settings.ts`、`src/views/calendar-view.ts` ×3、`src/views/timeline-view.ts` ×2）；`querySelector` 改用泛型 `querySelector<HTMLElement>()`，并删掉 `src/settings.ts` 里因此不再使用的 `LanguageSetting` 导入。
+- **`obsidianmd/prefer-create-el`**：`Dropdown` 的菜单不再 `ownerDocument.createElement('div')`，改用 `createDiv()` 再 `remove()` 脱离 DOM。
+- **`@typescript-eslint/no-unsafe-assignment`**：`extractCover()` 里 `Array.isArray(candidate)` 的取值显式标注为 `unknown`。
+- **`@typescript-eslint/prefer-window-timers`**：`src/util.ts` 的 `debounce` 改用 `window.setTimeout / clearTimeout`，`timeline-view` 的动画帧改用 `window.requestAnimationFrame / cancelAnimationFrame`；`tests/util.test.ts` 改用 jsdom 环境。
+- **`obsidianmd/prefer-active-doc`**：`downloadText()` 把 `<a>` 挂到 `anchor.ownerDocument.body`，不再用全局 `document.body`。
+- **`@typescript-eslint/no-deprecated`**：设置页滑块去掉已废弃的 `setDynamicTooltip()`；`setWarning()` → `setDestructive()` 需要 Obsidian 1.13（minAppVersion 是 1.7.2），保留原样。
+- `exportMoods()` 不再声明为 `async`（内部没有 `await`）；`renderTrend()` 删掉未使用的 `lang`。
+- 版本 0.9.12；`main.js` 179,895 字节。（按约定：本轮**未打 tag、未发 Release**）
+
+### Tests
+
+- 无新增用例（重构保持行为不变）；`tests/util.test.ts` 加 `// @vitest-environment jsdom` → 24 个测试文件 / **290** 用例通过。
+- 本地用官方 `eslint-plugin-obsidianmd` 0.6.0 复跑 `src`：0 error；剩 2 条 warning（`prefer-setting-definitions`、`setWarning` deprecated）。`ItemView.onOpen/onClose` 的 `require-await` 是基类 `Promise<void>` 签名所致（Obsidian 官方样例同写法）。
+- 背景：community.obsidian.md 作者后台的自动审核在 0.9.11 上报了 1 个 Error（直接写样式，`src/dropdown.ts:145,164`）和 2 类 Warning（多余断言、`document.createElement`），按提示修完再发 0.9.12 重新送审。
 ## [0.9.11] - 2027-01-01
 
 ### Changed（近 7 天心情条单格再放宽一点）

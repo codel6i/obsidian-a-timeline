@@ -1135,6 +1135,7 @@
 | 2026-12-21 | 追加 AT-TR-026 | v0.8.3：近 7 天心情条星期标签改英文（Sun…Sat）；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-027 | v0.8.4：英文星期改横向（去掉 vertical-rl），卡片 max-width 66px；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-028 | v0.8.5：字号统一到 Obsidian --font-ui-* 变量 + 字重变量；verify 26/26 |
+| 2027-01-01 | 追加 AT-TR-041 | v0.9.12：社区目录审核修复（`no-static-styles-assignment` 等 lint 问题，12 个文件）；24 文件 / 290 用例 |
 | 2027-01-01 | 追加 AT-TR-040 | v0.9.11：近 7 天心情条单格再放宽（76→88px，内边距 8→10px，估算渲染 93→110px）；纯样式，24 文件 / 290 用例、verify 26/26 |
 | 2027-01-01 | 追加 AT-TR-039 | v0.9.10：近 7 天心情条单格收紧留白（96→76px，内边距 9→8px）；纯样式，24 文件 / 290 用例、verify 26/26、实机验证 |
 | 2027-01-01 | 追加 AT-TR-038 | v0.9.9：默认 Banner 下拉按 widthRatio=1/3 缩小（294→92px），菜单保持自然宽度并夹紧在视口内；24 文件 / 290 用例、verify 26/26、实机验证 |
@@ -1362,3 +1363,35 @@
 | `node build.mjs` | ✅ `main.js` 179,908 字节 |
 | 测试库 `npm run vault:sync` + 干净克隆 `verify-vault` | ✅ 26/26 |
 | 实机（Obsidian 1.16.2） | ⚠️ 未做：用户正在操作这台电脑，UI 自动化输入被判定为冲突而拒绝。按 content-box 估算渲染宽度约 93px → 110px（v0.9.8 时为 118px） |
+
+## 46. 社区目录审核修复（AT-TR-041）
+
+- 日期：2027-01-01 · 版本：v0.9.12
+
+### 46.1 现象
+
+- community.obsidian.md 作者后台对 0.9.11 的自动审核报 **1 个 Error**：`obsidianmd/no-static-styles-assignment`（`src/dropdown.ts:145,164` 直接写 `el.style.*`），以及 Warning：`@typescript-eslint/no-unnecessary-type-assertion`（7 处）、`obsidianmd/prefer-create-el`（`ownerDocument.createElement`）。
+
+### 46.2 修复
+
+| 文件 | 改动 |
+| --- | --- |
+| `src/dropdown.ts` | 7 处 `.style.x = …` → `setCssStyles()`；`createElement('div')` → `createDiv()` + `remove()`；去掉多余的 `as HTMLButtonElement` |
+| `src/settings.ts` | 去掉多余的 `as LanguageSetting` 与不再使用的导入 |
+| `src/views/calendar-view.ts` / `src/views/timeline-view.ts` | 3 + 2 处 `querySelector(...) as HTMLElement` → `querySelector<HTMLElement>(...)`；动画帧改 `window.requestAnimationFrame / cancelAnimationFrame`；删掉 `renderTrend()` 里未使用的 `lang` |
+| `src/mood-stats.ts` / `src/note-index.ts` / `src/plugin.ts` | 去掉多余断言；`Array.isArray` 取值标为 `unknown`；`exportMoods()` 去掉 `async` |
+| `src/util.ts` / `tests/util.test.ts` | `debounce` 改 `window.setTimeout / clearTimeout`；测试文件加 jsdom 环境 |
+| `src/download.ts` | `document.body` → `anchor.ownerDocument.body` |
+| `src/settings-tab.ts` | 去掉已废弃的 `setDynamicTooltip()`（`setWarning()` 保留：`setDestructive()` 需要 Obsidian 1.13） |
+
+### 46.3 执行结果（2027-01-01 19:30）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npm run check` | ✅ 24 文件 / **290** 用例通过 |
+| `npx eslint`（obsidianmd 0.6.0，type-checked） | ✅ 0 error；2 warning（`prefer-setting-definitions`、`setWarning` deprecated）；4 条 `require-await` 来自 `ItemView` 的 `Promise<void>` 签名 |
+| `node build.mjs` | ✅ `main.js` 179,895 字节 |
+
+### 46.4 备注
+
+- 修完要发 0.9.12（tag + Release）才能在作者后台重新审核：审核只认「manifest 版本 = 同名 tag 的 Release」。

@@ -1,4 +1,4 @@
-import type { LanguageSetting, MoodMarkerStyle, TimelineSettings, WeekStart } from './types';
+import type { MoodMarkerStyle, TimelineSettings, WeekStart } from './types';
 import { normalizeFolder, normalizeVaultPath } from './paths';
 import { RANDOM_BANNER_VALUE, canonicalBannerRef } from './builtin-banners';
 import { DEFAULT_MOOD_COLORS, normalizeMoodColors } from './mood';
@@ -34,7 +34,7 @@ function asString(value: unknown, fallback: string): string {
 export function normalizeSettings(input: unknown): TimelineSettings {
   const raw = (input && typeof input === 'object' && !Array.isArray(input) ? input : {}) as Record<string, unknown>;
   const language = raw.language === 'zh' || raw.language === 'en' || raw.language === 'auto'
-    ? (raw.language as LanguageSetting)
+    ? raw.language
     : DEFAULT_SETTINGS.language;
   const weekStart: WeekStart = raw.weekStart === 'sunday' || raw.weekStart === 'monday'
     ? raw.weekStart

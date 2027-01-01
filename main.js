@@ -1495,7 +1495,7 @@ function downloadText(filename, text, mime) {
   const anchor = createEl("a", { cls: "a-tl-download-anchor" });
   anchor.href = url;
   anchor.download = filename;
-  document.body.appendChild(anchor);
+  anchor.ownerDocument.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
@@ -2013,8 +2013,8 @@ var Dropdown = class {
     if (config.ariaLabel) this.trigger.setAttribute("aria-label", config.ariaLabel);
     this.labelEl = this.trigger.createSpan({ cls: "a-tl-dropdown-label" });
     this.chevronEl = this.trigger.createSpan({ cls: "a-tl-dropdown-chevron" });
-    this.menu = this.trigger.ownerDocument.createElement("div");
-    this.menu.className = "a-tl-dropdown-menu";
+    this.menu = this.el.createDiv({ cls: "a-tl-dropdown-menu" });
+    this.menu.remove();
     this.menu.setAttribute("role", "listbox");
     this.sizer = this.el.createDiv({ cls: "a-tl-dropdown-sizer" });
     this.sizer.setAttribute("aria-hidden", "true");
@@ -2091,7 +2091,7 @@ var Dropdown = class {
     for (const off of this.teardown) off();
     this.teardown = [];
     this.menu.remove();
-    if (this.widthRatio === void 0) this.el.style.width = "";
+    if (this.widthRatio === void 0) this.el.setCssStyles({ width: "" });
     else this.applyWidth();
     this.trigger.classList.remove("is-open");
     this.trigger.setAttribute("aria-expanded", "false");
@@ -2108,7 +2108,7 @@ var Dropdown = class {
    */
   applyWidth(retries = 10) {
     if (this.widthRatio === void 0) return;
-    this.el.style.width = "";
+    this.el.setCssStyles({ width: "" });
     const natural = this.el.getBoundingClientRect().width;
     if (!(natural > 0)) {
       if (retries > 0) {
@@ -2118,7 +2118,7 @@ var Dropdown = class {
       return;
     }
     const width = Math.max(48, Math.round(natural * this.widthRatio));
-    this.el.style.width = `${width}px`;
+    this.el.setCssStyles({ width: `${width}px` });
   }
   renderSizer() {
     this.sizer.empty();
@@ -2169,7 +2169,7 @@ var Dropdown = class {
     const overflow = this.menu.scrollWidth - this.menu.clientWidth;
     if (overflow <= 0) return;
     const current = this.el.getBoundingClientRect().width;
-    this.el.style.width = `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px`;
+    this.el.setCssStyles({ width: `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px` });
     this.position();
   }
   /** Width the menu needs so that no row is truncated (0 when it cannot be measured). */
@@ -2193,9 +2193,11 @@ var Dropdown = class {
     if (viewportWidth > 0 && left + width > viewportWidth - margin) {
       left = Math.max(margin, viewportWidth - margin - width);
     }
-    this.menu.style.left = `${Math.round(left)}px`;
-    this.menu.style.width = `${Math.round(width)}px`;
-    this.menu.style.top = above ? `${Math.round(rect.top - height - 4)}px` : `${Math.round(rect.bottom + 4)}px`;
+    this.menu.setCssStyles({
+      left: `${Math.round(left)}px`,
+      width: `${Math.round(width)}px`,
+      top: above ? `${Math.round(rect.top - height - 4)}px` : `${Math.round(rect.bottom + 4)}px`
+    });
   }
 };
 
@@ -2263,8 +2265,8 @@ var TimelineView = class extends import_obsidian4.ItemView {
     this.coverDropdown = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    if (this.railCurveFrame !== null && typeof cancelAnimationFrame === "function") {
-      cancelAnimationFrame(this.railCurveFrame);
+    if (this.railCurveFrame !== null && typeof window.cancelAnimationFrame === "function") {
+      window.cancelAnimationFrame(this.railCurveFrame);
     }
     this.railCurveFrame = null;
   }
@@ -2564,7 +2566,6 @@ var TimelineView = class extends import_obsidian4.ItemView {
   renderTrend() {
     const el = this.trendEl;
     if (!el) return;
-    const lang = this.plugin.language;
     const today = todayIso();
     const points = moodTrend(this.plugin.moods.exportRecords(), today, 7);
     const noneLabel = this.plugin.t("timeline.trendNone");
@@ -2653,8 +2654,8 @@ var TimelineView = class extends import_obsidian4.ItemView {
       this.drawRailCurve();
       return;
     }
-    if (this.railCurveFrame !== null) cancelAnimationFrame(this.railCurveFrame);
-    this.railCurveFrame = requestAnimationFrame(() => {
+    if (this.railCurveFrame !== null) window.cancelAnimationFrame(this.railCurveFrame);
+    this.railCurveFrame = window.requestAnimationFrame(() => {
       this.railCurveFrame = null;
       this.drawRailCurve();
     });
@@ -3237,7 +3238,7 @@ var _ATimelineSettingTab = class _ATimelineSettingTab extends import_obsidian7.P
       });
     });
     new import_obsidian7.Setting(containerEl).setName(t("settings.pageSize")).setDesc(t("settings.pageSizeDesc")).addSlider((slider) => {
-      slider.setLimits(10, 200, 10).setValue(settings.timelinePageSize).setDynamicTooltip().onChange(async (value) => {
+      slider.setLimits(10, 200, 10).setValue(settings.timelinePageSize).onChange(async (value) => {
         await this.plugin.saveSettings({ timelinePageSize: value });
       });
     });
@@ -3831,7 +3832,7 @@ var ATimelinePlugin = class extends import_obsidian9.Plugin {
     return true;
   }
   // --------------------------------------------------------------- mood data
-  async exportMoods(format) {
+  exportMoods(format) {
     const records = this.moods.exportRecords();
     if (Object.keys(records).length === 0) {
       new import_obsidian9.Notice(this.t("notice.noMoodRecords"));

@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.9.11 · 最后更新：2027-01-01
+> 版本：v0.9.12 · 最后更新：2027-01-01
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -37,7 +37,7 @@ npm run build       # esbuild 打包
 
 ## 4. 用例清单
 
-> 当前合计：**24 个测试文件 / 290 个用例**（v0.9.11）。
+> 当前合计：**24 个测试文件 / 290 个用例**（v0.9.12）。
 
 ### 4.1 date-utils.test.ts（28）
 

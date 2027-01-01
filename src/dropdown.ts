@@ -52,12 +52,13 @@ export class Dropdown {
     this.trigger = this.el.createEl('button', {
       cls: 'a-tl-dropdown-trigger',
       attr: { type: 'button', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
-    }) as HTMLButtonElement;
+    });
     if (config.ariaLabel) this.trigger.setAttribute('aria-label', config.ariaLabel);
     this.labelEl = this.trigger.createSpan({ cls: 'a-tl-dropdown-label' });
     this.chevronEl = this.trigger.createSpan({ cls: 'a-tl-dropdown-chevron' });
-    this.menu = this.trigger.ownerDocument.createElement('div');
-    this.menu.className = 'a-tl-dropdown-menu';
+    // created with the Obsidian helper, then detached: `open()` moves it into <body>
+    this.menu = this.el.createDiv({ cls: 'a-tl-dropdown-menu' });
+    this.menu.remove();
     this.menu.setAttribute('role', 'listbox');
     // Hidden copy of every option row: its intrinsic width sizes the whole control,
     // so the trigger and the menu it opens are exactly as wide as the widest row.
@@ -142,7 +143,7 @@ export class Dropdown {
     for (const off of this.teardown) off();
     this.teardown = [];
     this.menu.remove();
-    if (this.widthRatio === undefined) this.el.style.width = '';
+    if (this.widthRatio === undefined) this.el.setCssStyles({ width: '' });
     else this.applyWidth();
     this.trigger.classList.remove('is-open');
     this.trigger.setAttribute('aria-expanded', 'false');
@@ -161,7 +162,7 @@ export class Dropdown {
    */
   private applyWidth(retries = 10): void {
     if (this.widthRatio === undefined) return;
-    this.el.style.width = '';
+    this.el.setCssStyles({ width: '' });
     const natural = this.el.getBoundingClientRect().width;
     if (!(natural > 0)) {
       // the pane can be built while hidden (zero layout) — try again once it is shown
@@ -172,7 +173,7 @@ export class Dropdown {
       return;
     }
     const width = Math.max(48, Math.round(natural * this.widthRatio));
-    this.el.style.width = `${width}px`;
+    this.el.setCssStyles({ width: `${width}px` });
   }
 
   private renderSizer(): void {
@@ -227,7 +228,7 @@ export class Dropdown {
     const overflow = this.menu.scrollWidth - this.menu.clientWidth;
     if (overflow <= 0) return;
     const current = this.el.getBoundingClientRect().width;
-    this.el.style.width = `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px`;
+    this.el.setCssStyles({ width: `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px` });
     this.position();
   }
 
@@ -256,10 +257,10 @@ export class Dropdown {
     if (viewportWidth > 0 && left + width > viewportWidth - margin) {
       left = Math.max(margin, viewportWidth - margin - width);
     }
-    this.menu.style.left = `${Math.round(left)}px`;
-    this.menu.style.width = `${Math.round(width)}px`;
-    this.menu.style.top = above
-      ? `${Math.round(rect.top - height - 4)}px`
-      : `${Math.round(rect.bottom + 4)}px`;
+    this.menu.setCssStyles({
+      left: `${Math.round(left)}px`,
+      width: `${Math.round(width)}px`,
+      top: above ? `${Math.round(rect.top - height - 4)}px` : `${Math.round(rect.bottom + 4)}px`,
+    });
   }
 }

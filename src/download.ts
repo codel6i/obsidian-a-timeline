@@ -5,7 +5,7 @@ export function downloadText(filename: string, text: string, mime: string): void
   const anchor = createEl('a', { cls: 'a-tl-download-anchor' });
   anchor.href = url;
   anchor.download = filename;
-  document.body.appendChild(anchor);
+  anchor.ownerDocument.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);

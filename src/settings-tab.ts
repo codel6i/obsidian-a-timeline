@@ -252,7 +252,6 @@ export class ATimelineSettingTab extends PluginSettingTab {
         slider
           .setLimits(10, 200, 10)
           .setValue(settings.timelinePageSize)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             await this.plugin.saveSettings({ timelinePageSize: value });
           });

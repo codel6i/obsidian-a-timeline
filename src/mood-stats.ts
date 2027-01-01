@@ -2,7 +2,7 @@ import type { MoodRecord, MoodScore } from './types';
 import { addDaysIso } from './date-utils';
 
 export function moodDistribution(records: Record<string, MoodRecord>): Record<MoodScore, number> {
-  const distribution: Record<MoodScore, number> = { '-2': 0, '-1': 0, '0': 0, '1': 0, '2': 0 } as Record<MoodScore, number>;
+  const distribution: Record<MoodScore, number> = { '-2': 0, '-1': 0, '0': 0, '1': 0, '2': 0 };
   for (const record of Object.values(records)) {
     distribution[record.score] = (distribution[record.score] ?? 0) + 1;
   }

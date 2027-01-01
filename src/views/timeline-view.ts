@@ -89,8 +89,8 @@ export class TimelineView extends ItemView {
     this.coverDropdown = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    if (this.railCurveFrame !== null && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.railCurveFrame);
+    if (this.railCurveFrame !== null && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(this.railCurveFrame);
     }
     this.railCurveFrame = null;
   }
@@ -371,7 +371,7 @@ export class TimelineView extends ItemView {
     for (const [score, btn] of this.moodButtons) {
       const color = moodColor(score, colors);
       btn.setCssProps({ '--a-tl-mood-color': color });
-      const dot = btn.querySelector('.a-tl-mood-chip-dot') as HTMLElement | null;
+      const dot = btn.querySelector<HTMLElement>('.a-tl-mood-chip-dot');
       if (dot) dot.setCssStyles({ backgroundColor: color });
     }
   }
@@ -431,7 +431,6 @@ export class TimelineView extends ItemView {
   private renderTrend(): void {
     const el = this.trendEl;
     if (!el) return;
-    const lang = this.plugin.language;
     const today = todayIso();
     const points = moodTrend(this.plugin.moods.exportRecords(), today, 7);
     const noneLabel = this.plugin.t('timeline.trendNone');
@@ -527,8 +526,8 @@ export class TimelineView extends ItemView {
       this.drawRailCurve();
       return;
     }
-    if (this.railCurveFrame !== null) cancelAnimationFrame(this.railCurveFrame);
-    this.railCurveFrame = requestAnimationFrame(() => {
+    if (this.railCurveFrame !== null) window.cancelAnimationFrame(this.railCurveFrame);
+    this.railCurveFrame = window.requestAnimationFrame(() => {
       this.railCurveFrame = null;
       this.drawRailCurve();
     });
@@ -562,7 +561,7 @@ export class TimelineView extends ItemView {
     const d = buildSmoothPath(curvePoints);
     if (!d) return;
 
-    let svg = rail.querySelector('.a-tl-rail-curve') as SVGSVGElement | null;
+    let svg = rail.querySelector<SVGSVGElement>('.a-tl-rail-curve');
     if (!svg) {
       svg = rail.createSvg('svg', 'a-tl-rail-curve');
       svg.setAttribute('aria-hidden', 'true');

@@ -67,9 +67,9 @@ export class CalendarView extends ItemView {
     this.month = now.getMonth();
     this.focusDateKey = todayIso(now);
     this.render();
-    const todayCell = this.contentEl.querySelector(
+    const todayCell = this.contentEl.querySelector<HTMLElement>(
       '[data-date="' + this.focusDateKey + '"]',
-    ) as HTMLElement | null;
+    );
     if (todayCell) {
       todayCell.addClass('is-today-pulse');
       window.setTimeout(() => todayCell.removeClass('is-today-pulse'), 900);
@@ -85,7 +85,7 @@ export class CalendarView extends ItemView {
 
   private focusDate(date: string): void {
     this.goToDate(date);
-    const target = this.contentEl.querySelector('[data-date="' + date + '"]') as HTMLElement | null;
+    const target = this.contentEl.querySelector<HTMLElement>('[data-date="' + date + '"]');
     target?.focus();
   }
 
@@ -208,9 +208,9 @@ export class CalendarView extends ItemView {
       this.month = next.month;
       this.focusDateKey = `${this.year}-${pad2(this.month + 1)}-01`;
       this.render();
-      const target = this.contentEl.querySelector(
+      const target = this.contentEl.querySelector<HTMLElement>(
         '[data-date="' + this.focusDateKey + '"]',
-      ) as HTMLElement | null;
+      );
       target?.focus();
       return;
     }

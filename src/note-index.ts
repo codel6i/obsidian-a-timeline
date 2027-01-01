@@ -181,7 +181,7 @@ export function extractCover(body: string, frontmatter: Record<string, unknown> 
   // then the older cover/image/thumbnail fields.
   const candidates = [frontmatter?.banner, frontmatter?.cover, frontmatter?.image, frontmatter?.thumbnail];
   for (const candidate of candidates) {
-    const value = Array.isArray(candidate) ? candidate[0] : candidate;
+    const value: unknown = Array.isArray(candidate) ? (candidate as unknown[])[0] : candidate;
     if (typeof value === 'string' && value.trim()) return cleanLinkTarget(value);
   }
   const wikiEmbed = /!\[\[([^\]]+)\]\]/g;
