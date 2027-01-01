@@ -398,6 +398,26 @@ describe('TimelineView (UI interactions)', () => {
     expect(plugin.openMoodModal).toHaveBeenCalledWith('2026-12-19');
   });
 
+  it('rebuilds the static labels when the interface language changes', async () => {
+    const index = new JournalIndex();
+    index.replaceAll([makeEntry('2026-12-19', { tags: ['life'] })]);
+    const plugin = fakePlugin(index, {});
+    const listeners = new Set<() => void>();
+    plugin.onDataChange = (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    };
+    plugin.t = (key: string, vars?: Record<string, string | number>) => translate(plugin.language, key, vars);
+    const view = new TimelineView({} as never, plugin);
+    await view.onOpen();
+    expect(view.contentEl.querySelector('.a-tl-timeline-title')?.textContent).toBe('时间线');
+    plugin.language = 'en';
+    [...listeners].forEach((listener) => listener());
+    expect(view.contentEl.querySelector('.a-tl-timeline-title')?.textContent).toBe('Timeline');
+    // state survives the rebuild
+    expect(view.contentEl.querySelectorAll('.a-tl-card').length).toBeGreaterThan(0);
+  });
+
   it('shows the clear button only when filters are active and resets everything', async () => {
     const { view } = setup();
     await view.onOpen();

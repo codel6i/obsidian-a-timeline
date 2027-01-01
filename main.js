@@ -557,6 +557,10 @@ function frontmatterTagList(value) {
   }
   return out;
 }
+function tagFieldKey(frontmatter) {
+  if (frontmatter && frontmatter.tags === void 0 && frontmatter.tag !== void 0) return "tag";
+  return "tags";
+}
 function labelsToTags(labels) {
   const out = [];
   for (const label of labels) {
@@ -1379,6 +1383,12 @@ ${bannerLine}---
 
 `;
 }
+function withDefaultBanner(content, banner) {
+  const value = typeof banner === "string" ? banner.trim() : "";
+  if (!value) return content;
+  if (parseFrontmatter(content).banner) return content;
+  return setFrontmatterField(content, "banner", value);
+}
 
 // src/mood-export.ts
 function moodsToJson(records) {
@@ -1945,6 +1955,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
     __publicField(this, "unsubscribe", null);
     __publicField(this, "railCurveFrame", null);
     __publicField(this, "resizeObserver", null);
+    __publicField(this, "renderedLanguage", null);
   }
   getViewType() {
     return VIEW_TYPE_TIMELINE;
@@ -1962,6 +1973,7 @@ var TimelineView = class extends import_obsidian3.ItemView {
     this.collapsed = this.readCollapsedPreference();
     this.viewMode = this.readViewMode();
     this.buildLayout();
+    this.renderedLanguage = this.plugin.language;
     if (typeof ResizeObserver !== "undefined") {
       this.resizeObserver = new ResizeObserver(() => this.scheduleRailCurve());
       this.resizeObserver.observe(this.contentEl);
@@ -2201,6 +2213,10 @@ var TimelineView = class extends import_obsidian3.ItemView {
     (0, import_obsidian3.setIcon)(this.collapseBtn, this.collapsed ? "chevron-down" : "chevron-up");
   }
   refresh() {
+    if (this.renderedLanguage !== this.plugin.language) {
+      this.buildLayout();
+      this.renderedLanguage = this.plugin.language;
+    }
     this.fillTagOptions();
     this.syncControls();
     this.renderTrend();
@@ -3074,7 +3090,6 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
       })
     );
     this.registerVaultEvents();
-    this.moods.onChange(() => this.emitDataChange());
     this.app.workspace.onLayoutReady(() => {
       void this.refreshIndex();
     });
@@ -3133,11 +3148,11 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
         await adapter.write(path, text);
       }
     });
+    this.moods.onChange(() => this.emitDataChange());
   }
   async reloadMoodStore() {
     this.initMoodStore();
     await this.moods.load();
-    this.emitDataChange();
   }
   // ------------------------------------------------------------ data change
   onDataChange(listener) {
@@ -3201,13 +3216,11 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
     for (const file of files) {
       try {
         const content = await this.app.vault.cachedRead(file);
-        const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter ?? null;
         sources.push({
           path: file.path,
           basename: file.basename,
           content,
           mtime: file.stat.mtime,
-          frontmatter,
           relativePath: stripExtension(relativeToFolder(file.path, this.settings.dailyFolder))
         });
       } catch (error) {
@@ -3231,13 +3244,11 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
     }
     try {
       const content = await this.app.vault.cachedRead(file);
-      const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter ?? null;
       const source = {
         path: file.path,
         basename: file.basename,
         content,
         mtime: file.stat.mtime,
-        frontmatter,
         relativePath: stripExtension(relativeToFolder(file.path, this.settings.dailyFolder))
       };
       const entry = parseJournalNote(source, this.parseOptions());
@@ -3314,13 +3325,14 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
     try {
       const folder = parentFolder(path);
       if (folder) await this.ensureFolder(folder);
-      let content = buildDefaultDailyNoteContent(date, this.settings.defaultBanner);
+      let content = buildDefaultDailyNoteContent(date);
       if (this.settings.templatePath) {
         const templateFile = this.app.vault.getAbstractFileByPath((0, import_obsidian8.normalizePath)(this.settings.templatePath));
         if (templateFile instanceof import_obsidian8.TFile) {
           content = expandTemplate(await this.app.vault.cachedRead(templateFile), date, date);
         }
       }
+      content = withDefaultBanner(content, this.settings.defaultBanner);
       const file = await this.app.vault.create(path, content);
       await this.reindexFile(file);
       new import_obsidian8.Notice(this.t("notice.noteCreated", { path: file.path }));
@@ -3375,17 +3387,20 @@ var ATimelinePlugin = class extends import_obsidian8.Plugin {
    * Labels removed from the mood record are dropped again; unrelated note tags stay.
    */
   async syncMoodLabelsToNote(date, previousLabels, nextLabels) {
-    const entry = this.index.getByDate(date)[0];
-    if (!entry) return false;
+    const candidates = this.index.getByDate(date);
+    if (candidates.length === 0) return false;
+    const activePath = this.app.workspace.getActiveFile()?.path;
+    const entry = (activePath ? candidates.find((candidate) => candidate.path === activePath) : void 0) ?? candidates[0];
     const file = this.app.vault.getAbstractFileByPath(entry.path);
     if (!(file instanceof import_obsidian8.TFile)) return false;
     try {
       const content = await this.app.vault.read(file);
-      const existing = frontmatterTagList(parseFrontmatter(content).tags);
+      const frontmatter = parseFrontmatter(content);
+      const existing = frontmatterTagList(frontmatter.tags ?? frontmatter.tag);
       const next = mergeMoodTags(existing, previousLabels, nextLabels);
       const unchanged = existing.length === next.length && existing.every((tag, i) => tag.toLowerCase() === next[i].toLowerCase());
       if (unchanged) return false;
-      const updated = setFrontmatterList(content, "tags", next);
+      const updated = setFrontmatterList(content, tagFieldKey(frontmatter), next);
       if (updated === content) return false;
       await this.app.vault.modify(file, updated);
       await this.reindexFile(file);

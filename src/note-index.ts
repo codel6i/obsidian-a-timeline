@@ -70,6 +70,12 @@ export function frontmatterTagList(value: unknown): string[] {
   return out;
 }
 
+/** Which frontmatter key holds the note's tags: `tag` when only the singular field is used. */
+export function tagFieldKey(frontmatter: Record<string, unknown> | null | undefined): 'tags' | 'tag' {
+  if (frontmatter && frontmatter.tags === undefined && frontmatter.tag !== undefined) return 'tag';
+  return 'tags';
+}
+
 /** Turn mood labels ("工作", "读书 打卡") into Obsidian-safe tags (no spaces, no leading #). */
 export function labelsToTags(labels: readonly string[]): string[] {
   const out: string[] = [];

@@ -3,6 +3,22 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.9.1] - 2027-01-01
+
+### Fixed（代码审查发现的 6 个问题）
+
+- **换 `metadataPath` 后心情事件断线**：`reloadMoodStore()` 会 `initMoodStore()` 新建 `MoodStore`，但 `onDataChange` 订阅还挂在旧 store 上 → 之后保存/删除心情界面不刷新。现在把 `this.moods.onChange(...)` 挪进 `initMoodStore()`，`reloadMoodStore()` 只 `load()`（load 自己会 notify）。
+- **切换界面语言后时间线半中半英**：`buildLayout()` 只在 `onOpen` 跑；现在 `refresh()` 发现 `renderedLanguage !== plugin.language` 就重建 layout（标题 / 筛选标签 / 占位文字全部换语言，筛选状态保留）。
+- **「新建日记默认 Banner」配了模板就失效**：模板整段覆盖了默认内容。新增 `withDefaultBanner(content, banner)`：模板里没有 `banner:` 就补上，已有则不动。
+- **同日多篇笔记写错对象**：`syncMoodLabelsToNote` 现在优先写「当前编辑器打开的那篇」（`workspace.getActiveFile()`），找不到再回退 `getByDate(date)[0]`。
+- **frontmatter 可能用到旧缓存**：`refreshIndex` / `reindexFile` 不再传 `metadataCache` 的 frontmatter，改用刚读到的 `content` 自己 `parseFrontmatter`（metadataCache 是异步更新的）。
+- **只写单数 `tag:` 的笔记**：`syncMoodLabelsToNote` 现在 `tags` / `tag` 都认（新 `tagFieldKey()`），写回同一个字段，不再多造一个 `tags:`。
+- 版本 0.9.1；`main.js` 161,535 字节。
+
+### Tests
+
+- `create-note.test.ts` +3（`withDefaultBanner`）、`note-index.test.ts` +1（`tagFieldKey`）、`views.test.ts` +1（切语言重建 layout）→ 23 个测试文件 / **266** 用例通过。
+
 ## [0.9.0] - 2026-12-24
 
 ### Added（心情标签 ↔ 日记 tags 关联）

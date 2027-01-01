@@ -14,7 +14,7 @@ import { daysBetween, formatIsoForDisplay, relativeDayLabel, todayIso, weekdayNa
 import { MOOD_OPTIONS, moodColor, moodOption } from '../mood';
 import { computeStreak, moodTrend } from '../mood-stats';
 import { buildSmoothPath, curvePointAt, railNodeShift, type RailPoint } from '../rail-curve';
-import type { JournalEntry, MoodScore } from '../types';
+import type { JournalEntry, MoodScore, ResolvedLanguage } from '../types';
 
 export const VIEW_TYPE_TIMELINE = 'a-timeline-timeline';
 
@@ -45,6 +45,7 @@ export class TimelineView extends ItemView {
   private unsubscribe: (() => void) | null = null;
   private railCurveFrame: number | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private renderedLanguage: ResolvedLanguage | null = null;
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: ATimelinePlugin) {
     super(leaf);
@@ -69,6 +70,7 @@ export class TimelineView extends ItemView {
     this.collapsed = this.readCollapsedPreference();
     this.viewMode = this.readViewMode();
     this.buildLayout();
+    this.renderedLanguage = this.plugin.language;
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.scheduleRailCurve());
       this.resizeObserver.observe(this.contentEl);
@@ -343,6 +345,12 @@ export class TimelineView extends ItemView {
   }
 
   private refresh(): void {
+    // Static labels (title, filter captions, placeholders) are built once — rebuild them
+    // when the interface language changed since the last render.
+    if (this.renderedLanguage !== this.plugin.language) {
+      this.buildLayout();
+      this.renderedLanguage = this.plugin.language;
+    }
     this.fillTagOptions();
     this.syncControls();
     this.renderTrend();

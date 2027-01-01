@@ -72,7 +72,7 @@ excerpt: 今日小结        # 不填则自动截取正文
 ```bash
 npm install          # 安装开发依赖
 npm run typecheck    # tsc --noEmit
-npm test             # vitest run（23 个测试文件 / 261 个用例）
+npm test             # vitest run（23 个测试文件 / 266 个用例）
 npm run build        # esbuild 打包 src/main.ts -> main.js
 npm run check        # typecheck + test
 ```

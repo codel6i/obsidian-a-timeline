@@ -988,6 +988,34 @@
 
 - 真库 `D:\AME\日记` 覆盖安装 v0.9.0，Ctrl+R 后在 2026-12-24 心情弹窗里选「工作」「学习」保存 → 笔记属性 tags 出现这两项且保留 工作日/努力/up；取消一个再保存 → 只删对应的那个。
 
+## 35. 代码审查修复 6 项（AT-TR-030）
+
+- 日期：2027-01-01 · 版本：v0.9.1
+
+### 35.1 审查发现 → 修复
+
+| # | 问题 | 修复 | 文件 |
+| --- | --- | --- | --- |
+| 1 | `reloadMoodStore()` 新建 MoodStore 后 `onDataChange` 订阅丢失 | `moods.onChange` 移进 `initMoodStore()`；`reloadMoodStore` 去掉重复 emit | `src/plugin.ts` |
+| 2 | 切语言后时间线静态文案不更新 | `renderedLanguage` + `refresh()` 里 `buildLayout()` 重建 | `src/views/timeline-view.ts` |
+| 3 | 模板覆盖默认 Banner | 新 `withDefaultBanner()`：模板无 `banner:` 时补 | `src/create-note.ts`、`src/plugin.ts` |
+| 4 | 同日多篇笔记写错对象 | 优先 active file，否则 `getByDate(date)[0]` | `src/plugin.ts` |
+| 5 | 用 metadataCache 旧 frontmatter | 不再传 cache frontmatter，用 content 解析 | `src/plugin.ts` |
+| 6 | 只认 `tags` 不认 `tag` | 新增 `tagFieldKey()`，两个都认并写回原字段 | `src/note-index.ts`、`src/plugin.ts` |
+
+### 35.2 执行结果（2027-01-01 11:36）
+
+| 检查项 | 结果 |
+| --- | --- |
+| `npx tsc --noEmit` / `vitest run` | ✅ 23 文件 / **266** 用例通过 |
+| `node build.mjs` | ✅ `main.js` 161,535 字节 |
+| 测试库 `npm run verify` | ✅ 26/26 |
+
+### 35.3 另：v0.9.0 补推
+
+- 之前代理(`127.0.0.1:7897`)不可用导致 `91f2e80`(0.9.0) 未推；本轮直连可用后已 `git push`（a3f993c..91f2e80）+ tag `0.9.0` + GitHub Release `A Timeline 0.9.0`。
+- 备注：本机 `~/.gitconfig` 里 `http.https://github.com/.proxy=http://127.0.0.1:7897` 仍在；本次用 `git -c http.https://github.com/.proxy= ...` 临时绕过，直连即可。
+
 ---
 
 ### 变更记录（本文件）
@@ -1022,4 +1050,5 @@
 | 2026-12-21 | 追加 AT-TR-026 | v0.8.3：近 7 天心情条星期标签改英文（Sun…Sat）；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-027 | v0.8.4：英文星期改横向（去掉 vertical-rl），卡片 max-width 66px；verify 26/26 |
 | 2026-12-21 | 追加 AT-TR-028 | v0.8.5：字号统一到 Obsidian --font-ui-* 变量 + 字重变量；verify 26/26 |
+| 2027-01-01 | 追加 AT-TR-030 | v0.9.1：审查修复 6 项（MoodStore 订阅 / 切语言 layout / 模板 banner / active file / fresh frontmatter / tag 单数）；23 文件 / 266 用例、verify 26/26 |
 | 2026-12-24 | 追加 AT-TR-029 | v0.9.0：心情标签同步到日记 tags（mergeMoodTags / setFrontmatterList / syncMoodLabelsToNote）；23 文件 / 261 用例、verify 26/26 |

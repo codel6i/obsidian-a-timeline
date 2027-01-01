@@ -3,6 +3,7 @@ import {
   buildDailyNotePath,
   buildDefaultDailyNoteContent,
   expandTemplate,
+  withDefaultBanner,
 } from '../src/create-note';
 
 describe('expandTemplate', () => {
@@ -62,5 +63,25 @@ describe('buildDefaultDailyNoteContent', () => {
       '---\ndate: 2026-12-19\nbanner: "a-timeline:sea"\n---\n\n# 2026-12-19\n\n',
     );
     expect(buildDefaultDailyNoteContent('2026-12-19', '')).toBe(buildDefaultDailyNoteContent('2026-12-19'));
+  });
+});
+
+describe('withDefaultBanner', () => {
+  it('adds the banner field when the note has none', () => {
+    expect(withDefaultBanner('# Hi\n', 'a-timeline:sea')).toBe('---\nbanner: "a-timeline:sea"\n---\n# Hi\n');
+    expect(withDefaultBanner('---\ndate: 2026-12-19\n---\nbody\n', 'a-timeline:sea')).toBe(
+      '---\ndate: 2026-12-19\nbanner: "a-timeline:sea"\n---\nbody\n',
+    );
+  });
+
+  it('keeps a banner that the template already defines', () => {
+    const content = '---\nbanner: "a-timeline:night"\n---\nbody\n';
+    expect(withDefaultBanner(content, 'a-timeline:sea')).toBe(content);
+  });
+
+  it('is a no-op without a default banner', () => {
+    expect(withDefaultBanner('# Hi\n', '')).toBe('# Hi\n');
+    expect(withDefaultBanner('# Hi\n', null)).toBe('# Hi\n');
+    expect(withDefaultBanner('# Hi\n', '   ')).toBe('# Hi\n');
   });
 });

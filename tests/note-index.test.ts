@@ -6,6 +6,7 @@ import {
   frontmatterTagList,
   labelsToTags,
   mergeMoodTags,
+  tagFieldKey,
   extractExcerpt,
   extractTags,
   extractTitle,
@@ -338,5 +339,15 @@ describe('mood label tags', () => {
     expect(mergeMoodTags(['工作日', '工作', '学习'], ['工作', '学习'], ['学习'])).toEqual(['工作日', '学习']);
     // no change
     expect(mergeMoodTags(['工作', '学习'], ['工作'], ['工作', '学习'])).toEqual(['工作', '学习']);
+  });
+});
+
+describe('tagFieldKey', () => {
+  it('uses the singular tag field when that is the only one present', () => {
+    expect(tagFieldKey({ tag: 'work' })).toBe('tag');
+    expect(tagFieldKey({ tags: ['work'] })).toBe('tags');
+    expect(tagFieldKey({ tags: ['work'], tag: 'old' })).toBe('tags');
+    expect(tagFieldKey({})).toBe('tags');
+    expect(tagFieldKey(null)).toBe('tags');
   });
 });

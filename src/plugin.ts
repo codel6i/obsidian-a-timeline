@@ -1,12 +1,12 @@
 import { Notice, Plugin, TFile, WorkspaceLeaf, normalizePath } from 'obsidian';
 import type { JournalEntry, MoodScore, ResolvedLanguage, TimelineSettings } from './types';
 import { DEFAULT_SETTINGS, normalizeSettings } from './settings';
-import { JournalIndex, frontmatterTagList, mergeMoodTags, parseJournalNote, type NoteSource, type ParseOptions } from './note-index';
+import { JournalIndex, frontmatterTagList, mergeMoodTags, parseJournalNote, tagFieldKey, type NoteSource, type ParseOptions } from './note-index';
 import { MoodStore, moodOption } from './mood';
 import { resolveLanguage, translate } from './i18n';
 import { isPathInFolder, parentFolder, relativeToFolder, stripExtension } from './paths';
 import { todayIso } from './date-utils';
-import { buildDailyNotePath, buildDefaultDailyNoteContent, expandTemplate } from './create-note';
+import { buildDailyNotePath, buildDefaultDailyNoteContent, expandTemplate, withDefaultBanner } from './create-note';
 import { moodsToCsv, moodsToJson, parseMoodImport } from './mood-export';
 import { downloadText } from './download';
 import { CalendarView, VIEW_TYPE_CALENDAR } from './views/calendar-view';
@@ -82,7 +82,6 @@ export default class ATimelinePlugin extends Plugin {
       }),
     );
     this.registerVaultEvents();
-    this.moods.onChange(() => this.emitDataChange());
 
     this.app.workspace.onLayoutReady(() => {
       void this.refreshIndex();
@@ -156,12 +155,13 @@ export default class ATimelinePlugin extends Plugin {
         await adapter.write(path, text);
       },
     });
+    // (Re)subscribe every time a store is created — reloadMoodStore() replaces it.
+    this.moods.onChange(() => this.emitDataChange());
   }
 
   async reloadMoodStore(): Promise<void> {
     this.initMoodStore();
     await this.moods.load();
-    this.emitDataChange();
   }
 
   // ------------------------------------------------------------ data change
@@ -238,13 +238,11 @@ export default class ATimelinePlugin extends Plugin {
     for (const file of files) {
       try {
         const content = await this.app.vault.cachedRead(file);
-        const frontmatter = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? null) as Record<string, unknown> | null;
         sources.push({
           path: file.path,
           basename: file.basename,
           content,
           mtime: file.stat.mtime,
-          frontmatter,
           relativePath: stripExtension(relativeToFolder(file.path, this.settings.dailyFolder)),
         });
       } catch (error) {
@@ -270,13 +268,11 @@ export default class ATimelinePlugin extends Plugin {
     }
     try {
       const content = await this.app.vault.cachedRead(file);
-      const frontmatter = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? null) as Record<string, unknown> | null;
       const source: NoteSource = {
         path: file.path,
         basename: file.basename,
         content,
         mtime: file.stat.mtime,
-        frontmatter,
         relativePath: stripExtension(relativeToFolder(file.path, this.settings.dailyFolder)),
       };
       const entry = parseJournalNote(source, this.parseOptions());
@@ -362,13 +358,15 @@ export default class ATimelinePlugin extends Plugin {
     try {
       const folder = parentFolder(path);
       if (folder) await this.ensureFolder(folder);
-      let content = buildDefaultDailyNoteContent(date, this.settings.defaultBanner);
+      let content = buildDefaultDailyNoteContent(date);
       if (this.settings.templatePath) {
         const templateFile = this.app.vault.getAbstractFileByPath(normalizePath(this.settings.templatePath));
         if (templateFile instanceof TFile) {
           content = expandTemplate(await this.app.vault.cachedRead(templateFile), date, date);
         }
       }
+      // A template filled from a file may not carry a banner field — add the configured one.
+      content = withDefaultBanner(content, this.settings.defaultBanner);
       const file = await this.app.vault.create(path, content);
       await this.reindexFile(file);
       new Notice(this.t('notice.noteCreated', { path: file.path }));
@@ -432,18 +430,22 @@ export default class ATimelinePlugin extends Plugin {
    * Labels removed from the mood record are dropped again; unrelated note tags stay.
    */
   async syncMoodLabelsToNote(date: string, previousLabels: string[], nextLabels: string[]): Promise<boolean> {
-    const entry = this.index.getByDate(date)[0];
-    if (!entry) return false;
+    const candidates = this.index.getByDate(date);
+    if (candidates.length === 0) return false;
+    // Multiple notes can share a date — prefer the one currently open in the editor.
+    const activePath = this.app.workspace.getActiveFile()?.path;
+    const entry = (activePath ? candidates.find((candidate) => candidate.path === activePath) : undefined) ?? candidates[0];
     const file = this.app.vault.getAbstractFileByPath(entry.path);
     if (!(file instanceof TFile)) return false;
     try {
       const content = await this.app.vault.read(file);
-      const existing = frontmatterTagList(parseFrontmatter(content).tags);
+      const frontmatter = parseFrontmatter(content);
+      const existing = frontmatterTagList(frontmatter.tags ?? frontmatter.tag);
       const next = mergeMoodTags(existing, previousLabels, nextLabels);
       const unchanged =
         existing.length === next.length && existing.every((tag, i) => tag.toLowerCase() === next[i].toLowerCase());
       if (unchanged) return false;
-      const updated = setFrontmatterList(content, 'tags', next);
+      const updated = setFrontmatterList(content, tagFieldKey(frontmatter), next);
       if (updated === content) return false;
       await this.app.vault.modify(file, updated);
       await this.reindexFile(file);

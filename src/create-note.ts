@@ -1,5 +1,6 @@
 import { formatDateByPattern, fromIsoDate } from './date-utils';
 import { normalizeFolder } from './paths';
+import { parseFrontmatter, setFrontmatterField } from './frontmatter';
 
 const TEMPLATE_TOKEN_RE = /\{\{\s*(date|title)\s*\}\}/g;
 
@@ -24,4 +25,15 @@ export function buildDailyNotePath(folder: string, dateFormat: string, date: str
 export function buildDefaultDailyNoteContent(date: string, banner?: string | null): string {
   const bannerLine = banner ? `banner: ${JSON.stringify(banner)}\n` : '';
   return `---\ndate: ${date}\n${bannerLine}---\n\n# ${date}\n\n`;
+}
+
+/**
+ * Make sure a freshly built note carries the configured default banner.
+ * Notes/templates that already define a `banner` field are left untouched.
+ */
+export function withDefaultBanner(content: string, banner: string | null | undefined): string {
+  const value = typeof banner === 'string' ? banner.trim() : '';
+  if (!value) return content;
+  if (parseFrontmatter(content).banner) return content;
+  return setFrontmatterField(content, 'banner', value);
 }
