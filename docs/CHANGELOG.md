@@ -428,6 +428,12 @@
 
 ## [Unreleased]
 
+### Changed（README 重写 + 使用截图 / GIF，2027-01-01）
+
+- 重写 `README.md`：新增「快速上手」章节（安装之后从哪儿打开 → 日历怎么用 → 记录心情 → 时间线搜索 → 设置），补「常见问题」与设置项说明表。
+- 新增 `docs/images/`：`timeline.png`（时间线轨道 + 日历）、`calendar.png`（日历侧栏）、`command-palette.png`（A Timeline 的 5 条命令）、`settings.png`（设置页）、`open-calendar.gif`（功能区图标 → 日历侧栏）、`record-mood.gif`（记心情 → 标签同步到日记 tags）、`search.gif`（搜索筛选 → 清除）。
+- 全部素材来自本地测试库 `a-timeline-test-vault`（Obsidian 1.16.2 + 插件 v0.9.1），用 gdigrab 录屏后 ffmpeg 转 GIF（960 宽 / 10fps）；录制时改动的夹具已 `git checkout` 还原。
+- 「本地测试库」一节同步更新：命令改为 `npm run vault:sync` / `npm run vault:verify`，链接 `docs/TEST-VAULT.md`；目录结构补 `tools/vault/`。
 ### Changed（测试库清理，2027-01-01）
 
 - 清理本地测试库 `a-timeline-test-vault` 里与插件测试**无关的开发脚手架**：删掉 `scripts/`（install-plugin.mjs / verify-vault.mjs / data.default.json）、`package.json`、`README.md`。Obsidian 文件列表里只剩 `Timeline/`（日记 + `timeline-metadata.json`）、`Templates/`、`assets/`、`Outside/`、`.obsidian/`。
