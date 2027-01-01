@@ -10,6 +10,11 @@
 - 新增 `versions.json`：插件版本 → 最低 Obsidian 版本（`0.6.2` → `1.5.0`；`0.6.3` 及以后 → `1.7.2`）。官方社区目录（community.obsidian.md）要求提供，用于「运行中的 Obsidian 低于 `manifest.minAppVersion` 时回退到兼容版本」。
 - 背景：`manifest.json` 从 0.9.3 起一路上升但没发同名 tag 的 Release，社区目录的自动校验在 2027-01-01 14:30 把 `a-timeline` 从 `community-plugins.json` 摘掉（Obsidian Bot 镜像提交 `9db95c09`）；补发 `0.9.11` 的 tag + Release 后条件已恢复，条目需在 community.obsidian.md 作者后台重新发布。
 
+### Changed（README 说明日记属性，2027-01-01）
+
+- 「日记笔记约定」从一段 YAML 改成**属性表**：`date` / `title` / `tags` / `favorite` / `cover` / `banner` / `excerpt` 逐个写清作用与显示位置；特别说明 `title` 会显示在**侧边栏日历的日期格**里（打开「显示日记摘要」时），以及 `tags` 也认 `tag`、`favorite` 也认 `starred` / `star`、`cover` 也认 `image` / `thumbnail`、`banner` 优先于 `cover`、`excerpt` 也认 `summary`。
+- 只改 README（master 分支 0.9.11 的版本），不动代码。
+
 ## [0.9.11] - 2027-01-01
 
 ### Changed（近 7 天心情条单格再放宽一点）

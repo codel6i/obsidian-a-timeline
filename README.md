@@ -57,19 +57,33 @@ Turn a folder of daily notes into a calendar, a searchable timeline and a mood t
 <img src="docs/images/settings.png" alt="设置页" width="560">
 
 <details>
-<summary>📝 日记笔记约定（全部可选）</summary>
+<summary>📝 日记笔记约定（属性全部可选，不写也能用）</summary>
+
+只要文件名或 frontmatter 里能看出日期，这篇笔记就会被日历与时间线收进去。下面的属性都可以不写，写了才会生效：
 
 ```yaml
 ---
-date: 2026-12-19        # 也可由文件名识别
-title: 冬日散步
-tags: [walk, 生活]
-favorite: true
-cover: assets/cover.jpg
-banner: a-timeline:sea  # 内置图 id / ![[x.svg]] / 图片 URL
-excerpt: 今日小结
+date: 2026-12-19        # 属于哪一天；不写就从文件名解析
+title: 冬日散步          # 标题：显示在侧边栏日历的日期格里，也是时间线卡片的标题
+tags: [walk, 生活]      # 标签：时间线「全部标签」筛选与搜索都用它
+favorite: true          # 收藏：卡片上出星标，可按「收藏」筛选
+cover: assets/cover.jpg # 封面：日历格背景图 + 卡片缩略图
+banner: a-timeline:sea  # 封面优先用 banner：内置图 id / ![[x.svg]] / 图片 URL
+excerpt: 今日小结        # 自定义卡片摘要；不写就自动取正文前 140 字
 ---
 ```
+
+| 属性 | 作用 | 在哪能看到 |
+| :--- | :--- | :--- |
+| `date` | 这条笔记算哪一天（`2026-12-19` 这类写法；字段名可在设置里改） | 日历格的位置、时间线的月份分组；不写就从文件名解析 |
+| `title` | 标题。不写：先用正文第一个 `# 标题`，再退回文件名 | **侧边栏日历的日期格里那行小字**（打开「显示日记摘要」时，就是上图里的「新的一年」）、时间线卡片标题、「往年今日」列表 |
+| `tags` | 标签，也认单数 `tag`；正文里的 `#标签` 同样计入 | 时间线「全部标签」下拉与搜索；心情弹窗保存的标签会自动写进这里 |
+| `favorite` | 收藏，也认 `starred` / `star` | 卡片标题旁的星标、时间线「收藏」筛选 |
+| `cover` | 封面图，也认 `image` / `thumbnail` | 日历格背景（「显示封面图片」开着时）、时间线卡片缩略图 |
+| `banner` | 封面，**优先于 `cover`**：`a-timeline:<内置图 id>`、`![[本地图片.svg]]` 或图片 URL | 同上；设置里「新建日记默认 Banner」写的就是它 |
+| `excerpt` | 卡片摘要，也认 `summary`；写了就盖过自动摘要 | 时间线卡片摘要、「往年今日」列表 |
+
+> 同一日期格里的那行小字就是当天笔记的 `title`；同一天有多篇时取其中一篇，多出来的篇数用角标 `+1` 标出（可在设置里关掉）。
 
 心情数据存在 `Timeline/timeline-metadata.json`（可在设置里改）；日记正文始终是普通 Markdown，插件不会改它。
 
