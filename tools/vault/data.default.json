@@ -1,0 +1,17 @@
+{
+  "dailyFolder": "Timeline/Daily",
+  "dateFormat": "YYYY/MM/YYYY-MM-DD",
+  "dateField": "date",
+  "templatePath": "Templates/Daily.md",
+  "weekStart": "monday",
+  "language": "auto",
+  "metadataPath": "Timeline/timeline-metadata.json",
+  "showCalendarMood": true,
+  "moodMarkerStyle": "dot",
+  "showNoteCountBadge": true,
+  "showExcerpt": true,
+  "showCover": true,
+  "showOnThisDay": true,
+  "timelinePageSize": 50,
+  "confirmCreate": true
+}
