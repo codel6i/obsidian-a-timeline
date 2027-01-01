@@ -2002,7 +2002,9 @@ var Dropdown = class {
     __publicField(this, "isOpen", false);
     __publicField(this, "teardown", []);
     __publicField(this, "onChange");
+    __publicField(this, "widthRatio");
     this.onChange = config.onChange;
+    this.widthRatio = config.widthRatio;
     this.el = parent.createDiv({ cls: "a-tl-dropdown" + (config.cls ? " " + config.cls : "") });
     this.trigger = this.el.createEl("button", {
       cls: "a-tl-dropdown-trigger",
@@ -2033,6 +2035,7 @@ var Dropdown = class {
     this.value = match ? match.value : "";
     this.renderTrigger();
     this.renderSizer();
+    this.applyWidth();
     if (this.isOpen) this.renderMenu();
   }
   /** Select a value (unknown values fall back to the first option). */
@@ -2054,8 +2057,9 @@ var Dropdown = class {
     this.trigger.classList.add("is-open");
     this.trigger.setAttribute("aria-expanded", "true");
     (0, import_obsidian3.setIcon)(this.chevronEl, "chevron-up");
+    this.applyWidth();
     this.position();
-    this.fitToMenu();
+    if (this.widthRatio === void 0) this.fitToMenu();
     const win = doc.defaultView;
     const onPointerDown = (event) => {
       const target = event.target;
@@ -2087,7 +2091,8 @@ var Dropdown = class {
     for (const off of this.teardown) off();
     this.teardown = [];
     this.menu.remove();
-    this.el.style.width = "";
+    if (this.widthRatio === void 0) this.el.style.width = "";
+    else this.applyWidth();
     this.trigger.classList.remove("is-open");
     this.trigger.setAttribute("aria-expanded", "false");
     (0, import_obsidian3.setIcon)(this.chevronEl, "chevron-down");
@@ -2096,6 +2101,24 @@ var Dropdown = class {
   destroy() {
     this.close();
     this.el.remove();
+  }
+  /**
+   * Pin the control to `widthRatio` × its natural width. Measured from the unconstrained
+   * layout first, so the ratio holds whatever the font / zoom / option labels are.
+   */
+  applyWidth(retries = 10) {
+    if (this.widthRatio === void 0) return;
+    this.el.style.width = "";
+    const natural = this.el.getBoundingClientRect().width;
+    if (!(natural > 0)) {
+      if (retries > 0) {
+        const win = this.trigger.ownerDocument.defaultView;
+        win?.requestAnimationFrame(() => this.applyWidth(retries - 1));
+      }
+      return;
+    }
+    const width = Math.max(48, Math.round(natural * this.widthRatio));
+    this.el.style.width = `${width}px`;
   }
   renderSizer() {
     this.sizer.empty();
@@ -2110,6 +2133,7 @@ var Dropdown = class {
   renderTrigger() {
     const option = this.options.find((item) => item.value === this.value);
     this.labelEl.textContent = option?.label ?? "";
+    this.trigger.title = option?.label ?? "";
     (0, import_obsidian3.setIcon)(this.chevronEl, this.isOpen ? "chevron-up" : "chevron-down");
   }
   renderMenu() {
@@ -2148,6 +2172,12 @@ var Dropdown = class {
     this.el.style.width = `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px`;
     this.position();
   }
+  /** Width the menu needs so that no row is truncated (0 when it cannot be measured). */
+  naturalWidth() {
+    const rows = [...this.sizer.querySelectorAll(".a-tl-dropdown-option")];
+    const widest = Math.max(0, ...rows.map((row) => row.offsetWidth));
+    return widest > 0 ? widest + 10 : 0;
+  }
   position() {
     const rect = this.trigger.getBoundingClientRect();
     const win = this.trigger.ownerDocument.defaultView;
@@ -2155,8 +2185,16 @@ var Dropdown = class {
     const height = this.menu.offsetHeight;
     const below = viewport - rect.bottom;
     const above = rect.top > height + 8 && below < height + 8;
-    this.menu.style.left = `${Math.round(rect.left)}px`;
-    this.menu.style.width = `${Math.round(rect.width)}px`;
+    const natural = this.widthRatio === void 0 ? 0 : this.naturalWidth();
+    const width = Math.max(rect.width, natural);
+    const viewportWidth = win?.innerWidth ?? 0;
+    const margin = 8;
+    let left = rect.left;
+    if (viewportWidth > 0 && left + width > viewportWidth - margin) {
+      left = Math.max(margin, viewportWidth - margin - width);
+    }
+    this.menu.style.left = `${Math.round(left)}px`;
+    this.menu.style.width = `${Math.round(width)}px`;
     this.menu.style.top = above ? `${Math.round(rect.top - height - 4)}px` : `${Math.round(rect.bottom + 4)}px`;
   }
 };
@@ -3120,6 +3158,8 @@ var _ATimelineSettingTab = class _ATimelineSettingTab extends import_obsidian7.P
     new Dropdown(bannerSetting.controlEl, {
       ariaLabel: t("settings.defaultBanner"),
       value: settings.defaultBanner,
+      // the longest option is a full sentence — keep the control a third of its natural width
+      widthRatio: 1 / 3,
       options: [
         { value: "", label: t("banner.none"), icon: "circle-off" },
         { value: RANDOM_BANNER_VALUE, label: t("settings.defaultBannerRandom"), icon: "shuffle" },

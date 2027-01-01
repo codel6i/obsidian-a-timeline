@@ -148,6 +148,8 @@ export class ATimelineSettingTab extends PluginSettingTab {
     new Dropdown(bannerSetting.controlEl, {
       ariaLabel: t('settings.defaultBanner'),
       value: settings.defaultBanner,
+      // the longest option is a full sentence — keep the control a third of its natural width
+      widthRatio: 1 / 3,
       options: [
         { value: '', label: t('banner.none'), icon: 'circle-off' },
         { value: RANDOM_BANNER_VALUE, label: t('settings.defaultBannerRandom'), icon: 'shuffle' },

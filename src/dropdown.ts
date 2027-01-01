@@ -15,6 +15,11 @@ export interface DropdownConfig {
   value?: string;
   ariaLabel?: string;
   cls?: string;
+  /**
+   * Control width as a fraction of its natural (widest-row) width, e.g. `1 / 3`.
+   * Omit to keep the natural width. The menu always matches the trigger.
+   */
+  widthRatio?: number;
   onChange?: (value: string) => void;
 }
 
@@ -38,9 +43,11 @@ export class Dropdown {
   private isOpen = false;
   private teardown: Array<() => void> = [];
   private readonly onChange?: (value: string) => void;
+  private readonly widthRatio?: number;
 
   constructor(parent: HTMLElement, config: DropdownConfig) {
     this.onChange = config.onChange;
+    this.widthRatio = config.widthRatio;
     this.el = parent.createDiv({ cls: 'a-tl-dropdown' + (config.cls ? ' ' + config.cls : '') });
     this.trigger = this.el.createEl('button', {
       cls: 'a-tl-dropdown-trigger',
@@ -76,6 +83,7 @@ export class Dropdown {
     this.value = match ? match.value : '';
     this.renderTrigger();
     this.renderSizer();
+    this.applyWidth();
     if (this.isOpen) this.renderMenu();
   }
 
@@ -99,8 +107,9 @@ export class Dropdown {
     this.trigger.classList.add('is-open');
     this.trigger.setAttribute('aria-expanded', 'true');
     setIcon(this.chevronEl, 'chevron-up');
+    this.applyWidth();
     this.position();
-    this.fitToMenu();
+    if (this.widthRatio === undefined) this.fitToMenu();
     const win = doc.defaultView;
     const onPointerDown = (event: Event): void => {
       const target = event.target as Node | null;
@@ -133,7 +142,8 @@ export class Dropdown {
     for (const off of this.teardown) off();
     this.teardown = [];
     this.menu.remove();
-    this.el.style.width = '';
+    if (this.widthRatio === undefined) this.el.style.width = '';
+    else this.applyWidth();
     this.trigger.classList.remove('is-open');
     this.trigger.setAttribute('aria-expanded', 'false');
     setIcon(this.chevronEl, 'chevron-down');
@@ -143,6 +153,26 @@ export class Dropdown {
   destroy(): void {
     this.close();
     this.el.remove();
+  }
+
+  /**
+   * Pin the control to `widthRatio` × its natural width. Measured from the unconstrained
+   * layout first, so the ratio holds whatever the font / zoom / option labels are.
+   */
+  private applyWidth(retries = 10): void {
+    if (this.widthRatio === undefined) return;
+    this.el.style.width = '';
+    const natural = this.el.getBoundingClientRect().width;
+    if (!(natural > 0)) {
+      // the pane can be built while hidden (zero layout) — try again once it is shown
+      if (retries > 0) {
+        const win = this.trigger.ownerDocument.defaultView;
+        win?.requestAnimationFrame(() => this.applyWidth(retries - 1));
+      }
+      return;
+    }
+    const width = Math.max(48, Math.round(natural * this.widthRatio));
+    this.el.style.width = `${width}px`;
   }
 
   private renderSizer(): void {
@@ -158,6 +188,7 @@ export class Dropdown {
   private renderTrigger(): void {
     const option = this.options.find((item) => item.value === this.value);
     this.labelEl.textContent = option?.label ?? '';
+    this.trigger.title = option?.label ?? '';
     setIcon(this.chevronEl, this.isOpen ? 'chevron-up' : 'chevron-down');
   }
 
@@ -200,6 +231,14 @@ export class Dropdown {
     this.position();
   }
 
+  /** Width the menu needs so that no row is truncated (0 when it cannot be measured). */
+  private naturalWidth(): number {
+    const rows = [...this.sizer.querySelectorAll('.a-tl-dropdown-option')] as HTMLElement[];
+    const widest = Math.max(0, ...rows.map((row) => row.offsetWidth));
+    // + the floating panel's own padding and border
+    return widest > 0 ? widest + 10 : 0;
+  }
+
   private position(): void {
     const rect = this.trigger.getBoundingClientRect();
     const win = this.trigger.ownerDocument.defaultView;
@@ -207,8 +246,18 @@ export class Dropdown {
     const height = this.menu.offsetHeight;
     const below = viewport - rect.bottom;
     const above = rect.top > height + 8 && below < height + 8;
-    this.menu.style.left = `${Math.round(rect.left)}px`;
-    this.menu.style.width = `${Math.round(rect.width)}px`;
+    const natural = this.widthRatio === undefined ? 0 : this.naturalWidth();
+    const width = Math.max(rect.width, natural);
+    // keep the whole menu inside the window: align to the trigger when it fits,
+    // otherwise clamp to the viewport so no option is cut off by the window edge
+    const viewportWidth = win?.innerWidth ?? 0;
+    const margin = 8;
+    let left = rect.left;
+    if (viewportWidth > 0 && left + width > viewportWidth - margin) {
+      left = Math.max(margin, viewportWidth - margin - width);
+    }
+    this.menu.style.left = `${Math.round(left)}px`;
+    this.menu.style.width = `${Math.round(width)}px`;
     this.menu.style.top = above
       ? `${Math.round(rect.top - height - 4)}px`
       : `${Math.round(rect.bottom + 4)}px`;

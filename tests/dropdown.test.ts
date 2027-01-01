@@ -84,6 +84,59 @@ describe('Dropdown', () => {
     // width comes from CSS (max-content), not from an inline measurement
     expect((parent.querySelector('.a-tl-dropdown') as HTMLElement).style.width).toBe('');
   });
+  it('pins the control to widthRatio × its natural width and keeps it after closing', () => {
+    const parent = host();
+    const dropdown = new Dropdown(parent, { options, widthRatio: 1 / 3 });
+    const wrapper = parent.querySelector('.a-tl-dropdown') as HTMLElement;
+    // jsdom has no layout; pretend the natural width is 294px
+    wrapper.getBoundingClientRect = () =>
+      ({ width: 294, left: 0, top: 0, right: 294, bottom: 32, height: 32, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    dropdown.setOptions(options);
+    expect(wrapper.style.width).toBe('98px');
+    const trigger = parent.querySelector('.a-tl-dropdown-trigger') as HTMLElement;
+    trigger.click();
+    expect(wrapper.style.width).toBe('98px');
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(wrapper.style.width).toBe('98px');
+  });
+
+  it('keeps the menu at its natural width when the trigger is narrowed', () => {
+    const parent = host();
+    const dropdown = new Dropdown(parent, { options, widthRatio: 1 / 3 });
+    const wrapper = parent.querySelector('.a-tl-dropdown') as HTMLElement;
+    const trigger = parent.querySelector('.a-tl-dropdown-trigger') as HTMLElement;
+    trigger.getBoundingClientRect = () =>
+      ({ left: 20, top: 10, right: 118, bottom: 42, width: 98, height: 32, x: 20, y: 10, toJSON: () => ({}) }) as DOMRect;
+    // jsdom has no layout: pretend the widest hidden row is 180px wide
+    for (const row of wrapper.querySelectorAll('.a-tl-dropdown-sizer .a-tl-dropdown-option')) {
+      Object.defineProperty(row, 'offsetWidth', { value: 180, configurable: true });
+    }
+    trigger.click();
+    const menu = document.body.querySelector('.a-tl-dropdown-menu') as HTMLElement;
+    expect(menu.style.width).toBe('190px');
+    expect(menu.style.left).toBe('20px');
+    expect(dropdown.getValue()).toBe('any');
+  });
+
+  it('clamps the menu inside the window when the natural width would overflow', () => {
+    const parent = host();
+    const dropdown = new Dropdown(parent, { options, widthRatio: 1 / 3 });
+    const wrapper = parent.querySelector('.a-tl-dropdown') as HTMLElement;
+    const trigger = parent.querySelector('.a-tl-dropdown-trigger') as HTMLElement;
+    trigger.getBoundingClientRect = () =>
+      ({ left: 900, top: 10, right: 998, bottom: 42, width: 98, height: 32, x: 900, y: 10, toJSON: () => ({}) }) as DOMRect;
+    for (const row of wrapper.querySelectorAll('.a-tl-dropdown-sizer .a-tl-dropdown-option')) {
+      Object.defineProperty(row, 'offsetWidth', { value: 300, configurable: true });
+    }
+    trigger.click();
+    const menu = document.body.querySelector('.a-tl-dropdown-menu') as HTMLElement;
+    const viewport = window.innerWidth;
+    expect(menu.style.width).toBe('310px');
+    expect(Number.parseInt(menu.style.left, 10)).toBe(Math.max(8, viewport - 8 - 310));
+    expect(Number.parseInt(menu.style.left, 10) + 310).toBeLessThanOrEqual(viewport - 8);
+    expect(dropdown.getValue()).toBe('any');
+  });
+
   it('closes on an outside pointerdown and on Escape', () => {
     const parent = host();
     new Dropdown(parent, { options });
