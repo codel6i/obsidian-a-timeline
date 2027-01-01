@@ -1,6 +1,6 @@
 # 测试文档 — A Timeline
 
-> 版本：v0.9.11 · 最后更新：2027-01-01
+> 版本：v0.9.12 · 最后更新：2027-01-01
 > 相关文档：[DEVELOPMENT](./DEVELOPMENT.md) · [TEST-REPORT](./TEST-REPORT.md) · [CHANGELOG](./CHANGELOG.md)
 
 ## 1. 测试策略
@@ -37,7 +37,7 @@ npm run build       # esbuild 打包
 
 ## 4. 用例清单
 
-> 当前合计：**24 个测试文件 / 290 个用例**（v0.9.11）。
+> 当前合计：**25 个测试文件 / 324 个用例**（v0.9.12）。
 
 ### 4.1 date-utils.test.ts（28）
 
@@ -98,7 +98,7 @@ npm run build       # esbuild 打包
 
 `expandTemplate`（date/title、花括号空白、未知占位符保留）；`buildDailyNotePath`（常规、嵌套目录、根目录、路径归一化、空格式回退）；`buildDefaultDailyNoteContent`。
 
-### 4.9 settings.test.ts（11）
+### 4.9 settings.test.ts（12）
 
 `normalizeSettings`：缺失/非法输入、目录与路径归一化、空目录、非法枚举回退、合法枚举、分页 clamp 与取整、布尔严格判定、空日期格式/字段/元数据路径回退、字符串 trim。
 
@@ -114,16 +114,17 @@ npm run build       # esbuild 打包
 
 `debounce` 静默期后只执行一次、传递最新参数（fake timers）。
 
-### 4.13 views.test.ts（36，jsdom）
+### 4.13 views.test.ts（45，jsdom）
 
 | 视图 | 覆盖点 |
 | --- | --- |
 | CalendarView | 渲染月标题/7 个星期表头/35 个格子/唯一 today 高亮；标题、心情色点、`+1` 角标；色条样式；点心情按钮只触发 `openMoodModal`、点格子触发 `handleDateClick`；上/下月导航；往年今日行数与年份 |
 | TimelineView | 3 张卡片 / 3 个月分组 / 计数文案 / 心情 pill；搜索输入即时过滤与空状态；收藏切换、心情 chip 切换；点击卡片调用 `openEntry`；连续 2 天提示；分页 10 条 + 加载更多到 15 条 |
 | CalendarView（UI 交互） | 顶栏「今天」「时间线」为纯图标按钮（`a-tl-icon-btn`，aria-label/title 提示）；月度摘要与 5 色图例、周末类、键盘提示；`role=gridcell` 与 aria-label（日期/今天/篇数/心情）、`data-date`；roving tabindex 唯一且方向键移动；跨月方向键切月并聚焦；PageUp/PageDown 与 `M` 快捷键；点击非本月格子切月不触发打开；Enter 激活；工具栏打开时间线；「今天」按钮从其它月份回到当前月、聚焦今天、`is-today-pulse` 脉冲（900ms 后移除）与 `title` 提示 |
+| CalendarView 心情看板 | 默认展开、位于日历提示语之后；工具栏柱状图按钮（`a-tl-mood-board-btn`、`is-active`、`aria-pressed`）夹在「今天」和「时间线」之间；三项指标 / 五段占比条（flex-grow 2-3-1-5-3）/ 五行分布（名称、天数、百分比、条长 40-60-20-100-60%）；条与脸谱颜色取 `settings.moodColors` 且改设置后重绘；范围与标签下拉（菜单行右侧天数、选中行只显示对勾）；切换范围 / 标签后重算；空状态；点击行调用 `openTimelineFilteredByMood`；工具栏按钮与标题折叠 / 展开；重绘时关闭已展开的菜单 |
 | TimelineView（UI 交互） | 视图切换按钮 `a-tl-mode-btn`（列表 ⇄ 时间线轨道、aria-label/`aria-pressed`、localStorage 记忆与恢复）；轨道模式渲染 `.a-tl-timeline-rail`（`.a-tl-rail-item`、月份标签、间隔提示「间隔 N 天」、今天节点 `is-today`、心情色 `--a-tl-mood-color`、日期行、卡片点击、搜索/筛选生效）；记录今日心情为纯图标按钮（`a-tl-record-mood-btn`，textContent 无文字、aria-label 提示）；顶栏折叠按钮（chevron 切换、`aria-expanded`/`aria-label`、`is-topbar-collapsed` 类、折叠后显示「筛选已折叠」提示、localStorage 记忆与恢复）；7 天心情趋势条（今天高亮、有心情标记、点击打开弹窗）；清除筛选按钮仅在筛选生效时显示并可整体重置；搜索清除按钮显隐与清空；空状态动作（有筛选→清除筛选）；分组篇数计数与标题；日期范围输入筛选、心情 chip 选中态；顶栏主按钮记录今日心情 |
 
-### 4.14 styles.test.ts（7，node）
+### 4.14 styles.test.ts（8，node）
 
 - CSS 括号配平；
 - `:where(.a-tl-view, .a-tl-modal) button` 重置规则存在并包含 `height: auto` / `min-height: 0` / `white-space: normal`，且不存在旧的 `.a-tl-view button,\n.a-tl-modal button {` 高特异性覆盖（回归「趋势条/心情选项内容折叠」）；
@@ -131,6 +132,7 @@ npm run build       # esbuild 打包
 - `@container`、`prefers-reduced-motion`、`:focus-visible` 兜底保留；
 - 字体（v0.5.1）：所有 `font-family` 只能是 `var(--font-interface)` 或 `inherit`；`.a-tl-view`/`.a-tl-modal` 绑定界面字体，`:is(input, select, textarea)` 继承；
 - 顶栏对齐（v0.3.2）：`.a-tl-timeline-header` / `.a-tl-tl-actions` 均 `align-items: center`，记录按钮与折叠按钮共用 `height: 32px` 规则，折叠态隐藏 `.a-tl-timeline-summary`；
+- 心情看板（v0.9.12）：`.a-tl-icon-btn.is-active` 用 `--a-tl-accent-soft` + `--interactive-accent`；看板用分隔线与日历隔开；三列指标、五段占比条、五行分布、虚线空状态等类名存在；不出现硬编码的 `#7C6AFF` / `#EEECFF`；
 - 覆盖 Obsidian `.workspace-leaf-content .view-content` 内边距的规则存在（v0.2.3）：`.workspace-leaf-content .view-content.a-tl-view`、时间线变体含 `padding-top: 0`，且 `.a-tl-tl-topbar` 为 `position: sticky; top: 0`（回归粘性顶栏上方空白/穿透）。
 
 ### 4.15 modals.test.ts（9，jsdom）
@@ -147,7 +149,7 @@ npm run build       # esbuild 打包
 | 节点偏移 | `railNodeShift` 随字数单调递增；左右符号相反；0 字最小摆动 8px；超过 maxWords 封顶 40px；maxWords=0 不产生 NaN |
 | 曲线路径 | `buildSmoothPath` 竖直切线（末控制点 x = 锚点）、每对点 1 段 `C`、无 NaN；空数组返回空串；单点返回 `M x y`；`curvePointAt` 端点/中点/超界钳制 |
 
-### 4.17 settings-tab.test.ts（7，jsdom）
+### 4.17 settings-tab.test.ts（8，jsdom）
 
 | 分组 | 覆盖点 |
 | --- | --- |
@@ -195,12 +197,22 @@ npm run build       # esbuild 打包
 | --- | --- |
 | XML 合法性 | 28 张 SVG 经 `DOMParser`（image/svg+xml）解析无 `parsererror`，根元素 `svg`，`viewBox` 为 `0 0 800 400` |
 
-### 4.23 dropdown.test.ts（9，jsdom）
+### 4.23 dropdown.test.ts（10，jsdom）
 
 - 触发器显示当前值、展开后菜单按顺序列出选项且只有当前项带对勾；
 - 选中某项后回调拿到新值、触发器文字更新、菜单关闭；
 - 点击外部 / 按 `Esc` 都会关闭菜单；
-- `setOptions` 替换选项列表，未知值回落到第一项。
+- `setOptions` 替换选项列表，未知值回落到第一项；
+- `meta`（v0.9.12）：选中行只显示对勾、其余行右侧显示附加文字，隐藏测宽副本始终带 `meta`（宽度不随选中项变化）。
+
+### 4.24 mood-board.test.ts（21，jsdom）
+
+- `resolveMoodRange`：本月跟随日历当前月（含闰年 2 月）、近 30 / 90 天含今天、本年、全部；`isMoodRangeKey`；
+- `moodLabelOptions`：范围内各标签天数（按天数降序）、大小写合并、范围外不计；
+- `filterMoodRecords`：范围 + 标签同时生效、标签大小写不敏感；
+- `formatMoodAverage` / `averageFaceScore`：带符号一位小数、远离零取整并夹到 -2..2；
+- `buildMoodBoard`：参考设计数据（14 天 / +0.3 / 连续 7 天 / 2-3-1-5-3 → 14-21-7-36-21%）、按标签收窄、连续天数不受范围裁剪、空看板、按日历月份而非今天；
+- `mood-faces`：五级脸谱各不相同、`stroke="currentColor"`、渲染进包装元素。
 
 ## 5. 手工验收清单（真实 Obsidian 环境）
 
@@ -229,6 +241,7 @@ npm run build       # esbuild 打包
 - [ ] M20 顶栏对齐（v0.3.2）：左侧「时间线」标题与右侧「记录今日心情」+ 折叠按钮在同一行垂直居中，两按钮等高（32px）；统计行在标题行下方独占一行。
 - [ ] M21 原生图标按钮（v0.3.3）：时间线右上角「记录今日心情」「折叠」与日历右上角「今天」「时间线」均为无边框纯图标按钮，hover 有背景高亮，悬停出 tooltip；不再有文字按钮与黑色边框。
 - [ ] M22 图标按钮尺寸统一（v0.3.4）：时间线顶栏两个图标按钮与日历顶栏两个图标按钮大小一致（28×28、图标 16px），无单独的 32px 放大。
+- [ ] M46 心情看板（v0.9.12）：① 日历下方默认展开「心情统计」，工具栏柱状图按钮为淡紫底紫图标；② 范围下拉切「本月 / 近 30 天 / 近 90 天 / 本年 / 全部」数字跟着变；③ 标签下拉展开时紫边、箭头朝上、菜单与触发器等宽左对齐，选中项淡紫底 + 对勾，其余项右侧显示天数；④ 占比条与五行分布条的颜色与设置里的心情颜色一致，改颜色后立刻变；⑤ 翻到没有心情记录的月份显示虚线框空状态；⑥ 点某一行 → 时间线只显示该心情的日记；⑦ 点工具栏按钮或看板标题可折叠 / 展开。
 - [ ] M45 近 7 天心情条单格再放宽（v0.9.11）：每格比 v0.9.10 宽约 18px（估算约 110px），内容不再贴边；7 格仍排在一行。
 - [ ] M44 近 7 天心情条单格收紧留白（v0.9.10）：每格内容（星期 + emoji）贴近左右边框，不再悬在空白中间；7 格仍排在一行。
 - [ ] M43 默认 Banner 下拉缩小到 1/3（v0.9.9）：设置 → A Timeline → 「新建日记默认 Banner」的下拉只有原来的三分之一宽（约 92px）；展开后菜单仍按自然宽度显示长选项，且不会超出设置窗口右边缘。

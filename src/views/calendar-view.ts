@@ -10,8 +10,35 @@ import {
   todayIso,
   weekdayIndex,
 } from '../date-utils';
-import { MOOD_OPTIONS, moodColor } from '../mood';
-import type { JournalEntry, ResolvedLanguage } from '../types';
+import { MOOD_OPTIONS, moodColor, moodOption } from '../mood';
+import { Dropdown } from '../dropdown';
+import { renderMoodFace } from '../mood-faces';
+import {
+  MOOD_RANGE_KEYS,
+  buildMoodBoard,
+  filterMoodRecords,
+  isMoodRangeKey,
+  moodLabelOptions,
+  resolveMoodRange,
+  type MoodRangeKey,
+} from '../mood-board';
+import type { JournalEntry, MoodScore, ResolvedLanguage } from '../types';
+
+const RANGE_ICONS: Record<MoodRangeKey, string> = {
+  month: 'calendar',
+  '30d': 'calendar-days',
+  '90d': 'calendar-days',
+  year: 'calendar-range',
+  all: 'infinity',
+};
+
+const RANGE_LABEL_KEYS: Record<MoodRangeKey, string> = {
+  month: 'moodBoard.rangeMonth',
+  '30d': 'moodBoard.range30',
+  '90d': 'moodBoard.range90',
+  year: 'moodBoard.rangeYear',
+  all: 'moodBoard.rangeAll',
+};
 
 export const VIEW_TYPE_CALENDAR = 'a-timeline-calendar';
 
@@ -20,6 +47,9 @@ export class CalendarView extends ItemView {
   private month: number;
   private focusDateKey: string | null = null;
   private unsubscribe: (() => void) | null = null;
+  private boardRange: MoodRangeKey = 'month';
+  private boardLabel = '';
+  private boardDropdowns: Dropdown[] = [];
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: ATimelinePlugin) {
     super(leaf);
@@ -51,6 +81,12 @@ export class CalendarView extends ItemView {
   async onClose(): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.destroyBoardDropdowns();
+  }
+
+  private destroyBoardDropdowns(): void {
+    for (const dropdown of this.boardDropdowns) dropdown.destroy();
+    this.boardDropdowns = [];
   }
 
   private goMonth(delta: number): void {
@@ -91,6 +127,7 @@ export class CalendarView extends ItemView {
 
   private render(): void {
     const root = this.contentEl;
+    this.destroyBoardDropdowns();
     root.empty();
 
     const lang = this.plugin.language;
@@ -120,22 +157,23 @@ export class CalendarView extends ItemView {
       grid.appendChild(this.renderCell(cell, lang, tabbableDate));
     }
 
-    this.renderOnThisDay(root, today, lang);
     root.createDiv({ cls: 'a-tl-cal-hint', text: this.plugin.t('cal.hint') });
+    this.renderMoodBoard(root, today);
+    this.renderOnThisDay(root, today, lang);
   }
 
   private renderHeader(root: HTMLElement, lang: ResolvedLanguage): void {
     const toolbar = root.createDiv({ cls: 'a-tl-cal-toolbar' });
     const nav = toolbar.createDiv({ cls: 'a-tl-cal-nav' });
     const prev = nav.createEl('button', {
-      cls: 'a-tl-icon-btn',
+      cls: 'a-tl-icon-btn a-tl-cal-prev',
       attr: { type: 'button', 'aria-label': this.plugin.t('cal.prev') },
     });
     setIcon(prev, 'chevron-left');
     prev.addEventListener('click', () => this.goMonth(-1));
     nav.createDiv({ cls: 'a-tl-cal-title', text: formatMonthTitle(this.year, this.month, lang) });
     const next = nav.createEl('button', {
-      cls: 'a-tl-icon-btn',
+      cls: 'a-tl-icon-btn a-tl-cal-next',
       attr: { type: 'button', 'aria-label': this.plugin.t('cal.next') },
     });
     setIcon(next, 'chevron-right');
@@ -151,6 +189,20 @@ export class CalendarView extends ItemView {
     });
     setIcon(todayBtn, 'calendar-check');
     todayBtn.addEventListener('click', () => this.goToday());
+    const boardLabel = this.plugin.t(this.plugin.settings.showMoodBoard ? 'moodBoard.hide' : 'moodBoard.show');
+    const boardBtn = actions.createEl('button', {
+      cls: 'a-tl-icon-btn a-tl-mood-board-btn' + (this.plugin.settings.showMoodBoard ? ' is-active' : ''),
+      attr: {
+        type: 'button',
+        'aria-label': boardLabel,
+        title: boardLabel,
+        'aria-pressed': this.plugin.settings.showMoodBoard ? 'true' : 'false',
+      },
+    });
+    setIcon(boardBtn, 'chart-column');
+    boardBtn.addEventListener('click', () => {
+      void this.plugin.saveSettings({ showMoodBoard: !this.plugin.settings.showMoodBoard });
+    });
     const timelineLabel = this.plugin.t('cal.timeline');
     const timelineBtn = actions.createEl('button', {
       cls: 'a-tl-icon-btn a-tl-open-timeline-btn',
@@ -300,6 +352,161 @@ export class CalendarView extends ItemView {
     });
     el.addEventListener('keydown', (event: KeyboardEvent) => this.handleCellKeydown(event, cell));
     return el;
+  }
+
+  /**
+   * Mood stats board under the calendar: range + label dropdowns, three metrics,
+   * a five-segment share bar and one row per mood level. Every colour comes from
+   * `settings.moodColors`, so changing the mood colours repaints the board.
+   */
+  private renderMoodBoard(root: HTMLElement, today: string): void {
+    const settings = this.plugin.settings;
+    if (!settings.showMoodBoard) return;
+    const t = (key: string, vars?: Record<string, string | number>): string => this.plugin.t(key, vars);
+    const records = this.plugin.moods.exportRecords();
+    const colors = settings.moodColors;
+
+    const section = root.createDiv({ cls: 'a-tl-mood-board' });
+    const toggleLabel = t('moodBoard.hide');
+    const heading = section.createEl('button', {
+      cls: 'a-tl-section-title a-tl-board-heading',
+      attr: { type: 'button', 'aria-label': toggleLabel, title: toggleLabel, 'aria-expanded': 'true' },
+    });
+    const headingIcon = heading.createSpan({ cls: 'a-tl-section-icon' });
+    setIcon(headingIcon, 'chart-column');
+    heading.createSpan({ text: t('moodBoard.title') });
+    const headingChevron = heading.createSpan({ cls: 'a-tl-board-chevron' });
+    setIcon(headingChevron, 'chevron-up');
+    heading.addEventListener('click', () => {
+      void this.plugin.saveSettings({ showMoodBoard: false });
+    });
+
+    const bounds = resolveMoodRange(this.boardRange, { today, year: this.year, month: this.month });
+    const labelOptions = moodLabelOptions(records, bounds);
+    if (this.boardLabel && !labelOptions.some((item) => item.label.toLowerCase() === this.boardLabel.toLowerCase())) {
+      this.boardLabel = '';
+    }
+    const allDays = Object.keys(filterMoodRecords(records, bounds, '')).length;
+
+    const controls = section.createDiv({ cls: 'a-tl-board-controls' });
+    this.boardDropdowns.push(
+      new Dropdown(controls, {
+        ariaLabel: t('moodBoard.range'),
+        value: this.boardRange,
+        options: MOOD_RANGE_KEYS.map((key) => ({
+          value: key,
+          label: t(RANGE_LABEL_KEYS[key]),
+          icon: RANGE_ICONS[key],
+        })),
+        onChange: (value) => {
+          if (!isMoodRangeKey(value) || value === this.boardRange) return;
+          this.boardRange = value;
+          this.render();
+        },
+      }),
+    );
+    this.boardDropdowns.push(
+      new Dropdown(controls, {
+        ariaLabel: t('moodBoard.label'),
+        value: this.boardLabel,
+        options: [
+          { value: '', label: t('moodBoard.allLabels'), icon: 'tags', meta: String(allDays) },
+          ...labelOptions.map((item) => ({
+            value: item.label,
+            label: '#' + item.label,
+            icon: 'hash',
+            meta: String(item.days),
+          })),
+        ],
+        onChange: (value) => {
+          if (value === this.boardLabel) return;
+          this.boardLabel = value;
+          this.render();
+        },
+      }),
+    );
+
+    const board = buildMoodBoard(records, {
+      range: this.boardRange,
+      label: this.boardLabel,
+      today,
+      year: this.year,
+      month: this.month,
+    });
+
+    if (board.days === 0) {
+      const empty = section.createDiv({ cls: 'a-tl-board-empty' });
+      const icon = empty.createDiv({ cls: 'a-tl-board-empty-icon' });
+      setIcon(icon, 'chart-column');
+      empty.createDiv({ cls: 'a-tl-board-empty-title', text: t('moodBoard.empty') });
+      empty.createDiv({ cls: 'a-tl-board-empty-hint', text: t('moodBoard.emptyHint') });
+      return;
+    }
+
+    const metrics = section.createDiv({ cls: 'a-tl-board-metrics' });
+    const metric = (labelKey: string): HTMLElement => {
+      const card = metrics.createDiv({ cls: 'a-tl-board-metric' });
+      card.createDiv({ cls: 'a-tl-board-metric-label', text: t(labelKey) });
+      return card.createDiv({ cls: 'a-tl-board-metric-value' });
+    };
+    const unit = t('moodBoard.daysUnit');
+    const daysValue = metric('moodBoard.days');
+    daysValue.createSpan({ text: String(board.days) });
+    daysValue.createSpan({ cls: 'a-tl-board-metric-unit', text: unit });
+    const averageValue = metric('moodBoard.average');
+    renderMoodFace(averageValue, board.averageScore, 'a-tl-board-face').setCssStyles({
+      color: moodColor(board.averageScore, colors),
+    });
+    averageValue.createSpan({ text: board.averageText });
+    const streakValue = metric('moodBoard.streak');
+    streakValue.createSpan({ text: String(board.streak) });
+    streakValue.createSpan({ cls: 'a-tl-board-metric-unit', text: unit });
+
+    const share = section.createDiv({ cls: 'a-tl-board-share' });
+    share.setAttribute('aria-label', t('moodBoard.share'));
+    for (const row of board.rows) {
+      if (row.count === 0) continue;
+      const segment = share.createDiv({ cls: 'a-tl-board-share-seg' });
+      segment.setCssStyles({ flexGrow: String(row.count), backgroundColor: moodColor(row.score, colors) });
+      segment.title = t('moodBoard.rowAria', {
+        mood: this.plugin.moodLabel(row.score),
+        days: row.count,
+        percent: row.percent,
+      });
+    }
+
+    const rows = section.createDiv({ cls: 'a-tl-board-rows' });
+    for (const row of board.rows) {
+      const option = moodOption(row.score);
+      const color = moodColor(row.score, colors);
+      const label = t('moodBoard.rowAria', {
+        mood: t(option.labelKey),
+        days: row.count,
+        percent: row.percent,
+      });
+      const item = rows.createEl('button', {
+        cls: 'a-tl-board-row',
+        attr: { type: 'button', 'aria-label': label, title: label },
+      });
+      renderMoodFace(item, row.score, 'a-tl-board-face').setCssStyles({ color });
+      item.createSpan({ cls: 'a-tl-board-name', text: t(option.labelKey) });
+      const track = item.createDiv({ cls: 'a-tl-board-track' });
+      const fill = track.createDiv({ cls: 'a-tl-board-fill' });
+      fill.setCssStyles({
+        width: (board.maxCount > 0 ? (row.count / board.maxCount) * 100 : 0).toFixed(2) + '%',
+        backgroundColor: color,
+      });
+      item.createSpan({ cls: 'a-tl-board-days', text: row.count + ' ' + unit });
+      item.createSpan({ cls: 'a-tl-board-percent', text: row.percent + '%' });
+      item.addEventListener('click', () => {
+        void this.plugin.openTimelineFilteredByMood(row.score);
+      });
+    }
+
+    const hint = section.createDiv({ cls: 'a-tl-board-hint' });
+    const hintIcon = hint.createSpan({ cls: 'a-tl-board-hint-icon' });
+    setIcon(hintIcon, 'mouse-pointer-click');
+    hint.createSpan({ text: t('moodBoard.filterHint') });
   }
 
   private renderOnThisDay(root: HTMLElement, today: string, lang: ResolvedLanguage): void {

@@ -633,6 +633,7 @@ var DEFAULT_SETTINGS = {
   language: "auto",
   metadataPath: "Timeline/timeline-metadata.json",
   showCalendarMood: true,
+  showMoodBoard: true,
   moodMarkerStyle: "dot",
   moodColors: { ...DEFAULT_MOOD_COLORS },
   showNoteCountBadge: true,
@@ -668,6 +669,7 @@ function normalizeSettings(input) {
     language,
     metadataPath: metadataPath || DEFAULT_SETTINGS.metadataPath,
     showCalendarMood: asBoolean(raw.showCalendarMood, DEFAULT_SETTINGS.showCalendarMood),
+    showMoodBoard: asBoolean(raw.showMoodBoard, DEFAULT_SETTINGS.showMoodBoard),
     moodMarkerStyle,
     moodColors: normalizeMoodColors(raw.moodColors),
     showNoteCountBadge: asBoolean(raw.showNoteCountBadge, DEFAULT_SETTINGS.showNoteCountBadge),
@@ -1210,7 +1212,29 @@ var ZH = {
   "banner.builtin.cosmos": "\u661F\u8FB0",
   "banner.builtin.rainbow": "\u5F69\u8679",
   "banner.builtin.coral": "\u73CA\u745A",
-  "mood.tagsHint": "\u4FDD\u5B58\u540E\u8FD9\u4E9B\u6807\u7B7E\u4F1A\u540C\u6B65\u5199\u5165\u5F53\u5929\u65E5\u8BB0\u7684 tags\uFF08\u79FB\u9664\u6807\u7B7E\u4E5F\u4F1A\u4ECE\u65E5\u8BB0\u91CC\u53BB\u6389\uFF09"
+  "mood.tagsHint": "\u4FDD\u5B58\u540E\u8FD9\u4E9B\u6807\u7B7E\u4F1A\u540C\u6B65\u5199\u5165\u5F53\u5929\u65E5\u8BB0\u7684 tags\uFF08\u79FB\u9664\u6807\u7B7E\u4E5F\u4F1A\u4ECE\u65E5\u8BB0\u91CC\u53BB\u6389\uFF09",
+  "moodBoard.title": "\u5FC3\u60C5\u7EDF\u8BA1",
+  "moodBoard.show": "\u663E\u793A\u5FC3\u60C5\u770B\u677F",
+  "moodBoard.hide": "\u9690\u85CF\u5FC3\u60C5\u770B\u677F",
+  "moodBoard.range": "\u7EDF\u8BA1\u8303\u56F4",
+  "moodBoard.label": "\u5FC3\u60C5\u6807\u7B7E",
+  "moodBoard.rangeMonth": "\u672C\u6708",
+  "moodBoard.range30": "\u8FD1 30 \u5929",
+  "moodBoard.range90": "\u8FD1 90 \u5929",
+  "moodBoard.rangeYear": "\u672C\u5E74",
+  "moodBoard.rangeAll": "\u5168\u90E8",
+  "moodBoard.allLabels": "\u5168\u90E8\u6807\u7B7E",
+  "moodBoard.days": "\u8BB0\u5F55\u5929\u6570",
+  "moodBoard.daysUnit": "\u5929",
+  "moodBoard.average": "\u5E73\u5747\u5FC3\u60C5",
+  "moodBoard.streak": "\u8FDE\u7EED\u8BB0\u5F55",
+  "moodBoard.share": "\u5FC3\u60C5\u5360\u6BD4",
+  "moodBoard.rowAria": "{mood}\uFF1A{days} \u5929\uFF0C\u5360 {percent}%",
+  "moodBoard.filterHint": "\u70B9\u51FB\u67D0\u4E00\u884C\uFF0C\u5728\u65F6\u95F4\u7EBF\u4E2D\u7B5B\u9009\u8BE5\u5FC3\u60C5",
+  "moodBoard.empty": "\u8FD9\u4E2A\u8303\u56F4\u5185\u8FD8\u6CA1\u6709\u5FC3\u60C5\u8BB0\u5F55",
+  "moodBoard.emptyHint": "\u6362\u4E2A\u8303\u56F4\u6216\u6807\u7B7E\uFF0C\u6216\u8005\u6309 M \u8BB0\u5F55\u5FC3\u60C5",
+  "settings.showMoodBoard": "\u663E\u793A\u5FC3\u60C5\u770B\u677F",
+  "settings.showMoodBoardDesc": "\u5728\u65E5\u5386\u4E0B\u65B9\u663E\u793A\u5FC3\u60C5\u7EDF\u8BA1\u770B\u677F\uFF08\u8303\u56F4\u3001\u6807\u7B7E\u3001\u5360\u6BD4\u4E0E\u5206\u5E03\uFF09\uFF1B\u5173\u95ED\u540E\u4E0D\u4F1A\u5220\u9664\u5FC3\u60C5\u8BB0\u5F55\u3002"
 };
 var EN = {
   "plugin.name": "A Timeline",
@@ -1399,7 +1423,29 @@ var EN = {
   "banner.builtin.cosmos": "Cosmos",
   "banner.builtin.rainbow": "Rainbow",
   "banner.builtin.coral": "Coral",
-  "mood.tagsHint": "On save these labels are also written into the day's note tags (removing a label removes the tag again)."
+  "mood.tagsHint": "On save these labels are also written into the day's note tags (removing a label removes the tag again).",
+  "moodBoard.title": "Mood stats",
+  "moodBoard.show": "Show the mood board",
+  "moodBoard.hide": "Hide the mood board",
+  "moodBoard.range": "Range",
+  "moodBoard.label": "Mood label",
+  "moodBoard.rangeMonth": "This month",
+  "moodBoard.range30": "Last 30 days",
+  "moodBoard.range90": "Last 90 days",
+  "moodBoard.rangeYear": "This year",
+  "moodBoard.rangeAll": "All time",
+  "moodBoard.allLabels": "All labels",
+  "moodBoard.days": "Days logged",
+  "moodBoard.daysUnit": "days",
+  "moodBoard.average": "Average mood",
+  "moodBoard.streak": "Streak",
+  "moodBoard.share": "Mood share",
+  "moodBoard.rowAria": "{mood}: {days} days, {percent}%",
+  "moodBoard.filterHint": "Click a row to filter the timeline by that mood",
+  "moodBoard.empty": "No mood records in this range yet",
+  "moodBoard.emptyHint": "Try another range or label, or press M to record a mood",
+  "settings.showMoodBoard": "Show the mood board",
+  "settings.showMoodBoardDesc": "Show the mood stats board (range, labels, share and distribution) below the calendar; turning it off keeps the records."
 };
 function resolveLanguage(setting, navigatorLanguage) {
   if (setting === "zh" || setting === "en") return setting;
@@ -1502,7 +1548,7 @@ function downloadText(filename, text, mime) {
 }
 
 // src/views/calendar-view.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 
 // src/calendar-grid.ts
 function buildMonthGrid(year, month, weekStart, today) {
@@ -1532,9 +1578,379 @@ function weekdayHeaders(weekStart, lang) {
   return order.map((index) => lang === "zh" ? `\u5468${zh[index]}` : en[index]);
 }
 
+// src/dropdown.ts
+var import_obsidian2 = require("obsidian");
+var MAX_WIDTH = 320;
+var Dropdown = class {
+  constructor(parent, config) {
+    __publicField(this, "el");
+    __publicField(this, "trigger");
+    __publicField(this, "labelEl");
+    __publicField(this, "chevronEl");
+    __publicField(this, "menu");
+    __publicField(this, "sizer");
+    __publicField(this, "options", []);
+    __publicField(this, "value", "");
+    __publicField(this, "isOpen", false);
+    __publicField(this, "teardown", []);
+    __publicField(this, "onChange");
+    __publicField(this, "widthRatio");
+    this.onChange = config.onChange;
+    this.widthRatio = config.widthRatio;
+    this.el = parent.createDiv({ cls: "a-tl-dropdown" + (config.cls ? " " + config.cls : "") });
+    this.trigger = this.el.createEl("button", {
+      cls: "a-tl-dropdown-trigger",
+      attr: { type: "button", "aria-haspopup": "listbox", "aria-expanded": "false" }
+    });
+    if (config.ariaLabel) this.trigger.setAttribute("aria-label", config.ariaLabel);
+    this.labelEl = this.trigger.createSpan({ cls: "a-tl-dropdown-label" });
+    this.chevronEl = this.trigger.createSpan({ cls: "a-tl-dropdown-chevron" });
+    this.menu = this.trigger.ownerDocument.createElement("div");
+    this.menu.className = "a-tl-dropdown-menu";
+    this.menu.setAttribute("role", "listbox");
+    this.sizer = this.el.createDiv({ cls: "a-tl-dropdown-sizer" });
+    this.sizer.setAttribute("aria-hidden", "true");
+    this.trigger.addEventListener("click", () => this.isOpen ? this.close() : this.open());
+    this.setOptions(config.options, config.value);
+  }
+  getValue() {
+    return this.value;
+  }
+  getOptions() {
+    return [...this.options];
+  }
+  /** Replace the option list; keeps the current value when it still exists. */
+  setOptions(options, value) {
+    this.options = [...options];
+    const wanted = value ?? this.value;
+    const match = this.options.find((option) => option.value === wanted) ?? this.options[0];
+    this.value = match ? match.value : "";
+    this.renderTrigger();
+    this.renderSizer();
+    this.applyWidth();
+    if (this.isOpen) this.renderMenu();
+  }
+  /** Select a value (unknown values fall back to the first option). */
+  setValue(value, notify = false) {
+    const match = this.options.find((option) => option.value === value) ?? this.options[0];
+    if (!match) return;
+    const changed = match.value !== this.value;
+    this.value = match.value;
+    this.renderTrigger();
+    if (this.isOpen) this.renderMenu();
+    if (notify && changed) this.onChange?.(this.value);
+  }
+  open() {
+    if (this.isOpen) return;
+    this.isOpen = true;
+    this.renderMenu();
+    const doc = this.trigger.ownerDocument;
+    doc.body.appendChild(this.menu);
+    this.trigger.classList.add("is-open");
+    this.trigger.setAttribute("aria-expanded", "true");
+    (0, import_obsidian2.setIcon)(this.chevronEl, "chevron-up");
+    this.applyWidth();
+    this.position();
+    if (this.widthRatio === void 0) this.fitToMenu();
+    const win = doc.defaultView;
+    const onPointerDown = (event) => {
+      const target = event.target;
+      if (target && (this.menu.contains(target) || this.trigger.contains(target))) return;
+      this.close();
+    };
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+      this.trigger.focus();
+    };
+    const onReflow = () => this.position();
+    doc.addEventListener("pointerdown", onPointerDown, true);
+    doc.addEventListener("keydown", onKeyDown, true);
+    win?.addEventListener("scroll", onReflow, true);
+    win?.addEventListener("resize", onReflow);
+    this.teardown = [
+      () => doc.removeEventListener("pointerdown", onPointerDown, true),
+      () => doc.removeEventListener("keydown", onKeyDown, true),
+      () => win?.removeEventListener("scroll", onReflow, true),
+      () => win?.removeEventListener("resize", onReflow)
+    ];
+  }
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    for (const off of this.teardown) off();
+    this.teardown = [];
+    this.menu.remove();
+    if (this.widthRatio === void 0) this.el.style.width = "";
+    else this.applyWidth();
+    this.trigger.classList.remove("is-open");
+    this.trigger.setAttribute("aria-expanded", "false");
+    (0, import_obsidian2.setIcon)(this.chevronEl, "chevron-down");
+  }
+  /** Remove the trigger and any floating menu (call from the owning view's onClose). */
+  destroy() {
+    this.close();
+    this.el.remove();
+  }
+  /**
+   * Pin the control to `widthRatio` × its natural width. Measured from the unconstrained
+   * layout first, so the ratio holds whatever the font / zoom / option labels are.
+   */
+  applyWidth(retries = 10) {
+    if (this.widthRatio === void 0) return;
+    this.el.style.width = "";
+    const natural = this.el.getBoundingClientRect().width;
+    if (!(natural > 0)) {
+      if (retries > 0) {
+        const win = this.trigger.ownerDocument.defaultView;
+        win?.requestAnimationFrame(() => this.applyWidth(retries - 1));
+      }
+      return;
+    }
+    const width = Math.max(48, Math.round(natural * this.widthRatio));
+    this.el.style.width = `${width}px`;
+  }
+  renderSizer() {
+    this.sizer.empty();
+    for (const option of this.options) {
+      const row = this.sizer.createDiv({ cls: "a-tl-dropdown-option" });
+      const icon = row.createSpan({ cls: "a-tl-dropdown-option-icon" });
+      if (option.icon) (0, import_obsidian2.setIcon)(icon, option.icon);
+      row.createSpan({ cls: "a-tl-dropdown-option-label", text: option.label });
+      if (option.meta) row.createSpan({ cls: "a-tl-dropdown-option-meta", text: option.meta });
+      (0, import_obsidian2.setIcon)(row.createSpan({ cls: "a-tl-dropdown-option-check" }), "check");
+    }
+  }
+  renderTrigger() {
+    const option = this.options.find((item) => item.value === this.value);
+    this.labelEl.textContent = option?.label ?? "";
+    this.trigger.title = option?.label ?? "";
+    (0, import_obsidian2.setIcon)(this.chevronEl, this.isOpen ? "chevron-up" : "chevron-down");
+  }
+  renderMenu() {
+    this.menu.empty();
+    for (const option of this.options) {
+      const selected = option.value === this.value;
+      const row = this.menu.createEl("button", {
+        cls: "a-tl-dropdown-option" + (selected ? " is-selected" : ""),
+        attr: {
+          type: "button",
+          role: "option",
+          "data-value": option.value,
+          "aria-selected": selected ? "true" : "false"
+        }
+      });
+      const icon = row.createSpan({ cls: "a-tl-dropdown-option-icon" });
+      if (option.icon) (0, import_obsidian2.setIcon)(icon, option.icon);
+      row.createSpan({ cls: "a-tl-dropdown-option-label", text: option.label });
+      if (option.meta && !selected) row.createSpan({ cls: "a-tl-dropdown-option-meta", text: option.meta });
+      const check = row.createSpan({ cls: "a-tl-dropdown-option-check" });
+      (0, import_obsidian2.setIcon)(check, "check");
+      row.title = option.label;
+      row.addEventListener("click", () => {
+        this.setValue(option.value, true);
+        this.close();
+      });
+    }
+  }
+  /**
+   * A scrollbar inside the menu makes the rows narrower than the trigger; widen the
+   * control (and with it the menu) just enough that no row has to be truncated.
+   */
+  fitToMenu() {
+    const overflow = this.menu.scrollWidth - this.menu.clientWidth;
+    if (overflow <= 0) return;
+    const current = this.el.getBoundingClientRect().width;
+    this.el.style.width = `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px`;
+    this.position();
+  }
+  /** Width the menu needs so that no row is truncated (0 when it cannot be measured). */
+  naturalWidth() {
+    const rows = [...this.sizer.querySelectorAll(".a-tl-dropdown-option")];
+    const widest = Math.max(0, ...rows.map((row) => row.offsetWidth));
+    return widest > 0 ? widest + 10 : 0;
+  }
+  position() {
+    const rect = this.trigger.getBoundingClientRect();
+    const win = this.trigger.ownerDocument.defaultView;
+    const viewport = win?.innerHeight ?? 800;
+    const height = this.menu.offsetHeight;
+    const below = viewport - rect.bottom;
+    const above = rect.top > height + 8 && below < height + 8;
+    const natural = this.widthRatio === void 0 ? 0 : this.naturalWidth();
+    const width = Math.max(rect.width, natural);
+    const viewportWidth = win?.innerWidth ?? 0;
+    const margin = 8;
+    let left = rect.left;
+    if (viewportWidth > 0 && left + width > viewportWidth - margin) {
+      left = Math.max(margin, viewportWidth - margin - width);
+    }
+    this.menu.style.left = `${Math.round(left)}px`;
+    this.menu.style.width = `${Math.round(width)}px`;
+    this.menu.style.top = above ? `${Math.round(rect.top - height - 4)}px` : `${Math.round(rect.bottom + 4)}px`;
+  }
+};
+
+// src/mood-faces.ts
+var OPEN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+var CLOSE = "</svg>";
+var HEAD = '<circle cx="12" cy="12" r="9"/>';
+var DOT_EYES = '<path d="M9 10.4h.01M15 10.4h.01"/>';
+var FACES = {
+  [-2]: HEAD + '<path d="M8.3 9.6l1.9 1.3M15.7 9.6l-1.9 1.3"/><path d="M8 16.2c1.6-2.2 6.4-2.2 8 0"/>',
+  [-1]: HEAD + DOT_EYES + '<path d="M8.5 15.9c1.8-1.5 5.2-1.5 7 0"/>',
+  [0]: HEAD + DOT_EYES + '<path d="M8.6 15h6.8"/>',
+  [1]: HEAD + DOT_EYES + '<path d="M8.5 14.2c1.8 1.5 5.2 1.5 7 0"/>',
+  [2]: HEAD + '<path d="M8.2 10.9c.5-1.1 1.9-1.1 2.4 0M13.4 10.9c.5-1.1 1.9-1.1 2.4 0"/><path d="M7.8 13.8c1.2 2.6 7.2 2.6 8.4 0"/>'
+};
+function moodFaceSvg(score) {
+  return OPEN + (FACES[score] ?? FACES[0]) + CLOSE;
+}
+function renderMoodFace(parent, score, cls = "") {
+  const wrap = parent.createSpan(cls ? { cls } : void 0);
+  wrap.innerHTML = moodFaceSvg(score);
+  return wrap;
+}
+
+// src/mood-stats.ts
+function moodDistribution(records) {
+  const distribution = { "-2": 0, "-1": 0, "0": 0, "1": 0, "2": 0 };
+  for (const record of Object.values(records)) {
+    distribution[record.score] = (distribution[record.score] ?? 0) + 1;
+  }
+  return distribution;
+}
+function averageMood(records) {
+  const values = Object.values(records).map((record) => record.score);
+  if (values.length === 0) return null;
+  const sum = values.reduce((total, value) => total + value, 0);
+  return sum / values.length;
+}
+function computeStreak(records, today) {
+  let cursor = today;
+  if (!records[cursor]) {
+    const yesterday = addDaysIso(today, -1);
+    if (!records[yesterday]) return 0;
+    cursor = yesterday;
+  }
+  let streak = 0;
+  while (records[cursor]) {
+    streak += 1;
+    cursor = addDaysIso(cursor, -1);
+  }
+  return streak;
+}
+function moodTrend(records, endIso, days = 7) {
+  const points = [];
+  const count = Math.max(1, Math.floor(days));
+  for (let offset = count - 1; offset >= 0; offset -= 1) {
+    const date = addDaysIso(endIso, -offset);
+    points.push({ date, score: records[date]?.score ?? null });
+  }
+  return points;
+}
+
+// src/mood-board.ts
+var MOOD_RANGE_KEYS = ["month", "30d", "90d", "year", "all"];
+function isMoodRangeKey(value) {
+  return typeof value === "string" && MOOD_RANGE_KEYS.includes(value);
+}
+function resolveMoodRange(key, context) {
+  switch (key) {
+    case "month": {
+      const last = daysInMonth(context.year, context.month);
+      const prefix = `${context.year}-${pad2(context.month + 1)}`;
+      return { from: `${prefix}-01`, to: `${prefix}-${pad2(last)}` };
+    }
+    case "30d":
+      return { from: addDaysIso(context.today, -29), to: context.today };
+    case "90d":
+      return { from: addDaysIso(context.today, -89), to: context.today };
+    case "year":
+      return { from: `${context.year}-01-01`, to: `${context.year}-12-31` };
+    case "all":
+      return null;
+  }
+}
+function inMoodRange(date, bounds) {
+  if (!bounds) return true;
+  return date >= bounds.from && date <= bounds.to;
+}
+function moodLabelOptions(records, bounds) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const [date, record] of Object.entries(records)) {
+    if (!inMoodRange(date, bounds)) continue;
+    for (const raw of record.labels) {
+      const key = raw.toLowerCase();
+      const existing = counts.get(key);
+      if (existing) existing.days += 1;
+      else counts.set(key, { label: raw, days: 1 });
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.days - a.days || a.label.localeCompare(b.label));
+}
+function filterMoodRecords(records, bounds, label) {
+  const wanted = label.trim().toLowerCase();
+  const filtered = {};
+  for (const [date, record] of Object.entries(records)) {
+    if (!inMoodRange(date, bounds)) continue;
+    if (wanted && !record.labels.some((item) => item.toLowerCase() === wanted)) continue;
+    filtered[date] = record;
+  }
+  return filtered;
+}
+function formatMoodAverage(value) {
+  if (value === null || !Number.isFinite(value)) return "\u2014";
+  const rounded = Math.round(value * 10) / 10;
+  if (rounded === 0) return "0.0";
+  return (rounded > 0 ? "+" : "-") + Math.abs(rounded).toFixed(1);
+}
+function averageFaceScore(value) {
+  if (value === null || !Number.isFinite(value) || value === 0) return 0;
+  const away = value > 0 ? Math.ceil(value) : Math.floor(value);
+  return Math.max(-2, Math.min(2, away));
+}
+function buildMoodBoard(records, options) {
+  const bounds = resolveMoodRange(options.range, options);
+  const filtered = filterMoodRecords(records, bounds, options.label);
+  const distribution = moodDistribution(filtered);
+  const days = Object.keys(filtered).length;
+  const average = averageMood(filtered);
+  const rows = MOOD_OPTIONS.map((option) => {
+    const count = distribution[option.score] ?? 0;
+    return { score: option.score, count, percent: days > 0 ? Math.round(count / days * 100) : 0 };
+  });
+  return {
+    days,
+    average,
+    averageText: formatMoodAverage(average),
+    averageScore: averageFaceScore(average),
+    // the streak always runs up to today, so it is only narrowed by the label, not by the range
+    streak: computeStreak(filterMoodRecords(records, null, options.label), options.today),
+    rows,
+    maxCount: Math.max(0, ...rows.map((row) => row.count))
+  };
+}
+
 // src/views/calendar-view.ts
+var RANGE_ICONS = {
+  month: "calendar",
+  "30d": "calendar-days",
+  "90d": "calendar-days",
+  year: "calendar-range",
+  all: "infinity"
+};
+var RANGE_LABEL_KEYS = {
+  month: "moodBoard.rangeMonth",
+  "30d": "moodBoard.range30",
+  "90d": "moodBoard.range90",
+  year: "moodBoard.rangeYear",
+  all: "moodBoard.rangeAll"
+};
 var VIEW_TYPE_CALENDAR = "a-timeline-calendar";
-var CalendarView = class extends import_obsidian2.ItemView {
+var CalendarView = class extends import_obsidian3.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
@@ -1542,6 +1958,9 @@ var CalendarView = class extends import_obsidian2.ItemView {
     __publicField(this, "month");
     __publicField(this, "focusDateKey", null);
     __publicField(this, "unsubscribe", null);
+    __publicField(this, "boardRange", "month");
+    __publicField(this, "boardLabel", "");
+    __publicField(this, "boardDropdowns", []);
     const now = /* @__PURE__ */ new Date();
     this.year = now.getFullYear();
     this.month = now.getMonth();
@@ -1565,6 +1984,11 @@ var CalendarView = class extends import_obsidian2.ItemView {
   async onClose() {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.destroyBoardDropdowns();
+  }
+  destroyBoardDropdowns() {
+    for (const dropdown of this.boardDropdowns) dropdown.destroy();
+    this.boardDropdowns = [];
   }
   goMonth(delta) {
     const next = shiftMonth(this.year, this.month, delta);
@@ -1600,6 +2024,7 @@ var CalendarView = class extends import_obsidian2.ItemView {
   }
   render() {
     const root = this.contentEl;
+    this.destroyBoardDropdowns();
     root.empty();
     const lang = this.plugin.language;
     const settings = this.plugin.settings;
@@ -1622,24 +2047,25 @@ var CalendarView = class extends import_obsidian2.ItemView {
     for (const cell of cells) {
       grid.appendChild(this.renderCell(cell, lang, tabbableDate));
     }
-    this.renderOnThisDay(root, today, lang);
     root.createDiv({ cls: "a-tl-cal-hint", text: this.plugin.t("cal.hint") });
+    this.renderMoodBoard(root, today);
+    this.renderOnThisDay(root, today, lang);
   }
   renderHeader(root, lang) {
     const toolbar = root.createDiv({ cls: "a-tl-cal-toolbar" });
     const nav = toolbar.createDiv({ cls: "a-tl-cal-nav" });
     const prev = nav.createEl("button", {
-      cls: "a-tl-icon-btn",
+      cls: "a-tl-icon-btn a-tl-cal-prev",
       attr: { type: "button", "aria-label": this.plugin.t("cal.prev") }
     });
-    (0, import_obsidian2.setIcon)(prev, "chevron-left");
+    (0, import_obsidian3.setIcon)(prev, "chevron-left");
     prev.addEventListener("click", () => this.goMonth(-1));
     nav.createDiv({ cls: "a-tl-cal-title", text: formatMonthTitle(this.year, this.month, lang) });
     const next = nav.createEl("button", {
-      cls: "a-tl-icon-btn",
+      cls: "a-tl-icon-btn a-tl-cal-next",
       attr: { type: "button", "aria-label": this.plugin.t("cal.next") }
     });
-    (0, import_obsidian2.setIcon)(next, "chevron-right");
+    (0, import_obsidian3.setIcon)(next, "chevron-right");
     next.addEventListener("click", () => this.goMonth(1));
     const actions = toolbar.createDiv({ cls: "a-tl-cal-actions" });
     const todayTooltip = this.plugin.t("cal.todayTooltip", {
@@ -1649,14 +2075,28 @@ var CalendarView = class extends import_obsidian2.ItemView {
       cls: "a-tl-icon-btn a-tl-today-btn",
       attr: { type: "button", "aria-label": todayTooltip, title: todayTooltip }
     });
-    (0, import_obsidian2.setIcon)(todayBtn, "calendar-check");
+    (0, import_obsidian3.setIcon)(todayBtn, "calendar-check");
     todayBtn.addEventListener("click", () => this.goToday());
+    const boardLabel = this.plugin.t(this.plugin.settings.showMoodBoard ? "moodBoard.hide" : "moodBoard.show");
+    const boardBtn = actions.createEl("button", {
+      cls: "a-tl-icon-btn a-tl-mood-board-btn" + (this.plugin.settings.showMoodBoard ? " is-active" : ""),
+      attr: {
+        type: "button",
+        "aria-label": boardLabel,
+        title: boardLabel,
+        "aria-pressed": this.plugin.settings.showMoodBoard ? "true" : "false"
+      }
+    });
+    (0, import_obsidian3.setIcon)(boardBtn, "chart-column");
+    boardBtn.addEventListener("click", () => {
+      void this.plugin.saveSettings({ showMoodBoard: !this.plugin.settings.showMoodBoard });
+    });
     const timelineLabel = this.plugin.t("cal.timeline");
     const timelineBtn = actions.createEl("button", {
       cls: "a-tl-icon-btn a-tl-open-timeline-btn",
       attr: { type: "button", "aria-label": timelineLabel, title: timelineLabel }
     });
-    (0, import_obsidian2.setIcon)(timelineBtn, "list");
+    (0, import_obsidian3.setIcon)(timelineBtn, "list");
     timelineBtn.addEventListener("click", () => void this.plugin.openTimeline());
   }
   renderSummary(root) {
@@ -1764,7 +2204,7 @@ var CalendarView = class extends import_obsidian2.ItemView {
         "aria-label": mood ? this.plugin.t("cal.editMoodTooltip") : this.plugin.t("cal.moodTooltip")
       }
     });
-    (0, import_obsidian2.setIcon)(moodBtn, mood ? "pencil" : "plus");
+    (0, import_obsidian3.setIcon)(moodBtn, mood ? "pencil" : "plus");
     moodBtn.addEventListener("click", (event) => {
       event.stopPropagation();
       this.plugin.openMoodModal(cell.date);
@@ -1789,6 +2229,151 @@ var CalendarView = class extends import_obsidian2.ItemView {
     el.addEventListener("keydown", (event) => this.handleCellKeydown(event, cell));
     return el;
   }
+  /**
+   * Mood stats board under the calendar: range + label dropdowns, three metrics,
+   * a five-segment share bar and one row per mood level. Every colour comes from
+   * `settings.moodColors`, so changing the mood colours repaints the board.
+   */
+  renderMoodBoard(root, today) {
+    const settings = this.plugin.settings;
+    if (!settings.showMoodBoard) return;
+    const t = (key, vars) => this.plugin.t(key, vars);
+    const records = this.plugin.moods.exportRecords();
+    const colors = settings.moodColors;
+    const section = root.createDiv({ cls: "a-tl-mood-board" });
+    const toggleLabel = t("moodBoard.hide");
+    const heading = section.createEl("button", {
+      cls: "a-tl-section-title a-tl-board-heading",
+      attr: { type: "button", "aria-label": toggleLabel, title: toggleLabel, "aria-expanded": "true" }
+    });
+    const headingIcon = heading.createSpan({ cls: "a-tl-section-icon" });
+    (0, import_obsidian3.setIcon)(headingIcon, "chart-column");
+    heading.createSpan({ text: t("moodBoard.title") });
+    const headingChevron = heading.createSpan({ cls: "a-tl-board-chevron" });
+    (0, import_obsidian3.setIcon)(headingChevron, "chevron-up");
+    heading.addEventListener("click", () => {
+      void this.plugin.saveSettings({ showMoodBoard: false });
+    });
+    const bounds = resolveMoodRange(this.boardRange, { today, year: this.year, month: this.month });
+    const labelOptions = moodLabelOptions(records, bounds);
+    if (this.boardLabel && !labelOptions.some((item) => item.label.toLowerCase() === this.boardLabel.toLowerCase())) {
+      this.boardLabel = "";
+    }
+    const allDays = Object.keys(filterMoodRecords(records, bounds, "")).length;
+    const controls = section.createDiv({ cls: "a-tl-board-controls" });
+    this.boardDropdowns.push(
+      new Dropdown(controls, {
+        ariaLabel: t("moodBoard.range"),
+        value: this.boardRange,
+        options: MOOD_RANGE_KEYS.map((key) => ({
+          value: key,
+          label: t(RANGE_LABEL_KEYS[key]),
+          icon: RANGE_ICONS[key]
+        })),
+        onChange: (value) => {
+          if (!isMoodRangeKey(value) || value === this.boardRange) return;
+          this.boardRange = value;
+          this.render();
+        }
+      })
+    );
+    this.boardDropdowns.push(
+      new Dropdown(controls, {
+        ariaLabel: t("moodBoard.label"),
+        value: this.boardLabel,
+        options: [
+          { value: "", label: t("moodBoard.allLabels"), icon: "tags", meta: String(allDays) },
+          ...labelOptions.map((item) => ({
+            value: item.label,
+            label: "#" + item.label,
+            icon: "hash",
+            meta: String(item.days)
+          }))
+        ],
+        onChange: (value) => {
+          if (value === this.boardLabel) return;
+          this.boardLabel = value;
+          this.render();
+        }
+      })
+    );
+    const board = buildMoodBoard(records, {
+      range: this.boardRange,
+      label: this.boardLabel,
+      today,
+      year: this.year,
+      month: this.month
+    });
+    if (board.days === 0) {
+      const empty = section.createDiv({ cls: "a-tl-board-empty" });
+      const icon = empty.createDiv({ cls: "a-tl-board-empty-icon" });
+      (0, import_obsidian3.setIcon)(icon, "chart-column");
+      empty.createDiv({ cls: "a-tl-board-empty-title", text: t("moodBoard.empty") });
+      empty.createDiv({ cls: "a-tl-board-empty-hint", text: t("moodBoard.emptyHint") });
+      return;
+    }
+    const metrics = section.createDiv({ cls: "a-tl-board-metrics" });
+    const metric = (labelKey) => {
+      const card = metrics.createDiv({ cls: "a-tl-board-metric" });
+      card.createDiv({ cls: "a-tl-board-metric-label", text: t(labelKey) });
+      return card.createDiv({ cls: "a-tl-board-metric-value" });
+    };
+    const unit = t("moodBoard.daysUnit");
+    const daysValue = metric("moodBoard.days");
+    daysValue.createSpan({ text: String(board.days) });
+    daysValue.createSpan({ cls: "a-tl-board-metric-unit", text: unit });
+    const averageValue = metric("moodBoard.average");
+    renderMoodFace(averageValue, board.averageScore, "a-tl-board-face").setCssStyles({
+      color: moodColor(board.averageScore, colors)
+    });
+    averageValue.createSpan({ text: board.averageText });
+    const streakValue = metric("moodBoard.streak");
+    streakValue.createSpan({ text: String(board.streak) });
+    streakValue.createSpan({ cls: "a-tl-board-metric-unit", text: unit });
+    const share = section.createDiv({ cls: "a-tl-board-share" });
+    share.setAttribute("aria-label", t("moodBoard.share"));
+    for (const row of board.rows) {
+      if (row.count === 0) continue;
+      const segment = share.createDiv({ cls: "a-tl-board-share-seg" });
+      segment.setCssStyles({ flexGrow: String(row.count), backgroundColor: moodColor(row.score, colors) });
+      segment.title = t("moodBoard.rowAria", {
+        mood: this.plugin.moodLabel(row.score),
+        days: row.count,
+        percent: row.percent
+      });
+    }
+    const rows = section.createDiv({ cls: "a-tl-board-rows" });
+    for (const row of board.rows) {
+      const option = moodOption(row.score);
+      const color = moodColor(row.score, colors);
+      const label = t("moodBoard.rowAria", {
+        mood: t(option.labelKey),
+        days: row.count,
+        percent: row.percent
+      });
+      const item = rows.createEl("button", {
+        cls: "a-tl-board-row",
+        attr: { type: "button", "aria-label": label, title: label }
+      });
+      renderMoodFace(item, row.score, "a-tl-board-face").setCssStyles({ color });
+      item.createSpan({ cls: "a-tl-board-name", text: t(option.labelKey) });
+      const track = item.createDiv({ cls: "a-tl-board-track" });
+      const fill = track.createDiv({ cls: "a-tl-board-fill" });
+      fill.setCssStyles({
+        width: (board.maxCount > 0 ? row.count / board.maxCount * 100 : 0).toFixed(2) + "%",
+        backgroundColor: color
+      });
+      item.createSpan({ cls: "a-tl-board-days", text: row.count + " " + unit });
+      item.createSpan({ cls: "a-tl-board-percent", text: row.percent + "%" });
+      item.addEventListener("click", () => {
+        void this.plugin.openTimelineFilteredByMood(row.score);
+      });
+    }
+    const hint = section.createDiv({ cls: "a-tl-board-hint" });
+    const hintIcon = hint.createSpan({ cls: "a-tl-board-hint-icon" });
+    (0, import_obsidian3.setIcon)(hintIcon, "mouse-pointer-click");
+    hint.createSpan({ text: t("moodBoard.filterHint") });
+  }
   renderOnThisDay(root, today, lang) {
     if (!this.plugin.settings.showOnThisDay) return;
     const monthDay = today.slice(5);
@@ -1804,7 +2389,7 @@ var CalendarView = class extends import_obsidian2.ItemView {
     const section = root.createDiv({ cls: "a-tl-on-this-day" });
     const heading = section.createDiv({ cls: "a-tl-section-title" });
     const headingIcon = heading.createSpan({ cls: "a-tl-section-icon" });
-    (0, import_obsidian2.setIcon)(headingIcon, "history");
+    (0, import_obsidian3.setIcon)(headingIcon, "history");
     heading.createSpan({ text: this.plugin.t("cal.onThisDay") });
     for (const { date, entry } of matches.slice(0, 6)) {
       const row = section.createDiv({ cls: "a-tl-on-this-day-row" });
@@ -1815,7 +2400,7 @@ var CalendarView = class extends import_obsidian2.ItemView {
       body.createDiv({ cls: "a-tl-on-this-day-title", text: entry.title });
       if (entry.excerpt) body.createDiv({ cls: "a-tl-on-this-day-text", text: entry.excerpt });
       const arrow = row.createSpan({ cls: "a-tl-on-this-day-arrow" });
-      (0, import_obsidian2.setIcon)(arrow, "chevron-right");
+      (0, import_obsidian3.setIcon)(arrow, "chevron-right");
       const open = () => void this.plugin.openEntry(entry);
       row.addEventListener("click", open);
       row.addEventListener("keydown", (event) => {
@@ -1923,31 +2508,6 @@ function availableTags(entries) {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).map((item) => item.label);
 }
 
-// src/mood-stats.ts
-function computeStreak(records, today) {
-  let cursor = today;
-  if (!records[cursor]) {
-    const yesterday = addDaysIso(today, -1);
-    if (!records[yesterday]) return 0;
-    cursor = yesterday;
-  }
-  let streak = 0;
-  while (records[cursor]) {
-    streak += 1;
-    cursor = addDaysIso(cursor, -1);
-  }
-  return streak;
-}
-function moodTrend(records, endIso, days = 7) {
-  const points = [];
-  const count = Math.max(1, Math.floor(days));
-  for (let offset = count - 1; offset >= 0; offset -= 1) {
-    const date = addDaysIso(endIso, -offset);
-    points.push({ date, score: records[date]?.score ?? null });
-  }
-  return points;
-}
-
 // src/rail-curve.ts
 var RAIL_CURVE_MAX_SHIFT = 40;
 function railNodeShift(wordCount, maxWords, side) {
@@ -1985,219 +2545,6 @@ function buildSmoothPath(points) {
   }
   return d;
 }
-
-// src/dropdown.ts
-var import_obsidian3 = require("obsidian");
-var MAX_WIDTH = 320;
-var Dropdown = class {
-  constructor(parent, config) {
-    __publicField(this, "el");
-    __publicField(this, "trigger");
-    __publicField(this, "labelEl");
-    __publicField(this, "chevronEl");
-    __publicField(this, "menu");
-    __publicField(this, "sizer");
-    __publicField(this, "options", []);
-    __publicField(this, "value", "");
-    __publicField(this, "isOpen", false);
-    __publicField(this, "teardown", []);
-    __publicField(this, "onChange");
-    __publicField(this, "widthRatio");
-    this.onChange = config.onChange;
-    this.widthRatio = config.widthRatio;
-    this.el = parent.createDiv({ cls: "a-tl-dropdown" + (config.cls ? " " + config.cls : "") });
-    this.trigger = this.el.createEl("button", {
-      cls: "a-tl-dropdown-trigger",
-      attr: { type: "button", "aria-haspopup": "listbox", "aria-expanded": "false" }
-    });
-    if (config.ariaLabel) this.trigger.setAttribute("aria-label", config.ariaLabel);
-    this.labelEl = this.trigger.createSpan({ cls: "a-tl-dropdown-label" });
-    this.chevronEl = this.trigger.createSpan({ cls: "a-tl-dropdown-chevron" });
-    this.menu = this.trigger.ownerDocument.createElement("div");
-    this.menu.className = "a-tl-dropdown-menu";
-    this.menu.setAttribute("role", "listbox");
-    this.sizer = this.el.createDiv({ cls: "a-tl-dropdown-sizer" });
-    this.sizer.setAttribute("aria-hidden", "true");
-    this.trigger.addEventListener("click", () => this.isOpen ? this.close() : this.open());
-    this.setOptions(config.options, config.value);
-  }
-  getValue() {
-    return this.value;
-  }
-  getOptions() {
-    return [...this.options];
-  }
-  /** Replace the option list; keeps the current value when it still exists. */
-  setOptions(options, value) {
-    this.options = [...options];
-    const wanted = value ?? this.value;
-    const match = this.options.find((option) => option.value === wanted) ?? this.options[0];
-    this.value = match ? match.value : "";
-    this.renderTrigger();
-    this.renderSizer();
-    this.applyWidth();
-    if (this.isOpen) this.renderMenu();
-  }
-  /** Select a value (unknown values fall back to the first option). */
-  setValue(value, notify = false) {
-    const match = this.options.find((option) => option.value === value) ?? this.options[0];
-    if (!match) return;
-    const changed = match.value !== this.value;
-    this.value = match.value;
-    this.renderTrigger();
-    if (this.isOpen) this.renderMenu();
-    if (notify && changed) this.onChange?.(this.value);
-  }
-  open() {
-    if (this.isOpen) return;
-    this.isOpen = true;
-    this.renderMenu();
-    const doc = this.trigger.ownerDocument;
-    doc.body.appendChild(this.menu);
-    this.trigger.classList.add("is-open");
-    this.trigger.setAttribute("aria-expanded", "true");
-    (0, import_obsidian3.setIcon)(this.chevronEl, "chevron-up");
-    this.applyWidth();
-    this.position();
-    if (this.widthRatio === void 0) this.fitToMenu();
-    const win = doc.defaultView;
-    const onPointerDown = (event) => {
-      const target = event.target;
-      if (target && (this.menu.contains(target) || this.trigger.contains(target))) return;
-      this.close();
-    };
-    const onKeyDown = (event) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      this.close();
-      this.trigger.focus();
-    };
-    const onReflow = () => this.position();
-    doc.addEventListener("pointerdown", onPointerDown, true);
-    doc.addEventListener("keydown", onKeyDown, true);
-    win?.addEventListener("scroll", onReflow, true);
-    win?.addEventListener("resize", onReflow);
-    this.teardown = [
-      () => doc.removeEventListener("pointerdown", onPointerDown, true),
-      () => doc.removeEventListener("keydown", onKeyDown, true),
-      () => win?.removeEventListener("scroll", onReflow, true),
-      () => win?.removeEventListener("resize", onReflow)
-    ];
-  }
-  close() {
-    if (!this.isOpen) return;
-    this.isOpen = false;
-    for (const off of this.teardown) off();
-    this.teardown = [];
-    this.menu.remove();
-    if (this.widthRatio === void 0) this.el.style.width = "";
-    else this.applyWidth();
-    this.trigger.classList.remove("is-open");
-    this.trigger.setAttribute("aria-expanded", "false");
-    (0, import_obsidian3.setIcon)(this.chevronEl, "chevron-down");
-  }
-  /** Remove the trigger and any floating menu (call from the owning view's onClose). */
-  destroy() {
-    this.close();
-    this.el.remove();
-  }
-  /**
-   * Pin the control to `widthRatio` × its natural width. Measured from the unconstrained
-   * layout first, so the ratio holds whatever the font / zoom / option labels are.
-   */
-  applyWidth(retries = 10) {
-    if (this.widthRatio === void 0) return;
-    this.el.style.width = "";
-    const natural = this.el.getBoundingClientRect().width;
-    if (!(natural > 0)) {
-      if (retries > 0) {
-        const win = this.trigger.ownerDocument.defaultView;
-        win?.requestAnimationFrame(() => this.applyWidth(retries - 1));
-      }
-      return;
-    }
-    const width = Math.max(48, Math.round(natural * this.widthRatio));
-    this.el.style.width = `${width}px`;
-  }
-  renderSizer() {
-    this.sizer.empty();
-    for (const option of this.options) {
-      const row = this.sizer.createDiv({ cls: "a-tl-dropdown-option" });
-      const icon = row.createSpan({ cls: "a-tl-dropdown-option-icon" });
-      if (option.icon) (0, import_obsidian3.setIcon)(icon, option.icon);
-      row.createSpan({ cls: "a-tl-dropdown-option-label", text: option.label });
-      (0, import_obsidian3.setIcon)(row.createSpan({ cls: "a-tl-dropdown-option-check" }), "check");
-    }
-  }
-  renderTrigger() {
-    const option = this.options.find((item) => item.value === this.value);
-    this.labelEl.textContent = option?.label ?? "";
-    this.trigger.title = option?.label ?? "";
-    (0, import_obsidian3.setIcon)(this.chevronEl, this.isOpen ? "chevron-up" : "chevron-down");
-  }
-  renderMenu() {
-    this.menu.empty();
-    for (const option of this.options) {
-      const selected = option.value === this.value;
-      const row = this.menu.createEl("button", {
-        cls: "a-tl-dropdown-option" + (selected ? " is-selected" : ""),
-        attr: {
-          type: "button",
-          role: "option",
-          "data-value": option.value,
-          "aria-selected": selected ? "true" : "false"
-        }
-      });
-      const icon = row.createSpan({ cls: "a-tl-dropdown-option-icon" });
-      if (option.icon) (0, import_obsidian3.setIcon)(icon, option.icon);
-      row.createSpan({ cls: "a-tl-dropdown-option-label", text: option.label });
-      const check = row.createSpan({ cls: "a-tl-dropdown-option-check" });
-      (0, import_obsidian3.setIcon)(check, "check");
-      row.title = option.label;
-      row.addEventListener("click", () => {
-        this.setValue(option.value, true);
-        this.close();
-      });
-    }
-  }
-  /**
-   * A scrollbar inside the menu makes the rows narrower than the trigger; widen the
-   * control (and with it the menu) just enough that no row has to be truncated.
-   */
-  fitToMenu() {
-    const overflow = this.menu.scrollWidth - this.menu.clientWidth;
-    if (overflow <= 0) return;
-    const current = this.el.getBoundingClientRect().width;
-    this.el.style.width = `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px`;
-    this.position();
-  }
-  /** Width the menu needs so that no row is truncated (0 when it cannot be measured). */
-  naturalWidth() {
-    const rows = [...this.sizer.querySelectorAll(".a-tl-dropdown-option")];
-    const widest = Math.max(0, ...rows.map((row) => row.offsetWidth));
-    return widest > 0 ? widest + 10 : 0;
-  }
-  position() {
-    const rect = this.trigger.getBoundingClientRect();
-    const win = this.trigger.ownerDocument.defaultView;
-    const viewport = win?.innerHeight ?? 800;
-    const height = this.menu.offsetHeight;
-    const below = viewport - rect.bottom;
-    const above = rect.top > height + 8 && below < height + 8;
-    const natural = this.widthRatio === void 0 ? 0 : this.naturalWidth();
-    const width = Math.max(rect.width, natural);
-    const viewportWidth = win?.innerWidth ?? 0;
-    const margin = 8;
-    let left = rect.left;
-    if (viewportWidth > 0 && left + width > viewportWidth - margin) {
-      left = Math.max(margin, viewportWidth - margin - width);
-    }
-    this.menu.style.left = `${Math.round(left)}px`;
-    this.menu.style.width = `${Math.round(width)}px`;
-    this.menu.style.top = above ? `${Math.round(rect.top - height - 4)}px` : `${Math.round(rect.bottom + 4)}px`;
-  }
-};
 
 // src/views/timeline-view.ts
 var VIEW_TYPE_TIMELINE = "a-timeline-timeline";
@@ -2267,6 +2614,13 @@ var TimelineView = class extends import_obsidian4.ItemView {
       cancelAnimationFrame(this.railCurveFrame);
     }
     this.railCurveFrame = null;
+  }
+  /** Keep only the entries whose day carries this mood (used by the calendar mood board). */
+  filterByMood(score) {
+    this.filters = normalizeFilters({ ...this.filters, moods: [score] });
+    this.resetLimit();
+    this.syncControls();
+    this.renderList();
   }
   resetLimit() {
     this.limit = this.plugin.settings.timelinePageSize;
@@ -3201,6 +3555,11 @@ var _ATimelineSettingTab = class _ATimelineSettingTab extends import_obsidian7.P
         this.display();
       });
     });
+    new import_obsidian7.Setting(containerEl).setName(t("settings.showMoodBoard")).setDesc(t("settings.showMoodBoardDesc")).addToggle((toggle) => {
+      toggle.setValue(settings.showMoodBoard).onChange(async (value) => {
+        await this.plugin.saveSettings({ showMoodBoard: value });
+      });
+    });
     choice(
       "settings.moodMarkerStyle",
       "settings.moodMarkerStyleDesc",
@@ -3761,6 +4120,14 @@ var ATimelinePlugin = class extends import_obsidian9.Plugin {
   async openTimeline() {
     const leaf = await this.ensureLeaf(VIEW_TYPE_TIMELINE, "tab");
     if (leaf) await this.app.workspace.revealLeaf(leaf);
+  }
+  /** Open the timeline showing only the entries of one mood level (mood board rows). */
+  async openTimelineFilteredByMood(score) {
+    const leaf = await this.ensureLeaf(VIEW_TYPE_TIMELINE, "tab");
+    if (!leaf) return;
+    await this.app.workspace.revealLeaf(leaf);
+    const view = leaf.view;
+    if (view instanceof TimelineView) view.filterByMood(score);
   }
   async ensureLeaf(type, location) {
     const existing = this.app.workspace.getLeavesOfType(type)[0];

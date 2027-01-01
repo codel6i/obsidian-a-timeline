@@ -8,6 +8,8 @@ export interface DropdownOption {
   label: string;
   /** Lucide icon id shown in front of the label (trigger and menu row). */
   icon?: string;
+  /** Extra text shown at the right edge of the menu row (e.g. a day count). */
+  meta?: string;
 }
 
 export interface DropdownConfig {
@@ -182,6 +184,8 @@ export class Dropdown {
       const icon = row.createSpan({ cls: 'a-tl-dropdown-option-icon' });
       if (option.icon) setIcon(icon, option.icon);
       row.createSpan({ cls: 'a-tl-dropdown-option-label', text: option.label });
+      // always measured with the count, so the control keeps the same width whichever row is selected
+      if (option.meta) row.createSpan({ cls: 'a-tl-dropdown-option-meta', text: option.meta });
       setIcon(row.createSpan({ cls: 'a-tl-dropdown-option-check' }), 'check');
     }
   }
@@ -208,6 +212,8 @@ export class Dropdown {
       const icon = row.createSpan({ cls: 'a-tl-dropdown-option-icon' });
       if (option.icon) setIcon(icon, option.icon);
       row.createSpan({ cls: 'a-tl-dropdown-option-label', text: option.label });
+      // the selected row shows its check mark instead of the day count
+      if (option.meta && !selected) row.createSpan({ cls: 'a-tl-dropdown-option-meta', text: option.meta });
       const check = row.createSpan({ cls: 'a-tl-dropdown-option-check' });
       setIcon(check, 'check');
       // a narrow trigger can clip long labels — keep the full text reachable on hover

@@ -6,7 +6,7 @@
 
 Turn a folder of daily notes into a calendar, a searchable timeline and a mood tracker.
 
-[![Version](https://img.shields.io/badge/version-0.9.11-4c8bf5)](https://github.com/codel6i/obsidian-a-timeline/releases)
+[![Version](https://img.shields.io/badge/version-0.9.12-4c8bf5)](https://github.com/codel6i/obsidian-a-timeline/releases)
 [![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A5%201.7.2-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
@@ -25,6 +25,7 @@ Turn a folder of daily notes into a calendar, a searchable timeline and a mood t
 | 📅 **日历** | 月历格子上看心情色点、封面缩略图、`+1` 多篇角标；`‹ ›` 翻月、「今天」回当月；方向键 / `Enter` / `M` 全键盘操作；底部「往年今日」 |
 | 🕰 **时间线** | 按字数起伏的曲线轨道 + 左右交替卡片，一键切回列表；搜索标题 / 正文 / 标签，按日期、心情、收藏、标签、封面筛选 |
 | 😊 **心情** | 五级心情 + 8 个预设标签 + 备注；保存时标签自动写进当天笔记的 `tags` |
+| 📊 **心情看板** | 日历下方默认展开的心情统计：范围 / 标签两个下拉，记录天数 / 平均心情 / 连续记录，五段占比条与五行分布；条的颜色跟随心情颜色设置，点一行即可在时间线筛选该心情 |
 | 🖼 **Banner** | 内置 28 张 SVG 封面（`a-timeline:<id>`），也支持本地图片 / URL；新建日记可设固定或**随机** banner |
 | 📝 **新建日记** | 点日历上的空日期按模板新建，自动建年 / 月子目录 |
 

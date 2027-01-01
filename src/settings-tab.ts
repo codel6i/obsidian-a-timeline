@@ -197,6 +197,14 @@ export class ATimelineSettingTab extends PluginSettingTab {
           this.display();
         });
       });
+    new Setting(containerEl)
+      .setName(t('settings.showMoodBoard'))
+      .setDesc(t('settings.showMoodBoardDesc'))
+      .addToggle((toggle) => {
+        toggle.setValue(settings.showMoodBoard).onChange(async (value) => {
+          await this.plugin.saveSettings({ showMoodBoard: value });
+        });
+      });
     choice(
       'settings.moodMarkerStyle',
       'settings.moodMarkerStyleDesc',

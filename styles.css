@@ -2157,3 +2157,262 @@
   margin: 0;
   padding: 10px 12px 12px;
 }
+
+/* ---- mood board (calendar sidebar) ---- */
+.a-tl-icon-btn.is-active {
+  background: var(--a-tl-accent-soft);
+  color: var(--interactive-accent);
+}
+
+.a-tl-mood-board {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--a-tl-border);
+}
+
+/* Obsidian's `button:not(.clickable-icon)` (0,1,1) paints a background and an inset shadow,
+   so the two board buttons need the view class in front to win (0,2,0). */
+.a-tl-view .a-tl-board-heading {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.a-tl-view .a-tl-board-heading:hover {
+  background: var(--a-tl-surface-hover);
+  color: var(--text-normal);
+}
+
+.a-tl-board-chevron {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--text-faint);
+}
+
+.a-tl-board-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.a-tl-board-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.a-tl-board-controls .a-tl-dropdown {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.a-tl-board-controls .a-tl-dropdown-trigger {
+  height: 26px;
+}
+
+.a-tl-board-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.a-tl-board-metric {
+  min-width: 0;
+  padding: 10px 8px;
+  border-radius: 8px;
+  /* a tint over the sidebar background (--a-tl-surface is that same background) */
+  background: color-mix(in srgb, var(--text-normal) 4%, transparent);
+}
+
+.a-tl-board-metric-label {
+  overflow: hidden;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.a-tl-board-metric-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.a-tl-board-metric-unit {
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-normal);
+  color: var(--text-muted);
+}
+
+.a-tl-board-face {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.a-tl-board-face svg {
+  width: 16px;
+  height: 16px;
+}
+
+.a-tl-board-share {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.a-tl-board-share-seg {
+  flex: 1 1 0;
+  min-width: 3px;
+}
+
+.a-tl-board-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.a-tl-view .a-tl-board-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-family: inherit;
+  font-size: var(--font-ui-small);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.a-tl-view .a-tl-board-row:hover {
+  background: var(--a-tl-surface-hover);
+}
+
+.a-tl-board-name {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  white-space: nowrap;
+}
+
+.a-tl-board-track {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-normal) 8%, transparent);
+}
+
+.a-tl-board-fill {
+  height: 100%;
+  border-radius: 3px;
+}
+
+.a-tl-board-days {
+  flex: 0 0 auto;
+  color: var(--text-normal);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.a-tl-board-percent {
+  flex: 0 0 auto;
+  width: 2.7em;
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.a-tl-board-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+.a-tl-board-hint-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.a-tl-board-hint-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.a-tl-board-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 12px;
+  border: 1px dashed var(--a-tl-border);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.a-tl-board-empty-icon {
+  color: var(--text-faint);
+}
+
+.a-tl-board-empty-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.a-tl-board-empty-title {
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+}
+
+.a-tl-board-empty-hint {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+.a-tl-dropdown-option-meta {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+/* a row that shows a day count does not need the (hidden) check mark next to it */
+.a-tl-dropdown-option-meta + .a-tl-dropdown-option-check {
+  display: none;
+}
+
+@container (max-width: 420px) {
+  .a-tl-board-metric {
+    padding: 6px 8px;
+  }
+
+  .a-tl-board-row {
+    gap: 6px;
+    padding: 4px 2px;
+  }
+}

@@ -57,6 +57,39 @@ describe('styles.css', () => {
     expect(css).toContain('.a-tl-tl-collapsed-hint');
   });
 
+  it('styles the mood board and the active toolbar toggle', () => {
+    // the toggle button shows the accent colour on the soft accent background
+    const active = /\.a-tl-icon-btn\.is-active\s*\{([^}]*)\}/.exec(css);
+    expect(active).not.toBeNull();
+    expect(active?.[1]).toContain('background: var(--a-tl-accent-soft)');
+    expect(active?.[1]).toContain('color: var(--interactive-accent)');
+    // the board is separated from the calendar by a divider
+    const board = /\.a-tl-mood-board\s*\{([^}]*)\}/.exec(css);
+    expect(board?.[1]).toContain('border-top: 1px solid var(--a-tl-border)');
+    for (const cls of [
+      'a-tl-board-controls',
+      'a-tl-board-metrics',
+      'a-tl-board-metric',
+      'a-tl-board-share',
+      'a-tl-board-share-seg',
+      'a-tl-board-row',
+      'a-tl-board-track',
+      'a-tl-board-fill',
+      'a-tl-board-hint',
+      'a-tl-board-empty',
+      'a-tl-dropdown-option-meta',
+    ]) {
+      expect(css).toContain('.' + cls);
+    }
+    // three metric cards side by side
+    expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
+    // the empty state is a dashed box
+    const empty = /\.a-tl-board-empty\s*\{([^}]*)\}/.exec(css);
+    expect(empty?.[1]).toContain('border: 1px dashed var(--a-tl-border)');
+    // no hard-coded colours: everything follows the theme / the mood colour settings
+    expect(css).not.toMatch(/#(?:7c6aff|eeecff)/i);
+  });
+
   it('keeps responsive and accessibility fallbacks', () => {
     expect(css).toContain('@container');
     expect(css).toContain('prefers-reduced-motion');

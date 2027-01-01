@@ -48,6 +48,8 @@ export interface TimelineSettings {
   language: LanguageSetting;
   metadataPath: string;
   showCalendarMood: boolean;
+  /** Show the mood stats board under the calendar (expanded by default). */
+  showMoodBoard: boolean;
   moodMarkerStyle: MoodMarkerStyle;
   /** Colour used for each mood level (legend, calendar dots/bars, modal outline, pills). */
   moodColors: MoodColorMap;

@@ -53,6 +53,21 @@ describe('ATimelineSettingTab', () => {
     }
   });
 
+  it('saves the mood board toggle', () => {
+    const plugin = makePlugin();
+    const tab = new ATimelineSettingTab({} as never, plugin as never);
+    tab.display();
+    const toggles = [...tab.containerEl.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[];
+    const board = toggles.find((input) =>
+      input.closest('.setting-item')?.textContent?.includes('显示心情看板'),
+    ) as HTMLInputElement;
+    expect(board).toBeTruthy();
+    expect(board.checked).toBe(true);
+    board.checked = false;
+    board.dispatchEvent(new Event('change'));
+    expect(plugin.saveSettings).toHaveBeenCalledWith({ showMoodBoard: false });
+  });
+
   it('hides the raw file input behind an import button and shows the chosen file state', () => {
     const plugin = makePlugin();
     const tab = new ATimelineSettingTab({} as never, plugin as never);

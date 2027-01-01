@@ -137,6 +137,36 @@ describe('Dropdown', () => {
     expect(dropdown.getValue()).toBe('any');
   });
 
+  it('shows the day count on every row except the selected one', () => {
+    const parent = host();
+    const dropdown = new Dropdown(parent, {
+      options: [
+        { value: '', label: '全部标签', icon: 'tags', meta: '14' },
+        { value: 'life', label: '#life', icon: 'hash', meta: '6' },
+        { value: 'work', label: '#work', icon: 'hash' },
+      ],
+      value: '',
+    });
+    const trigger = parent.querySelector('.a-tl-dropdown-trigger') as HTMLElement;
+    trigger.click();
+    expect(rows()[0].querySelector('.a-tl-dropdown-option-meta')).toBeNull();
+    expect(rows()[0].querySelector('.a-tl-dropdown-option-check')).not.toBeNull();
+    expect(rows()[1].querySelector('.a-tl-dropdown-option-meta')?.textContent).toBe('6');
+    expect(rows()[2].querySelector('.a-tl-dropdown-option-meta')).toBeNull();
+    // the hidden sizer always measures the count, so the control width does not depend on the selection
+    const sizerRows = [...parent.querySelectorAll('.a-tl-dropdown-sizer .a-tl-dropdown-option')];
+    expect(sizerRows.map((row) => row.querySelector('.a-tl-dropdown-option-meta')?.textContent)).toEqual([
+      '14',
+      '6',
+      undefined,
+    ]);
+    rows()[1].click();
+    expect(dropdown.getValue()).toBe('life');
+    trigger.click();
+    expect(rows()[1].querySelector('.a-tl-dropdown-option-meta')).toBeNull();
+    expect(rows()[0].querySelector('.a-tl-dropdown-option-meta')?.textContent).toBe('14');
+  });
+
   it('closes on an outside pointerdown and on Escape', () => {
     const parent = host();
     new Dropdown(parent, { options });

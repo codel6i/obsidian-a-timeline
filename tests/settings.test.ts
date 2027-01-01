@@ -51,11 +51,19 @@ describe('normalizeSettings', () => {
       showExcerpt: false,
       confirmCreate: 0,
       showCover: undefined,
+      showMoodBoard: 'no',
     });
     expect(settings.showCalendarMood).toBe(true);
     expect(settings.showExcerpt).toBe(false);
     expect(settings.confirmCreate).toBe(true);
     expect(settings.showCover).toBe(true);
+    expect(settings.showMoodBoard).toBe(true);
+    expect(normalizeSettings({ showMoodBoard: false }).showMoodBoard).toBe(false);
+  });
+
+  it('shows the mood board by default', () => {
+    expect(DEFAULT_SETTINGS.showMoodBoard).toBe(true);
+    expect(normalizeSettings({}).showMoodBoard).toBe(true);
   });
 
   it('falls back for blank date patterns and metadata paths', () => {

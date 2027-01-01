@@ -95,6 +95,14 @@ export class TimelineView extends ItemView {
     this.railCurveFrame = null;
   }
 
+  /** Keep only the entries whose day carries this mood (used by the calendar mood board). */
+  filterByMood(score: MoodScore): void {
+    this.filters = normalizeFilters({ ...this.filters, moods: [score] });
+    this.resetLimit();
+    this.syncControls();
+    this.renderList();
+  }
+
   private resetLimit(): void {
     this.limit = this.plugin.settings.timelinePageSize;
   }

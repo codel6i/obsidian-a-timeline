@@ -18,8 +18,8 @@ function makeEntry(date: string, extra: Partial<JournalEntry> = {}): JournalEntr
   return { ...entry!, ...extra };
 }
 
-function mood(score: MoodScore): MoodRecord {
-  return { score, labels: [], note: '', recordedAt: 'r', updatedAt: 'u' };
+function mood(score: MoodScore, labels: string[] = []): MoodRecord {
+  return { score, labels, note: '', recordedAt: 'r', updatedAt: 'u' };
 }
 
 function fakePlugin(index: JournalIndex, moods: Record<string, MoodRecord>, language: ResolvedLanguage = 'zh') {
@@ -49,6 +49,11 @@ function fakePlugin(index: JournalIndex, moods: Record<string, MoodRecord>, lang
     handleDateClick: vi.fn(),
     openMoodModal: vi.fn(),
     openTimeline: vi.fn(),
+    openTimelineFilteredByMood: vi.fn(),
+    saveSettings: vi.fn(async (patch: Record<string, unknown>) => {
+      plugin.settings = normalizeSettings({ ...plugin.settings, ...patch });
+      for (const listener of [...listeners]) listener();
+    }),
     openEntry: vi.fn(),
   };
   return plugin;
@@ -121,10 +126,10 @@ describe('CalendarView', () => {
     const plugin = fakePlugin(index, {});
     const view = new CalendarView({} as never, plugin);
     await view.onOpen();
-    (view.contentEl.querySelectorAll('.a-tl-icon-btn')[1] as HTMLElement).click();
+    (view.contentEl.querySelector('.a-tl-cal-next') as HTMLElement).click();
     expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2027年1月');
-    (view.contentEl.querySelectorAll('.a-tl-icon-btn')[0] as HTMLElement).click();
-    (view.contentEl.querySelectorAll('.a-tl-icon-btn')[0] as HTMLElement).click();
+    (view.contentEl.querySelector('.a-tl-cal-prev') as HTMLElement).click();
+    (view.contentEl.querySelector('.a-tl-cal-prev') as HTMLElement).click();
     expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2026年11月');
   });
 
@@ -343,7 +348,7 @@ describe('CalendarView (UI interactions)', () => {
     const plugin = fakePlugin(index, {});
     const view = new CalendarView({} as never, plugin);
     await view.onOpen();
-    (view.contentEl.querySelectorAll('.a-tl-icon-btn')[1] as HTMLElement).click();
+    (view.contentEl.querySelector('.a-tl-cal-next') as HTMLElement).click();
     expect(view.contentEl.querySelector('.a-tl-cal-title')?.textContent).toBe('2027年1月');
     const todayBtn = view.contentEl.querySelector('.a-tl-today-btn') as HTMLElement;
     expect(todayBtn.getAttribute('title')).toBe('回到今天（2026年12月19日）');
@@ -703,5 +708,269 @@ describe('timeline filter dropdowns', () => {
     coverRows[1].click();
     expect(dropdowns[1].querySelector('.a-tl-dropdown-label')?.textContent).toBe('有封面');
     expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(0);
+  });
+});
+
+describe('CalendarView mood board', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 19, 10, 0, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    // dropdown menus live in <body>: drop the ones a test left open
+    document.body.innerHTML = '';
+  });
+
+  // The reference design: 14 days in December — awful 2, bad 3, neutral 1, good 5, great 3.
+  function boardMoods(): Record<string, MoodRecord> {
+    return {
+      '2026-12-01': mood(-2, ['life']),
+      '2026-12-02': mood(-2, ['work']),
+      '2026-12-03': mood(-1, ['life']),
+      '2026-12-04': mood(-1, ['reading']),
+      '2026-12-05': mood(-1, ['work']),
+      '2026-12-06': mood(0, ['life']),
+      '2026-12-07': mood(1, ['reading']),
+      '2026-12-13': mood(1, ['life']),
+      '2026-12-14': mood(1, ['work']),
+      '2026-12-15': mood(1, ['reading']),
+      '2026-12-16': mood(2, ['life']),
+      '2026-12-17': mood(2, ['reading']),
+      '2026-12-18': mood(2, ['work']),
+      '2026-12-19': mood(1, ['life']),
+    };
+  }
+
+  async function openBoard(moods: Record<string, MoodRecord> = boardMoods()) {
+    const index = new JournalIndex();
+    index.replaceAll([makeEntry('2026-12-19')]);
+    const plugin = fakePlugin(index, moods);
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    return { view, plugin };
+  }
+
+  it('is expanded by default, sits under the calendar hint and has an active toolbar toggle', async () => {
+    const { view } = await openBoard();
+    const root = view.contentEl;
+    const board = root.querySelector('.a-tl-mood-board') as HTMLElement;
+    expect(board).not.toBeNull();
+    const hint = root.querySelector('.a-tl-cal-hint') as HTMLElement;
+    expect(hint.nextElementSibling).toBe(board);
+    expect(root.querySelector('.a-tl-mood-board + .a-tl-on-this-day')).toBeNull();
+
+    const toggle = root.querySelector('.a-tl-cal-actions .a-tl-mood-board-btn') as HTMLElement;
+    expect(toggle.classList.contains('a-tl-icon-btn')).toBe(true);
+    expect(toggle.classList.contains('is-active')).toBe(true);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.getAttribute('aria-label')).toBe('隐藏心情看板');
+    // the toggle sits between "back to today" and "timeline"
+    const actions = [...root.querySelectorAll('.a-tl-cal-actions button')];
+    expect(actions.map((el) => el.className)).toEqual([
+      'a-tl-icon-btn a-tl-today-btn',
+      'a-tl-icon-btn a-tl-mood-board-btn is-active',
+      'a-tl-icon-btn a-tl-open-timeline-btn',
+    ]);
+  });
+
+  it('renders the three metrics, the share bar and five distribution rows', async () => {
+    const { view } = await openBoard();
+    const board = view.contentEl.querySelector('.a-tl-mood-board') as HTMLElement;
+    expect(board.querySelector('.a-tl-board-heading')?.textContent).toContain('心情统计');
+
+    const labels = [...board.querySelectorAll('.a-tl-board-metric-label')].map((el) => el.textContent);
+    expect(labels).toEqual(['记录天数', '平均心情', '连续记录']);
+    const values = [...board.querySelectorAll('.a-tl-board-metric-value')].map((el) => el.textContent);
+    expect(values).toEqual(['14天', '+0.3', '7天']);
+
+    const segments = [...board.querySelectorAll('.a-tl-board-share-seg')] as HTMLElement[];
+    expect(segments).toHaveLength(5);
+    expect(segments.map((el) => el.style.flexGrow)).toEqual(['2', '3', '1', '5', '3']);
+
+    const rows = [...board.querySelectorAll('.a-tl-board-row')] as HTMLElement[];
+    expect(rows).toHaveLength(5);
+    expect(rows.map((row) => row.querySelector('.a-tl-board-name')?.textContent)).toEqual([
+      '很糟',
+      '不好',
+      '一般',
+      '不错',
+      '很棒',
+    ]);
+    expect(rows.map((row) => row.querySelector('.a-tl-board-days')?.textContent)).toEqual([
+      '2 天',
+      '3 天',
+      '1 天',
+      '5 天',
+      '3 天',
+    ]);
+    expect(rows.map((row) => row.querySelector('.a-tl-board-percent')?.textContent)).toEqual([
+      '14%',
+      '21%',
+      '7%',
+      '36%',
+      '21%',
+    ]);
+    // the longest bar (5 days) fills the whole track
+    const fills = rows.map((row) => (row.querySelector('.a-tl-board-fill') as HTMLElement).style.width);
+    expect(fills).toEqual(['40%', '60%', '20%', '100%', '60%']);
+    expect(board.querySelector('.a-tl-board-hint')?.textContent).toContain('点击某一行');
+  });
+
+  it('paints every bar and face with the configured mood colours and repaints after a change', async () => {
+    const { view, plugin } = await openBoard();
+    const board = view.contentEl.querySelector('.a-tl-mood-board') as HTMLElement;
+    const fills = [...board.querySelectorAll('.a-tl-board-fill')] as HTMLElement[];
+    expect(fills.map((el) => el.style.backgroundColor)).toEqual([
+      'rgb(46, 157, 91)',
+      'rgb(124, 179, 66)',
+      'rgb(154, 160, 166)',
+      'rgb(232, 145, 58)',
+      'rgb(217, 83, 79)',
+    ]);
+    const faces = [...board.querySelectorAll('.a-tl-board-row .a-tl-board-face')] as HTMLElement[];
+    expect(faces).toHaveLength(5);
+    expect(faces[4].style.color).toBe('rgb(217, 83, 79)');
+    expect(faces[4].querySelector('svg')).not.toBeNull();
+    // the average face uses the colour of the "good" level
+    expect((board.querySelector('.a-tl-board-metric-value .a-tl-board-face') as HTMLElement).style.color).toBe(
+      'rgb(232, 145, 58)',
+    );
+
+    plugin.settings.moodColors = { ...plugin.settings.moodColors, 2: '#123456' };
+    plugin.emitDataChange();
+    const repainted = [...view.contentEl.querySelectorAll('.a-tl-board-fill')] as HTMLElement[];
+    expect(repainted[4].style.backgroundColor).toBe('rgb(18, 52, 86)');
+    const repaintedSegments = [...view.contentEl.querySelectorAll('.a-tl-board-share-seg')] as HTMLElement[];
+    expect(repaintedSegments[4].style.backgroundColor).toBe('rgb(18, 52, 86)');
+    const repaintedFaces = [...view.contentEl.querySelectorAll('.a-tl-board-row .a-tl-board-face')] as HTMLElement[];
+    expect(repaintedFaces[4].style.color).toBe('rgb(18, 52, 86)');
+  });
+
+  it('offers range and label dropdowns whose menus show the day counts', async () => {
+    const { view } = await openBoard();
+    const board = view.contentEl.querySelector('.a-tl-mood-board') as HTMLElement;
+    const dropdowns = [...board.querySelectorAll('.a-tl-dropdown')] as HTMLElement[];
+    expect(dropdowns).toHaveLength(2);
+    expect(dropdowns[0].querySelector('.a-tl-dropdown-label')?.textContent).toBe('本月');
+    expect(dropdowns[1].querySelector('.a-tl-dropdown-label')?.textContent).toBe('全部标签');
+
+    const openRows = (): HTMLElement[] => {
+      const menus = [...document.body.querySelectorAll('.a-tl-dropdown-menu')];
+      const menu = menus[menus.length - 1];
+      return menu ? ([...menu.querySelectorAll('.a-tl-dropdown-option')] as HTMLElement[]) : [];
+    };
+    (dropdowns[0].querySelector('.a-tl-dropdown-trigger') as HTMLElement).click();
+    expect(openRows().map((row) => row.getAttribute('data-value'))).toEqual([
+      'month',
+      '30d',
+      '90d',
+      'year',
+      'all',
+    ]);
+
+    (dropdowns[1].querySelector('.a-tl-dropdown-trigger') as HTMLElement).click();
+    const rows = openRows();
+    expect(rows.map((row) => row.getAttribute('data-value'))).toEqual(['', 'life', 'reading', 'work']);
+    expect(rows.map((row) => row.querySelector('.a-tl-dropdown-option-label')?.textContent)).toEqual([
+      '全部标签',
+      '#life',
+      '#reading',
+      '#work',
+    ]);
+    // the selected row shows its check mark; every other row shows its day count
+    expect(rows[0].classList.contains('is-selected')).toBe(true);
+    expect(rows[0].querySelector('.a-tl-dropdown-option-meta')).toBeNull();
+    expect(rows[0].querySelector('.a-tl-dropdown-option-check')).not.toBeNull();
+    expect(rows.slice(1).map((row) => row.querySelector('.a-tl-dropdown-option-meta')?.textContent)).toEqual([
+      '6',
+      '4',
+      '4',
+    ]);
+  });
+
+  it('recomputes the board when the range or the label changes', async () => {
+    const { view } = await openBoard();
+    const board = view.contentEl.querySelector('.a-tl-mood-board') as HTMLElement;
+    const dropdowns = [...board.querySelectorAll('.a-tl-dropdown')] as HTMLElement[];
+    const pick = (dropdown: HTMLElement, value: string): void => {
+      (dropdown.querySelector('.a-tl-dropdown-trigger') as HTMLElement).click();
+      const menus = [...document.body.querySelectorAll('.a-tl-dropdown-menu')];
+      const row = [...menus[menus.length - 1].querySelectorAll('.a-tl-dropdown-option')].find(
+        (el) => el.getAttribute('data-value') === value,
+      ) as HTMLElement;
+      row.click();
+    };
+
+    pick(dropdowns[1], 'work');
+    let rows = [...view.contentEl.querySelectorAll('.a-tl-board-row')];
+    expect(rows.map((row) => row.querySelector('.a-tl-board-days')?.textContent)).toEqual([
+      '1 天',
+      '1 天',
+      '0 天',
+      '1 天',
+      '1 天',
+    ]);
+    expect(view.contentEl.querySelector('.a-tl-board-metric-value')?.textContent).toBe('4天');
+
+    const next = [...view.contentEl.querySelectorAll('.a-tl-mood-board .a-tl-dropdown')] as HTMLElement[];
+    pick(next[1], '');
+    pick(next[0], 'year');
+    expect(view.contentEl.querySelector('.a-tl-cal-toolbar .a-tl-dropdown')).toBeNull();
+    const labels = [...view.contentEl.querySelectorAll('.a-tl-mood-board .a-tl-dropdown-label')].map(
+      (el) => el.textContent,
+    );
+    expect(labels).toEqual(['本年', '全部标签']);
+    expect(view.contentEl.querySelector('.a-tl-board-metric-value')?.textContent).toBe('14天');
+  });
+
+  it('shows the dashed empty state when the range has no mood records', async () => {
+    const { view } = await openBoard({ '2026-11-02': mood(1) });
+    const board = view.contentEl.querySelector('.a-tl-mood-board') as HTMLElement;
+    const empty = board.querySelector('.a-tl-board-empty') as HTMLElement;
+    expect(empty).not.toBeNull();
+    expect(empty.querySelector('.a-tl-board-empty-title')?.textContent).toBe('这个范围内还没有心情记录');
+    expect(empty.querySelector('.a-tl-board-empty-hint')?.textContent).toBe('换个范围或标签，或者按 M 记录心情');
+    expect(board.querySelector('.a-tl-board-rows')).toBeNull();
+    expect(board.querySelector('.a-tl-board-metrics')).toBeNull();
+    // the two dropdowns stay usable so the range / label can be changed
+    expect(board.querySelectorAll('.a-tl-dropdown')).toHaveLength(2);
+  });
+
+  it('filters the timeline by mood when a row is clicked', async () => {
+    const { view, plugin } = await openBoard();
+    const rows = [...view.contentEl.querySelectorAll('.a-tl-board-row')] as HTMLElement[];
+    rows[3].click();
+    expect(plugin.openTimelineFilteredByMood).toHaveBeenCalledWith(1);
+    rows[0].click();
+    expect(plugin.openTimelineFilteredByMood).toHaveBeenCalledWith(-2);
+  });
+
+  it('collapses from the toolbar button and the heading, and respects the setting', async () => {
+    const { view, plugin } = await openBoard();
+    const toggle = view.contentEl.querySelector('.a-tl-mood-board-btn') as HTMLElement;
+    toggle.click();
+    expect(plugin.saveSettings).toHaveBeenCalledWith({ showMoodBoard: false });
+    expect(view.contentEl.querySelector('.a-tl-mood-board')).toBeNull();
+    expect(view.contentEl.querySelector('.a-tl-mood-board-btn')?.classList.contains('is-active')).toBe(false);
+
+    toggle.click();
+    expect(view.contentEl.querySelector('.a-tl-mood-board')).not.toBeNull();
+    (view.contentEl.querySelector('.a-tl-board-heading') as HTMLElement).click();
+    expect(view.contentEl.querySelector('.a-tl-mood-board')).toBeNull();
+
+    plugin.settings = normalizeSettings({ showMoodBoard: false });
+    plugin.emitDataChange();
+    expect(view.contentEl.querySelector('.a-tl-mood-board')).toBeNull();
+  });
+
+  it('closes an open board menu when the view re-renders', async () => {
+    const { view, plugin } = await openBoard();
+    const trigger = view.contentEl.querySelector('.a-tl-mood-board .a-tl-dropdown-trigger') as HTMLElement;
+    trigger.click();
+    expect(document.body.querySelector('.a-tl-dropdown-menu')).not.toBeNull();
+    plugin.emitDataChange();
+    expect(document.body.querySelector('.a-tl-dropdown-menu')).toBeNull();
+    expect(view.contentEl.querySelectorAll('.a-tl-mood-board .a-tl-dropdown')).toHaveLength(2);
   });
 });

@@ -407,6 +407,15 @@ export default class ATimelinePlugin extends Plugin {
     if (leaf) await this.app.workspace.revealLeaf(leaf);
   }
 
+  /** Open the timeline showing only the entries of one mood level (mood board rows). */
+  async openTimelineFilteredByMood(score: MoodScore): Promise<void> {
+    const leaf = await this.ensureLeaf(VIEW_TYPE_TIMELINE, 'tab');
+    if (!leaf) return;
+    await this.app.workspace.revealLeaf(leaf);
+    const view = leaf.view;
+    if (view instanceof TimelineView) view.filterByMood(score);
+  }
+
   private async ensureLeaf(type: string, location: 'right' | 'tab'): Promise<WorkspaceLeaf | null> {
     const existing = this.app.workspace.getLeavesOfType(type)[0];
     if (existing) return existing;
