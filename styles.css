@@ -706,11 +706,13 @@
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  max-width: 96px;
+  /* just wide enough for the widest weekday label + the emoji box, so the content is not
+     left floating in the middle of a mostly empty card */
+  max-width: 76px;
   min-height: 40px;
-  padding: 5px 9px;
+  padding: 5px 8px;
   border: 1px solid var(--a-tl-border);
   border-radius: 6px;
   background: var(--a-tl-surface);
