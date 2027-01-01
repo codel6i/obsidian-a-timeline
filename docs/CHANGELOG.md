@@ -432,6 +432,7 @@
 
 - 重写 `README.md`：新增「快速上手」章节（安装之后从哪儿打开 → 日历怎么用 → 记录心情 → 时间线搜索 → 设置），补「常见问题」与设置项说明表。
 - 新增 `docs/images/`：`timeline.png`（时间线轨道 + 日历）、`calendar.png`（日历侧栏）、`command-palette.png`（A Timeline 的 5 条命令）、`settings.png`（设置页）、`open-calendar.gif`（功能区图标 → 日历侧栏）、`record-mood.gif`（记心情 → 标签同步到日记 tags）、`search.gif`（搜索筛选 → 清除）。
+- GIF 里合成绘制了**鼠标指针 + 点击涟漪**（CUA 走后台输入，真实指针不会动，所以按每个动作的时间点在帧上画）；箭头热区就是点击坐标，涟漪对应该次点击。
 - 全部素材来自本地测试库 `a-timeline-test-vault`（Obsidian 1.16.2 + 插件 v0.9.1），用 gdigrab 录屏后 ffmpeg 转 GIF（960 宽 / 10fps）；录制时改动的夹具已 `git checkout` 还原。
 - 「本地测试库」一节同步更新：命令改为 `npm run vault:sync` / `npm run vault:verify`，链接 `docs/TEST-VAULT.md`；目录结构补 `tools/vault/`。
 ### Changed（测试库清理，2027-01-01）
