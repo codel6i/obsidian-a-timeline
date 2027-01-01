@@ -1,0 +1,181 @@
+import { setIcon } from 'obsidian';
+
+export interface DropdownOption {
+  value: string;
+  label: string;
+  /** Lucide icon id shown in front of the label (trigger and menu row). */
+  icon?: string;
+}
+
+export interface DropdownConfig {
+  options: DropdownOption[];
+  value?: string;
+  ariaLabel?: string;
+  cls?: string;
+  onChange?: (value: string) => void;
+}
+
+/**
+ * Custom dropdown used everywhere in the plugin instead of a native <select>:
+ * a pill trigger (icon + label + chevron) that opens a floating menu whose rows show
+ * an icon, the label and a check mark on the active entry.
+ *
+ * The menu lives in the owner document's <body> with fixed positioning, so it is never
+ * clipped by the sticky timeline topbar or the settings pane.
+ */
+export class Dropdown {
+  readonly el: HTMLElement;
+  private readonly trigger: HTMLButtonElement;
+  private readonly labelEl: HTMLElement;
+  private readonly chevronEl: HTMLElement;
+  private readonly menu: HTMLElement;
+  private options: DropdownOption[] = [];
+  private value = '';
+  private isOpen = false;
+  private teardown: Array<() => void> = [];
+  private readonly onChange?: (value: string) => void;
+
+  constructor(parent: HTMLElement, config: DropdownConfig) {
+    this.onChange = config.onChange;
+    this.el = parent.createDiv({ cls: 'a-tl-dropdown' + (config.cls ? ' ' + config.cls : '') });
+    this.trigger = this.el.createEl('button', {
+      cls: 'a-tl-dropdown-trigger',
+      attr: { type: 'button', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
+    }) as HTMLButtonElement;
+    if (config.ariaLabel) this.trigger.setAttribute('aria-label', config.ariaLabel);
+    this.labelEl = this.trigger.createSpan({ cls: 'a-tl-dropdown-label' });
+    this.chevronEl = this.trigger.createSpan({ cls: 'a-tl-dropdown-chevron' });
+    this.menu = this.trigger.ownerDocument.createElement('div');
+    this.menu.className = 'a-tl-dropdown-menu';
+    this.menu.setAttribute('role', 'listbox');
+    this.trigger.addEventListener('click', () => (this.isOpen ? this.close() : this.open()));
+    this.setOptions(config.options, config.value);
+  }
+
+  getValue(): string {
+    return this.value;
+  }
+
+  getOptions(): DropdownOption[] {
+    return [...this.options];
+  }
+
+  /** Replace the option list; keeps the current value when it still exists. */
+  setOptions(options: DropdownOption[], value?: string): void {
+    this.options = [...options];
+    const wanted = value ?? this.value;
+    const match = this.options.find((option) => option.value === wanted) ?? this.options[0];
+    this.value = match ? match.value : '';
+    this.renderTrigger();
+    if (this.isOpen) this.renderMenu();
+  }
+
+  /** Select a value (unknown values fall back to the first option). */
+  setValue(value: string, notify = false): void {
+    const match = this.options.find((option) => option.value === value) ?? this.options[0];
+    if (!match) return;
+    const changed = match.value !== this.value;
+    this.value = match.value;
+    this.renderTrigger();
+    if (this.isOpen) this.renderMenu();
+    if (notify && changed) this.onChange?.(this.value);
+  }
+
+  open(): void {
+    if (this.isOpen) return;
+    this.isOpen = true;
+    this.renderMenu();
+    const doc = this.trigger.ownerDocument;
+    doc.body.appendChild(this.menu);
+    this.trigger.classList.add('is-open');
+    this.trigger.setAttribute('aria-expanded', 'true');
+    setIcon(this.chevronEl, 'chevron-up');
+    this.position();
+    const win = doc.defaultView;
+    const onPointerDown = (event: Event): void => {
+      const target = event.target as Node | null;
+      if (target && (this.menu.contains(target) || this.trigger.contains(target))) return;
+      this.close();
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+      this.trigger.focus();
+    };
+    const onReflow = (): void => this.position();
+    doc.addEventListener('pointerdown', onPointerDown, true);
+    doc.addEventListener('keydown', onKeyDown, true);
+    win?.addEventListener('scroll', onReflow, true);
+    win?.addEventListener('resize', onReflow);
+    this.teardown = [
+      () => doc.removeEventListener('pointerdown', onPointerDown, true),
+      () => doc.removeEventListener('keydown', onKeyDown, true),
+      () => win?.removeEventListener('scroll', onReflow, true),
+      () => win?.removeEventListener('resize', onReflow),
+    ];
+  }
+
+  close(): void {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    for (const off of this.teardown) off();
+    this.teardown = [];
+    this.menu.remove();
+    this.trigger.classList.remove('is-open');
+    this.trigger.setAttribute('aria-expanded', 'false');
+    setIcon(this.chevronEl, 'chevron-down');
+  }
+
+  /** Remove the trigger and any floating menu (call from the owning view's onClose). */
+  destroy(): void {
+    this.close();
+    this.el.remove();
+  }
+
+  private renderTrigger(): void {
+    const option = this.options.find((item) => item.value === this.value);
+    this.labelEl.textContent = option?.label ?? '';
+    setIcon(this.chevronEl, this.isOpen ? 'chevron-up' : 'chevron-down');
+  }
+
+  private renderMenu(): void {
+    this.menu.empty();
+    for (const option of this.options) {
+      const selected = option.value === this.value;
+      const row = this.menu.createEl('button', {
+        cls: 'a-tl-dropdown-option' + (selected ? ' is-selected' : ''),
+        attr: {
+          type: 'button',
+          role: 'option',
+          'data-value': option.value,
+          'aria-selected': selected ? 'true' : 'false',
+        },
+      });
+      const icon = row.createSpan({ cls: 'a-tl-dropdown-option-icon' });
+      if (option.icon) setIcon(icon, option.icon);
+      row.createSpan({ cls: 'a-tl-dropdown-option-label', text: option.label });
+      const check = row.createSpan({ cls: 'a-tl-dropdown-option-check' });
+      setIcon(check, 'check');
+      row.addEventListener('click', () => {
+        this.setValue(option.value, true);
+        this.close();
+      });
+    }
+  }
+
+  private position(): void {
+    const rect = this.trigger.getBoundingClientRect();
+    const win = this.trigger.ownerDocument.defaultView;
+    const viewport = win?.innerHeight ?? 800;
+    const height = this.menu.offsetHeight;
+    const below = viewport - rect.bottom;
+    const above = rect.top > height + 8 && below < height + 8;
+    this.menu.style.left = `${Math.round(rect.left)}px`;
+    this.menu.style.minWidth = `${Math.round(rect.width)}px`;
+    this.menu.style.top = above
+      ? `${Math.round(rect.top - height - 4)}px`
+      : `${Math.round(rect.bottom + 4)}px`;
+  }
+}

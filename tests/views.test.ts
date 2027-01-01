@@ -664,3 +664,44 @@ describe('mood colours follow the settings live', () => {
     expect(legendDots[4].style.backgroundColor).toBe('rgb(18, 52, 86)');
   });
 });
+
+describe('timeline filter dropdowns', () => {
+  function setup() {
+    const index = new JournalIndex();
+    index.replaceAll([
+      makeEntry('2026-12-19', { tags: ['life'], favorite: true }),
+      makeEntry('2026-11-02', { tags: ['work'] }),
+      makeEntry('2026-10-01', { tags: ['life'] }),
+    ]);
+    const plugin = fakePlugin(index, { '2026-12-19': mood(1) });
+    const view = new TimelineView({} as never, plugin);
+    return { view, plugin, index };
+  }
+
+  it('filters through the custom tag and cover dropdowns', async () => {
+    const { view } = setup();
+    await view.onOpen();
+    const dropdowns = [...view.contentEl.querySelectorAll('.a-tl-dropdown')] as HTMLElement[];
+    expect(dropdowns).toHaveLength(2);
+    expect(dropdowns[0].querySelector('.a-tl-dropdown-label')?.textContent).toBe('全部标签');
+    expect(dropdowns[1].querySelector('.a-tl-dropdown-label')?.textContent).toBe('全部封面');
+
+    const openRows = (): HTMLElement[] => {
+      const menus = [...document.body.querySelectorAll('.a-tl-dropdown-menu')];
+      const menu = menus[menus.length - 1];
+      return menu ? ([...menu.querySelectorAll('.a-tl-dropdown-option')] as HTMLElement[]) : [];
+    };
+    (dropdowns[0].querySelector('.a-tl-dropdown-trigger') as HTMLElement).click();
+    const tagRows = openRows();
+    expect(tagRows.map((row) => row.getAttribute('data-value'))).toEqual(['', 'life', 'work']);
+    tagRows[2].click();
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(1);
+
+    (dropdowns[1].querySelector('.a-tl-dropdown-trigger') as HTMLElement).click();
+    const coverRows = openRows();
+    expect(coverRows.map((row) => row.textContent)).toEqual(['全部封面', '有封面', '无封面']);
+    coverRows[1].click();
+    expect(dropdowns[1].querySelector('.a-tl-dropdown-label')?.textContent).toBe('有封面');
+    expect(view.contentEl.querySelectorAll('.a-tl-card')).toHaveLength(0);
+  });
+});

@@ -1,15 +1,34 @@
-import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
+import { App, Notice, PluginSettingTab, Setting, setIcon } from 'obsidian';
 import type ATimelinePlugin from './plugin';
 import type { LanguageSetting, MoodColorMap, MoodMarkerStyle, MoodScore, WeekStart } from './types';
 import { DEFAULT_SETTINGS } from './settings';
 import { DEFAULT_MOOD_COLORS, MOOD_OPTIONS, moodColor, normalizeHexColor } from './mood';
 import { computeStreak } from './mood-stats';
+import { Dropdown } from './dropdown';
 import { todayIso } from './date-utils';
 import { RANDOM_BANNER_VALUE, BUILTIN_BANNERS, BUILTIN_BANNER_PREFIX, builtinBannerUrl } from './builtin-banners';
 
 export class ATimelineSettingTab extends PluginSettingTab {
   constructor(app: App, private readonly plugin: ATimelinePlugin) {
     super(app, plugin);
+  }
+
+  private static readonly BANNER_GALLERY_KEY = 'a-timeline:settings-banner-gallery-open';
+
+  private readBannerGalleryOpen(): boolean {
+    try {
+      return window.localStorage.getItem(ATimelineSettingTab.BANNER_GALLERY_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private writeBannerGalleryOpen(open: boolean): void {
+    try {
+      window.localStorage.setItem(ATimelineSettingTab.BANNER_GALLERY_KEY, open ? '1' : '0');
+    } catch {
+      /* storage unavailable — the gallery just starts collapsed next time */
+    }
   }
 
   display(): void {
@@ -23,54 +42,50 @@ export class ATimelineSettingTab extends PluginSettingTab {
       new Setting(containerEl).setName(t(key)).setHeading();
     };
 
-    // Two-option (or few-option) segmented control — replaces native <select> for binary choices.
-    const segmented = (
+    // Every choice control in the plugin uses the same dropdown (icon + label + chevron).
+    const choice = (
       nameKey: string,
       descKey: string,
-      options: Array<{ value: string; label: string; preview?: string }>,
+      options: Array<{ value: string; label: string; icon: string }>,
       current: string,
       onSelect: (value: string) => Promise<void> | void,
     ): void => {
       const setting = new Setting(containerEl).setName(t(nameKey)).setDesc(t(descKey));
-      const group = setting.controlEl.createDiv({ cls: 'a-tl-segmented' });
-      group.setAttribute('role', 'group');
-      group.setAttribute('aria-label', t(nameKey));
-      for (const option of options) {
-        const active = option.value === current;
-        const button = group.createEl('button', {
-          cls: 'a-tl-segment' + (active ? ' is-active' : ''),
-          attr: { type: 'button', 'aria-pressed': active ? 'true' : 'false' },
-        });
-        if (option.preview) button.createSpan({ cls: 'a-tl-segment-preview ' + option.preview });
-        button.createSpan({ text: option.label });
-        button.addEventListener('click', () => void onSelect(option.value));
-      }
+      new Dropdown(setting.controlEl, {
+        ariaLabel: t(nameKey),
+        options,
+        value: current,
+        onChange: (value) => {
+          if (value === current) return;
+          void onSelect(value);
+        },
+      });
     };
-
     new Setting(containerEl).setName(t('plugin.name')).setHeading();
     containerEl.createEl('p', { cls: 'setting-item-description a-tl-settings-intro', text: t('settings.intro') });
 
     heading('settings.general');
-    new Setting(containerEl)
+    const languageSetting = new Setting(containerEl)
       .setName(t('settings.language'))
-      .setDesc(t('settings.languageDesc'))
-      .addDropdown((dropdown) => {
-        dropdown
-          .addOption('auto', t('settings.languageAuto'))
-          .addOption('zh', '简体中文')
-          .addOption('en', 'English')
-          .setValue(settings.language)
-          .onChange(async (value) => {
-            await this.plugin.saveSettings({ language: value as LanguageSetting });
-            this.display();
-          });
-      });
-    segmented(
+      .setDesc(t('settings.languageDesc'));
+    new Dropdown(languageSetting.controlEl, {
+      ariaLabel: t('settings.language'),
+      value: settings.language,
+      options: [
+        { value: 'auto', label: t('settings.languageAuto'), icon: 'globe' },
+        { value: 'zh', label: '简体中文', icon: 'languages' },
+        { value: 'en', label: 'English', icon: 'languages' },
+      ],
+      onChange: (value) => {
+        void this.plugin.saveSettings({ language: value as LanguageSetting }).then(() => this.display());
+      },
+    });
+    choice(
       'settings.weekStart',
       'settings.weekStartDesc',
       [
-        { value: 'monday', label: t('settings.weekStartMonday') },
-        { value: 'sunday', label: t('settings.weekStartSunday') },
+        { value: 'monday', label: t('settings.weekStartMonday'), icon: 'calendar-days' },
+        { value: 'sunday', label: t('settings.weekStartSunday'), icon: 'calendar' },
       ],
       settings.weekStart,
       async (value) => {
@@ -127,30 +142,48 @@ export class ATimelineSettingTab extends PluginSettingTab {
       });
 
     heading('settings.banner');
-    new Setting(containerEl)
+    const bannerSetting = new Setting(containerEl)
       .setName(t('settings.defaultBanner'))
-      .setDesc(t('settings.defaultBannerDesc'))
-      .addDropdown((dropdown) => {
-        dropdown.addOption('', t('banner.none'));
-        dropdown.addOption(RANDOM_BANNER_VALUE, t('settings.defaultBannerRandom'));
-        for (const banner of BUILTIN_BANNERS) {
-          dropdown.addOption(BUILTIN_BANNER_PREFIX + banner.id, t(banner.labelKey));
-        }
-        dropdown.setValue(settings.defaultBanner).onChange(async (value) => {
-          await this.plugin.saveSettings({ defaultBanner: value });
-        });
-      });
-    new Setting(containerEl).setName(t('settings.bannerGallery')).setDesc(t('settings.bannerGalleryDesc'));
-    const bannerGallery = containerEl.createDiv({ cls: 'a-tl-banner-gallery' });
+      .setDesc(t('settings.defaultBannerDesc'));
+    new Dropdown(bannerSetting.controlEl, {
+      ariaLabel: t('settings.defaultBanner'),
+      value: settings.defaultBanner,
+      options: [
+        { value: '', label: t('banner.none'), icon: 'circle-off' },
+        { value: RANDOM_BANNER_VALUE, label: t('settings.defaultBannerRandom'), icon: 'shuffle' },
+        ...BUILTIN_BANNERS.map((banner) => ({
+          value: BUILTIN_BANNER_PREFIX + banner.id,
+          label: t(banner.labelKey),
+          icon: 'image',
+        })),
+      ],
+      onChange: (value) => {
+        void this.plugin.saveSettings({ defaultBanner: value });
+      },
+    });
+
+    // 28 thumbnails would otherwise push every setting below it off the screen.
+    const gallery = containerEl.createEl('details', { cls: 'a-tl-banner-details' });
+    gallery.open = this.readBannerGalleryOpen();
+    const summary = gallery.createEl('summary', { cls: 'a-tl-banner-summary' });
+    const summaryIcon = summary.createSpan({ cls: 'a-tl-banner-summary-icon' });
+    setIcon(summaryIcon, 'image');
+    summary.createSpan({ cls: 'a-tl-banner-summary-title', text: t('settings.bannerGallery') });
+    summary.createSpan({ cls: 'a-tl-banner-summary-count', text: String(BUILTIN_BANNERS.length) });
+    const summaryChevron = summary.createSpan({ cls: 'a-tl-banner-summary-chevron' });
+    setIcon(summaryChevron, 'chevron-down');
+    gallery.createDiv({ cls: 'setting-item-description a-tl-banner-summary-desc', text: t('settings.bannerGalleryDesc') });
+    const bannerGallery = gallery.createDiv({ cls: 'a-tl-banner-gallery' });
     for (const banner of BUILTIN_BANNERS) {
       const item = bannerGallery.createDiv({ cls: 'a-tl-banner-gallery-item' });
       item.createEl('img', {
         cls: 'a-tl-banner-thumb',
-        attr: { src: builtinBannerUrl(BUILTIN_BANNER_PREFIX + banner.id) ?? '', alt: t(banner.labelKey) },
+        attr: { src: builtinBannerUrl(BUILTIN_BANNER_PREFIX + banner.id) ?? '', alt: t(banner.labelKey), loading: 'lazy' },
       });
       item.createSpan({ cls: 'a-tl-banner-name', text: t(banner.labelKey) });
       item.createSpan({ cls: 'a-tl-banner-gallery-id', text: BUILTIN_BANNER_PREFIX + banner.id });
     }
+    gallery.addEventListener('toggle', () => this.writeBannerGalleryOpen(gallery.open));
 
     heading('settings.calendar');
     new Setting(containerEl)
@@ -162,12 +195,12 @@ export class ATimelineSettingTab extends PluginSettingTab {
           this.display();
         });
       });
-    segmented(
+    choice(
       'settings.moodMarkerStyle',
       'settings.moodMarkerStyleDesc',
       [
-        { value: 'dot', label: t('settings.moodMarkerDot'), preview: 'is-dot' },
-        { value: 'bar', label: t('settings.moodMarkerBar'), preview: 'is-bar' },
+        { value: 'dot', label: t('settings.moodMarkerDot'), icon: 'circle' },
+        { value: 'bar', label: t('settings.moodMarkerBar'), icon: 'minus' },
       ],
       settings.moodMarkerStyle,
       async (value) => {
@@ -324,6 +357,15 @@ export class ATimelineSettingTab extends PluginSettingTab {
       cls: 'a-tl-import-file',
       text: t('settings.importNoFile'),
     });
+    const statsSetting = new Setting(containerEl).setName(t('settings.stats'));
+    const updateStats = (): void => {
+      const records = this.plugin.moods.exportRecords();
+      const count = Object.keys(records).length;
+      const streak = computeStreak(records, todayIso());
+      statsSetting.setDesc(count > 0 ? t('settings.statsValue', { count, streak }) : t('settings.statsEmpty'));
+    };
+    updateStats();
+
     fileInput.addEventListener('change', () => {
       const file = fileInput.files?.[0];
       if (!file) return;
@@ -331,16 +373,10 @@ export class ATimelineSettingTab extends PluginSettingTab {
       void file.text().then(async (text) => {
         await this.plugin.importMoodBackup(text);
         fileInput.value = '';
-        this.display();
+        // refresh the counter in place — rebuilding the tab would jump back to the top
+        updateStats();
       });
     });
-
-    const records = this.plugin.moods.exportRecords();
-    const count = Object.keys(records).length;
-    const streak = computeStreak(records, todayIso());
-    new Setting(containerEl)
-      .setName(t('settings.stats'))
-      .setDesc(count > 0 ? t('settings.statsValue', { count, streak }) : t('settings.statsEmpty'));
 
     new Setting(containerEl)
       .setClass('a-tl-settings-reset')

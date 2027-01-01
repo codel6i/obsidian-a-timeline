@@ -14,6 +14,7 @@ import { daysBetween, formatIsoForDisplay, relativeDayLabel, todayIso, weekdayNa
 import { MOOD_OPTIONS, moodColor, moodOption } from '../mood';
 import { computeStreak, moodTrend } from '../mood-stats';
 import { buildSmoothPath, curvePointAt, railNodeShift, type RailPoint } from '../rail-curve';
+import { Dropdown } from '../dropdown';
 import type { JournalEntry, MoodScore, ResolvedLanguage } from '../types';
 
 export const VIEW_TYPE_TIMELINE = 'a-timeline-timeline';
@@ -30,8 +31,8 @@ export class TimelineView extends ItemView {
   private searchClearBtn: HTMLButtonElement | null = null;
   private fromInput: HTMLInputElement | null = null;
   private toInput: HTMLInputElement | null = null;
-  private tagSelect: HTMLSelectElement | null = null;
-  private coverSelect: HTMLSelectElement | null = null;
+  private tagDropdown: Dropdown | null = null;
+  private coverDropdown: Dropdown | null = null;
   private favoriteBtn: HTMLButtonElement | null = null;
   private clearBtn: HTMLButtonElement | null = null;
   private collapseBtn: HTMLButtonElement | null = null;
@@ -82,6 +83,10 @@ export class TimelineView extends ItemView {
   async onClose(): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.tagDropdown?.destroy();
+    this.tagDropdown = null;
+    this.coverDropdown?.destroy();
+    this.coverDropdown = null;
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     if (this.railCurveFrame !== null && typeof cancelAnimationFrame === 'function') {
@@ -103,6 +108,10 @@ export class TimelineView extends ItemView {
 
   private buildLayout(): void {
     const root = this.contentEl;
+    this.tagDropdown?.destroy();
+    this.tagDropdown = null;
+    this.coverDropdown?.destroy();
+    this.coverDropdown = null;
     root.empty();
 
     const topbar = root.createDiv({ cls: 'a-tl-tl-topbar' });
@@ -176,6 +185,8 @@ export class TimelineView extends ItemView {
     const dateRow = filterBox.createDiv({ cls: 'a-tl-filter-row' });
 
     const fromField = dateRow.createDiv({ cls: 'a-tl-field' });
+    const fromIcon = fromField.createSpan({ cls: 'a-tl-field-icon' });
+    setIcon(fromIcon, 'calendar');
     fromField.createSpan({ cls: 'a-tl-filter-label', text: this.plugin.t('timeline.from') });
     this.fromInput = fromField.createEl('input', {
       cls: 'a-tl-date-input',
@@ -188,6 +199,8 @@ export class TimelineView extends ItemView {
     });
 
     const toField = dateRow.createDiv({ cls: 'a-tl-field' });
+    const toIcon = toField.createSpan({ cls: 'a-tl-field-icon' });
+    setIcon(toIcon, 'calendar');
     toField.createSpan({ cls: 'a-tl-filter-label', text: this.plugin.t('timeline.to') });
     this.toInput = toField.createEl('input', {
       cls: 'a-tl-date-input',
@@ -199,31 +212,33 @@ export class TimelineView extends ItemView {
       this.renderList();
     });
 
-    this.tagSelect = dateRow.createEl('select', {
-      cls: 'a-tl-select',
-      attr: { 'aria-label': this.plugin.t('timeline.tagAll') },
-    });
-    this.tagSelect.addEventListener('change', () => {
-      this.filters = normalizeFilters({ ...this.filters, tag: this.tagSelect?.value ?? '' });
-      this.resetLimit();
-      this.renderList();
+    this.tagDropdown = new Dropdown(dateRow, {
+      ariaLabel: this.plugin.t('timeline.tagAll'),
+      options: [{ value: '', label: this.plugin.t('timeline.tagAll'), icon: 'tags' }],
+      value: this.filters.tag,
+      onChange: (value) => {
+        this.filters = normalizeFilters({ ...this.filters, tag: value });
+        this.resetLimit();
+        this.renderList();
+      },
     });
 
-    this.coverSelect = dateRow.createEl('select', {
-      cls: 'a-tl-select',
-      attr: { 'aria-label': this.plugin.t('timeline.coverAll') },
-    });
-    this.coverSelect.createEl('option', { value: 'any', text: this.plugin.t('timeline.coverAll') });
-    this.coverSelect.createEl('option', { value: 'with', text: this.plugin.t('timeline.coverWith') });
-    this.coverSelect.createEl('option', { value: 'without', text: this.plugin.t('timeline.coverWithout') });
-    this.coverSelect.addEventListener('change', () => {
-      const value = this.coverSelect?.value;
-      this.filters = normalizeFilters({
-        ...this.filters,
-        cover: value === 'with' || value === 'without' ? value : 'any',
-      });
-      this.resetLimit();
-      this.renderList();
+    this.coverDropdown = new Dropdown(dateRow, {
+      ariaLabel: this.plugin.t('timeline.coverAll'),
+      options: [
+        { value: 'any', label: this.plugin.t('timeline.coverAll'), icon: 'layers' },
+        { value: 'with', label: this.plugin.t('timeline.coverWith'), icon: 'image' },
+        { value: 'without', label: this.plugin.t('timeline.coverWithout'), icon: 'image-off' },
+      ],
+      value: this.filters.cover,
+      onChange: (value) => {
+        this.filters = normalizeFilters({
+          ...this.filters,
+          cover: value === 'with' || value === 'without' ? value : 'any',
+        });
+        this.resetLimit();
+        this.renderList();
+      },
     });
 
     const moodRow = filterBox.createDiv({ cls: 'a-tl-filter-row a-tl-mood-filter' });
@@ -384,15 +399,15 @@ export class TimelineView extends ItemView {
     if (this.searchInput) this.searchInput.value = this.filters.query;
     if (this.fromInput) this.fromInput.value = this.filters.from;
     if (this.toInput) this.toInput.value = this.filters.to;
-    if (this.coverSelect) this.coverSelect.value = this.filters.cover;
+    this.coverDropdown?.setValue(this.filters.cover);
     if (this.favoriteBtn) this.favoriteBtn.classList.toggle('is-active', this.filters.favoriteOnly);
     for (const [score, btn] of this.moodButtons) {
       btn.classList.toggle('is-active', this.filters.moods.includes(score));
     }
-    if (this.tagSelect) {
+    if (this.tagDropdown) {
       const wanted = this.filters.tag.toLowerCase();
-      const match = [...this.tagSelect.options].find((option) => option.value.toLowerCase() === wanted);
-      this.tagSelect.value = match ? match.value : '';
+      const match = this.tagDropdown.getOptions().find((option) => option.value.toLowerCase() === wanted);
+      this.tagDropdown.setValue(match ? match.value : '');
       if (!match && this.filters.tag) {
         this.filters = { ...this.filters, tag: '' };
       }
@@ -400,15 +415,16 @@ export class TimelineView extends ItemView {
   }
 
   private fillTagOptions(): void {
-    const select = this.tagSelect;
-    if (!select) return;
+    const dropdown = this.tagDropdown;
+    if (!dropdown) return;
     const current = this.filters.tag;
     const tags = availableTags(this.plugin.index.all());
-    select.empty();
-    select.createEl('option', { value: '', text: this.plugin.t('timeline.tagAll') });
-    for (const tag of tags) select.createEl('option', { value: tag, text: '#' + tag });
+    dropdown.setOptions([
+      { value: '', label: this.plugin.t('timeline.tagAll'), icon: 'tags' },
+      ...tags.map((tag) => ({ value: tag, label: '#' + tag, icon: 'tag' })),
+    ]);
     const match = tags.find((tag) => tag.toLowerCase() === current.toLowerCase());
-    select.value = match ?? '';
+    dropdown.setValue(match ?? '');
     if (current && !match) this.filters = { ...this.filters, tag: '' };
   }
 

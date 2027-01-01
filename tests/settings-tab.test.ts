@@ -17,30 +17,30 @@ function makePlugin(overrides: Partial<typeof DEFAULT_SETTINGS> = {}) {
 }
 
 describe('ATimelineSettingTab', () => {
-  it('renders segmented controls for week start and mood marker style', () => {
+  it('renders every choice control as the shared dropdown and saves the picked value', () => {
     const plugin = makePlugin();
     const tab = new ATimelineSettingTab({} as never, plugin as never);
     tab.display();
-    const groups = tab.containerEl.querySelectorAll('.a-tl-segmented');
-    expect(groups).toHaveLength(2);
-    const week = groups[0];
-    expect(week.querySelectorAll('.a-tl-segment')).toHaveLength(2);
-    expect(week.querySelector('.a-tl-segment.is-active')?.textContent).toContain('周一');
-    const sunday = [...week.querySelectorAll('.a-tl-segment')].find((el) =>
-      el.textContent?.includes('周日'),
-    ) as HTMLElement;
-    sunday.click();
-    expect(plugin.saveSettings).toHaveBeenCalledWith({ weekStart: 'sunday' });
+    // language, week start, default banner, mood marker style
+    const dropdowns = [...tab.containerEl.querySelectorAll('.a-tl-dropdown')] as HTMLElement[];
+    expect(dropdowns).toHaveLength(4);
+    expect(tab.containerEl.querySelector('select')).toBeNull();
 
-    const style = tab.containerEl.querySelectorAll('.a-tl-segmented')[1];
-    expect(style.querySelectorAll('.a-tl-segment-preview')).toHaveLength(2);
-    const bar = [...style.querySelectorAll('.a-tl-segment')].find((el) =>
-      el.textContent?.includes('色条'),
-    ) as HTMLElement;
-    bar.click();
+    const pick = (dropdown: HTMLElement, label: string): void => {
+      (dropdown.querySelector('.a-tl-dropdown-trigger') as HTMLElement).click();
+      const menus = [...document.body.querySelectorAll('.a-tl-dropdown-menu')];
+      const menu = menus[menus.length - 1];
+      const row = [...menu.querySelectorAll('.a-tl-dropdown-option')].find((el) =>
+        el.textContent?.includes(label),
+      ) as HTMLElement;
+      row.click();
+    };
+
+    pick(dropdowns[1], '周日');
+    expect(plugin.saveSettings).toHaveBeenCalledWith({ weekStart: 'sunday' });
+    pick(dropdowns[3], '色条');
     expect(plugin.saveSettings).toHaveBeenCalledWith({ moodMarkerStyle: 'bar' });
   });
-
   it('renders the five-level legend as coloured chips driven by a CSS variable', () => {
     const plugin = makePlugin();
     const tab = new ATimelineSettingTab({} as never, plugin as never);
@@ -69,18 +69,33 @@ describe('ATimelineSettingTab', () => {
     const plugin = makePlugin();
     const tab = new ATimelineSettingTab({} as never, plugin as never);
     tab.display();
-    const selects = [...tab.containerEl.querySelectorAll('select')] as HTMLSelectElement[];
-    const banner = selects.find((select) =>
-      [...select.options].some((option) => option.value === 'a-timeline:sea'),
-    )!;
-    expect(banner).toBeTruthy();
-    expect(banner.options[0].value).toBe('');
-    expect(banner.options[1].value).toBe('random');
-    expect(banner.options[1].textContent).toContain('随机');
-    expect(banner.options).toHaveLength(30);
-    banner.value = 'random';
-    banner.dispatchEvent(new Event('change'));
+    const dropdowns = [...tab.containerEl.querySelectorAll('.a-tl-dropdown')] as HTMLElement[];
+    // language, week start, default banner, mood marker style
+    expect(dropdowns).toHaveLength(4);
+    const banner = dropdowns[2];
+    (banner.querySelector('.a-tl-dropdown-trigger') as HTMLElement).click();
+    const rows = [...document.body.querySelectorAll('.a-tl-dropdown-menu .a-tl-dropdown-option')] as HTMLElement[];
+    expect(rows).toHaveLength(30);
+    expect(rows[0].getAttribute('data-value')).toBe('');
+    expect(rows[1].getAttribute('data-value')).toBe('random');
+    expect(rows[1].textContent).toContain('随机');
+    rows[1].click();
     expect(plugin.saveSettings).toHaveBeenCalledWith({ defaultBanner: 'random' });
+  });
+
+  it('collapses the banner gallery by default and remembers the open state', () => {
+    const plugin = makePlugin();
+    const tab = new ATimelineSettingTab({} as never, plugin as never);
+    tab.display();
+    const gallery = tab.containerEl.querySelector('.a-tl-banner-details') as HTMLDetailsElement;
+    expect(gallery).not.toBeNull();
+    expect(gallery.open).toBe(false);
+    expect(gallery.querySelectorAll('.a-tl-banner-gallery-item')).toHaveLength(28);
+    gallery.open = true;
+    gallery.dispatchEvent(new Event('toggle'));
+    expect(window.localStorage.getItem('a-timeline:settings-banner-gallery-open')).toBe('1');
+    tab.display();
+    expect((tab.containerEl.querySelector('.a-tl-banner-details') as HTMLDetailsElement).open).toBe(true);
   });
   it('renders five mood colour pickers and saves a chosen colour', () => {
     const plugin = makePlugin();

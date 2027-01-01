@@ -6,7 +6,7 @@
 
 Turn a folder of daily notes into a calendar, a searchable timeline and a mood tracker.
 
-[![Version](https://img.shields.io/badge/version-0.9.5-4c8bf5)](https://github.com/codel6i/obsidian-a-timeline/releases)
+[![Version](https://img.shields.io/badge/version-0.9.6-4c8bf5)](https://github.com/codel6i/obsidian-a-timeline/releases)
 [![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A5%201.7.2-7c3aed?logo=obsidian&logoColor=white)](https://obsidian.md)
 [![License](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
