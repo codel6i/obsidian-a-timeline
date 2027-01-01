@@ -1988,6 +1988,7 @@ function buildSmoothPath(points) {
 
 // src/dropdown.ts
 var import_obsidian3 = require("obsidian");
+var MAX_WIDTH = 320;
 var Dropdown = class {
   constructor(parent, config) {
     __publicField(this, "el");
@@ -1995,6 +1996,7 @@ var Dropdown = class {
     __publicField(this, "labelEl");
     __publicField(this, "chevronEl");
     __publicField(this, "menu");
+    __publicField(this, "sizer");
     __publicField(this, "options", []);
     __publicField(this, "value", "");
     __publicField(this, "isOpen", false);
@@ -2012,6 +2014,8 @@ var Dropdown = class {
     this.menu = this.trigger.ownerDocument.createElement("div");
     this.menu.className = "a-tl-dropdown-menu";
     this.menu.setAttribute("role", "listbox");
+    this.sizer = this.el.createDiv({ cls: "a-tl-dropdown-sizer" });
+    this.sizer.setAttribute("aria-hidden", "true");
     this.trigger.addEventListener("click", () => this.isOpen ? this.close() : this.open());
     this.setOptions(config.options, config.value);
   }
@@ -2028,6 +2032,7 @@ var Dropdown = class {
     const match = this.options.find((option) => option.value === wanted) ?? this.options[0];
     this.value = match ? match.value : "";
     this.renderTrigger();
+    this.renderSizer();
     if (this.isOpen) this.renderMenu();
   }
   /** Select a value (unknown values fall back to the first option). */
@@ -2050,6 +2055,7 @@ var Dropdown = class {
     this.trigger.setAttribute("aria-expanded", "true");
     (0, import_obsidian3.setIcon)(this.chevronEl, "chevron-up");
     this.position();
+    this.fitToMenu();
     const win = doc.defaultView;
     const onPointerDown = (event) => {
       const target = event.target;
@@ -2081,6 +2087,7 @@ var Dropdown = class {
     for (const off of this.teardown) off();
     this.teardown = [];
     this.menu.remove();
+    this.el.style.width = "";
     this.trigger.classList.remove("is-open");
     this.trigger.setAttribute("aria-expanded", "false");
     (0, import_obsidian3.setIcon)(this.chevronEl, "chevron-down");
@@ -2089,6 +2096,16 @@ var Dropdown = class {
   destroy() {
     this.close();
     this.el.remove();
+  }
+  renderSizer() {
+    this.sizer.empty();
+    for (const option of this.options) {
+      const row = this.sizer.createDiv({ cls: "a-tl-dropdown-option" });
+      const icon = row.createSpan({ cls: "a-tl-dropdown-option-icon" });
+      if (option.icon) (0, import_obsidian3.setIcon)(icon, option.icon);
+      row.createSpan({ cls: "a-tl-dropdown-option-label", text: option.label });
+      (0, import_obsidian3.setIcon)(row.createSpan({ cls: "a-tl-dropdown-option-check" }), "check");
+    }
   }
   renderTrigger() {
     const option = this.options.find((item) => item.value === this.value);
@@ -2113,11 +2130,23 @@ var Dropdown = class {
       row.createSpan({ cls: "a-tl-dropdown-option-label", text: option.label });
       const check = row.createSpan({ cls: "a-tl-dropdown-option-check" });
       (0, import_obsidian3.setIcon)(check, "check");
+      row.title = option.label;
       row.addEventListener("click", () => {
         this.setValue(option.value, true);
         this.close();
       });
     }
+  }
+  /**
+   * A scrollbar inside the menu makes the rows narrower than the trigger; widen the
+   * control (and with it the menu) just enough that no row has to be truncated.
+   */
+  fitToMenu() {
+    const overflow = this.menu.scrollWidth - this.menu.clientWidth;
+    if (overflow <= 0) return;
+    const current = this.el.getBoundingClientRect().width;
+    this.el.style.width = `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px`;
+    this.position();
   }
   position() {
     const rect = this.trigger.getBoundingClientRect();
@@ -2127,7 +2156,7 @@ var Dropdown = class {
     const below = viewport - rect.bottom;
     const above = rect.top > height + 8 && below < height + 8;
     this.menu.style.left = `${Math.round(rect.left)}px`;
-    this.menu.style.minWidth = `${Math.round(rect.width)}px`;
+    this.menu.style.width = `${Math.round(rect.width)}px`;
     this.menu.style.top = above ? `${Math.round(rect.top - height - 4)}px` : `${Math.round(rect.bottom + 4)}px`;
   }
 };

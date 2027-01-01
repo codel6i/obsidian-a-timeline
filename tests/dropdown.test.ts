@@ -53,6 +53,37 @@ describe('Dropdown', () => {
     expect(document.body.querySelector('.a-tl-dropdown-menu')).toBeNull();
   });
 
+  it('sizes the menu to the trigger width and keeps long labels reachable', () => {
+    const parent = host();
+    new Dropdown(parent, { options: [{ value: 'x', label: '一个非常非常长的选项文字', icon: 'tag' }] });
+    const trigger = parent.querySelector('.a-tl-dropdown-trigger') as HTMLElement;
+    trigger.getBoundingClientRect = () =>
+      ({ left: 40, top: 20, right: 160, bottom: 52, width: 120, height: 32, x: 40, y: 20, toJSON: () => ({}) }) as DOMRect;
+    trigger.click();
+    const menu = document.body.querySelector('.a-tl-dropdown-menu') as HTMLElement;
+    expect(menu.style.width).toBe('120px');
+    expect(menu.style.left).toBe('40px');
+    expect(menu.style.minWidth).toBe('');
+    expect(rows()[0].title).toBe('一个非常非常长的选项文字');
+  });
+
+  it('keeps a hidden copy of every row so the control is as wide as the widest one', () => {
+    const parent = host();
+    const dropdown = new Dropdown(parent, { options, value: 'with' });
+    const sizer = parent.querySelector('.a-tl-dropdown-sizer') as HTMLElement;
+    expect(sizer).not.toBeNull();
+    expect(sizer.getAttribute('aria-hidden')).toBe('true');
+    expect(sizer.querySelectorAll('.a-tl-dropdown-option')).toHaveLength(3);
+    expect([...sizer.querySelectorAll('.a-tl-dropdown-option-label')].map((el) => el.textContent)).toEqual([
+      '全部封面',
+      '有封面',
+      '无封面',
+    ]);
+    dropdown.setOptions([{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]);
+    expect(sizer.querySelectorAll('.a-tl-dropdown-option')).toHaveLength(2);
+    // width comes from CSS (max-content), not from an inline measurement
+    expect((parent.querySelector('.a-tl-dropdown') as HTMLElement).style.width).toBe('');
+  });
   it('closes on an outside pointerdown and on Escape', () => {
     const parent = host();
     new Dropdown(parent, { options });

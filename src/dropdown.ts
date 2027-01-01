@@ -1,5 +1,8 @@
 import { setIcon } from 'obsidian';
 
+/** Upper bound so one very long label cannot stretch the control across the pane. */
+const MAX_WIDTH = 320;
+
 export interface DropdownOption {
   value: string;
   label: string;
@@ -29,6 +32,7 @@ export class Dropdown {
   private readonly labelEl: HTMLElement;
   private readonly chevronEl: HTMLElement;
   private readonly menu: HTMLElement;
+  private readonly sizer: HTMLElement;
   private options: DropdownOption[] = [];
   private value = '';
   private isOpen = false;
@@ -48,6 +52,10 @@ export class Dropdown {
     this.menu = this.trigger.ownerDocument.createElement('div');
     this.menu.className = 'a-tl-dropdown-menu';
     this.menu.setAttribute('role', 'listbox');
+    // Hidden copy of every option row: its intrinsic width sizes the whole control,
+    // so the trigger and the menu it opens are exactly as wide as the widest row.
+    this.sizer = this.el.createDiv({ cls: 'a-tl-dropdown-sizer' });
+    this.sizer.setAttribute('aria-hidden', 'true');
     this.trigger.addEventListener('click', () => (this.isOpen ? this.close() : this.open()));
     this.setOptions(config.options, config.value);
   }
@@ -67,6 +75,7 @@ export class Dropdown {
     const match = this.options.find((option) => option.value === wanted) ?? this.options[0];
     this.value = match ? match.value : '';
     this.renderTrigger();
+    this.renderSizer();
     if (this.isOpen) this.renderMenu();
   }
 
@@ -91,6 +100,7 @@ export class Dropdown {
     this.trigger.setAttribute('aria-expanded', 'true');
     setIcon(this.chevronEl, 'chevron-up');
     this.position();
+    this.fitToMenu();
     const win = doc.defaultView;
     const onPointerDown = (event: Event): void => {
       const target = event.target as Node | null;
@@ -123,6 +133,7 @@ export class Dropdown {
     for (const off of this.teardown) off();
     this.teardown = [];
     this.menu.remove();
+    this.el.style.width = '';
     this.trigger.classList.remove('is-open');
     this.trigger.setAttribute('aria-expanded', 'false');
     setIcon(this.chevronEl, 'chevron-down');
@@ -134,6 +145,16 @@ export class Dropdown {
     this.el.remove();
   }
 
+  private renderSizer(): void {
+    this.sizer.empty();
+    for (const option of this.options) {
+      const row = this.sizer.createDiv({ cls: 'a-tl-dropdown-option' });
+      const icon = row.createSpan({ cls: 'a-tl-dropdown-option-icon' });
+      if (option.icon) setIcon(icon, option.icon);
+      row.createSpan({ cls: 'a-tl-dropdown-option-label', text: option.label });
+      setIcon(row.createSpan({ cls: 'a-tl-dropdown-option-check' }), 'check');
+    }
+  }
   private renderTrigger(): void {
     const option = this.options.find((item) => item.value === this.value);
     this.labelEl.textContent = option?.label ?? '';
@@ -158,11 +179,25 @@ export class Dropdown {
       row.createSpan({ cls: 'a-tl-dropdown-option-label', text: option.label });
       const check = row.createSpan({ cls: 'a-tl-dropdown-option-check' });
       setIcon(check, 'check');
+      // a narrow trigger can clip long labels — keep the full text reachable on hover
+      row.title = option.label;
       row.addEventListener('click', () => {
         this.setValue(option.value, true);
         this.close();
       });
     }
+  }
+
+  /**
+   * A scrollbar inside the menu makes the rows narrower than the trigger; widen the
+   * control (and with it the menu) just enough that no row has to be truncated.
+   */
+  private fitToMenu(): void {
+    const overflow = this.menu.scrollWidth - this.menu.clientWidth;
+    if (overflow <= 0) return;
+    const current = this.el.getBoundingClientRect().width;
+    this.el.style.width = `${Math.min(MAX_WIDTH, Math.ceil(current + overflow))}px`;
+    this.position();
   }
 
   private position(): void {
@@ -173,7 +208,7 @@ export class Dropdown {
     const below = viewport - rect.bottom;
     const above = rect.top > height + 8 && below < height + 8;
     this.menu.style.left = `${Math.round(rect.left)}px`;
-    this.menu.style.minWidth = `${Math.round(rect.width)}px`;
+    this.menu.style.width = `${Math.round(rect.width)}px`;
     this.menu.style.top = above
       ? `${Math.round(rect.top - height - 4)}px`
       : `${Math.round(rect.bottom + 4)}px`;
