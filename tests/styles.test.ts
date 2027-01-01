@@ -81,6 +81,16 @@ describe('styles.css', () => {
     ]) {
       expect(css).toContain('.' + cls);
     }
+    // no title row; the collapse control lives in the dropdown row
+    expect(css).toContain('.a-tl-board-collapse');
+    expect(css).not.toContain('.a-tl-board-heading');
+    // folded stats: the dropdown row stays, the body below it is hidden
+    expect(css).toContain('.a-tl-mood-board.is-collapsed .a-tl-board-body');
+    // the week rows take their height from the value the view measures
+    expect(css).toMatch(/\.a-tl-cal-cell\s*\{[^}]*min-height:\s*var\(--a-tl-cal-cell-h, 72px\)/);
+    // narrow sidebars keep their compact rows, but never taller than the measured height
+    expect(css).toContain('min-height: min(var(--a-tl-cal-cell-h, 72px), 58px)');
+    expect(css).toContain('min-height: min(var(--a-tl-cal-cell-h, 72px), 46px)');
     // three metric cards side by side
     expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     // the empty state is a dashed box

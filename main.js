@@ -1213,9 +1213,10 @@ var ZH = {
   "banner.builtin.rainbow": "\u5F69\u8679",
   "banner.builtin.coral": "\u73CA\u745A",
   "mood.tagsHint": "\u4FDD\u5B58\u540E\u8FD9\u4E9B\u6807\u7B7E\u4F1A\u540C\u6B65\u5199\u5165\u5F53\u5929\u65E5\u8BB0\u7684 tags\uFF08\u79FB\u9664\u6807\u7B7E\u4E5F\u4F1A\u4ECE\u65E5\u8BB0\u91CC\u53BB\u6389\uFF09",
-  "moodBoard.title": "\u5FC3\u60C5\u7EDF\u8BA1",
   "moodBoard.show": "\u663E\u793A\u5FC3\u60C5\u770B\u677F",
   "moodBoard.hide": "\u9690\u85CF\u5FC3\u60C5\u770B\u677F",
+  "moodBoard.collapse": "\u6536\u8D77\u5FC3\u60C5\u7EDF\u8BA1",
+  "moodBoard.expand": "\u5C55\u5F00\u5FC3\u60C5\u7EDF\u8BA1",
   "moodBoard.range": "\u7EDF\u8BA1\u8303\u56F4",
   "moodBoard.label": "\u5FC3\u60C5\u6807\u7B7E",
   "moodBoard.rangeMonth": "\u672C\u6708",
@@ -1424,9 +1425,10 @@ var EN = {
   "banner.builtin.rainbow": "Rainbow",
   "banner.builtin.coral": "Coral",
   "mood.tagsHint": "On save these labels are also written into the day's note tags (removing a label removes the tag again).",
-  "moodBoard.title": "Mood stats",
   "moodBoard.show": "Show the mood board",
   "moodBoard.hide": "Hide the mood board",
+  "moodBoard.collapse": "Collapse mood stats",
+  "moodBoard.expand": "Expand mood stats",
   "moodBoard.range": "Range",
   "moodBoard.label": "Mood label",
   "moodBoard.rangeMonth": "This month",
@@ -1950,7 +1952,8 @@ var RANGE_LABEL_KEYS = {
   all: "moodBoard.rangeAll"
 };
 var VIEW_TYPE_CALENDAR = "a-timeline-calendar";
-var CalendarView = class extends import_obsidian3.ItemView {
+var BOARD_COLLAPSE_STORAGE_KEY = "a-timeline:calendar-mood-board-collapsed";
+var _CalendarView = class _CalendarView extends import_obsidian3.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
@@ -1960,7 +1963,13 @@ var CalendarView = class extends import_obsidian3.ItemView {
     __publicField(this, "unsubscribe", null);
     __publicField(this, "boardRange", "month");
     __publicField(this, "boardLabel", "");
+    /** Folded stats: the dropdown row stays, the metrics / bars below it are hidden. */
+    __publicField(this, "boardCollapsed", false);
     __publicField(this, "boardDropdowns", []);
+    __publicField(this, "fitObserver", null);
+    __publicField(this, "statusObserver", null);
+    __publicField(this, "statusResizeObserver", null);
+    __publicField(this, "fitQueued", false);
     const now = /* @__PURE__ */ new Date();
     this.year = now.getFullYear();
     this.month = now.getMonth();
@@ -1978,12 +1987,63 @@ var CalendarView = class extends import_obsidian3.ItemView {
   async onOpen() {
     this.contentEl.addClass("a-tl-calendar-view");
     this.contentEl.addClass("a-tl-view");
+    this.boardCollapsed = this.readBoardCollapsed();
     this.unsubscribe = this.plugin.onDataChange(() => this.render());
+    const doc = this.contentEl.ownerDocument;
+    if (typeof ResizeObserver !== "undefined") {
+      this.fitObserver = new ResizeObserver(() => this.scheduleFit());
+      this.fitObserver.observe(this.contentEl);
+    }
+    const statusBar = doc.querySelector(".status-bar");
+    if (statusBar) {
+      if (typeof ResizeObserver !== "undefined") {
+        this.statusResizeObserver = new ResizeObserver(() => this.scheduleFit());
+        this.statusResizeObserver.observe(statusBar);
+      }
+      if (typeof MutationObserver !== "undefined") {
+        this.statusObserver = new MutationObserver(() => this.scheduleFit());
+        this.statusObserver.observe(statusBar, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          characterData: true
+        });
+      }
+    }
     this.render();
+    void doc.fonts?.ready.then(() => this.fitCalendar());
+  }
+  readBoardCollapsed() {
+    try {
+      return window.localStorage.getItem(BOARD_COLLAPSE_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+  writeBoardCollapsed() {
+    try {
+      window.localStorage.setItem(BOARD_COLLAPSE_STORAGE_KEY, this.boardCollapsed ? "1" : "0");
+    } catch {
+    }
+  }
+  /** Run `fitCalendar()` once after the current task, however many things asked for it. */
+  scheduleFit() {
+    if (this.fitQueued) return;
+    this.fitQueued = true;
+    void Promise.resolve().then(() => {
+      this.fitQueued = false;
+      this.fitCalendar();
+    });
   }
   async onClose() {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.fitObserver?.disconnect();
+    this.fitObserver = null;
+    this.statusObserver?.disconnect();
+    this.statusObserver = null;
+    this.statusResizeObserver?.disconnect();
+    this.statusResizeObserver = null;
     this.destroyBoardDropdowns();
   }
   destroyBoardDropdowns() {
@@ -2050,6 +2110,54 @@ var CalendarView = class extends import_obsidian3.ItemView {
     root.createDiv({ cls: "a-tl-cal-hint", text: this.plugin.t("cal.hint") });
     this.renderMoodBoard(root, today);
     this.renderOnThisDay(root, today, lang);
+    this.fitCalendar();
+  }
+  /**
+   * Shrink the week rows until the calendar and the mood board fit the view without
+   * scrolling. Measured from the real layout (window / sidebar size, interface font, number
+   * of weeks), so it keeps working when any of those change; the "On this day" section may
+   * stay below the fold. A hidden view has no layout: the resize observer refits it once shown.
+   */
+  fitCalendar() {
+    const root = this.contentEl;
+    const grid = root.querySelector(".a-tl-cal-grid");
+    const board = root.querySelector(".a-tl-mood-board");
+    if (!grid || !board || !this.plugin.settings.showMoodBoard) {
+      root.style.removeProperty("--a-tl-cal-cell-h");
+      return;
+    }
+    const view = root.ownerDocument.defaultView;
+    if (!view || !(root.clientHeight > 0)) return;
+    const weeks = Math.max(1, Math.ceil(grid.children.length / 7));
+    const setCell = (value) => {
+      if (value >= _CalendarView.MAX_CELL) root.style.removeProperty("--a-tl-cal-cell-h");
+      else root.style.setProperty("--a-tl-cal-cell-h", value + "px");
+    };
+    const statusBar = view.document.querySelector(".status-bar");
+    let statusTop = Number.POSITIVE_INFINITY;
+    if (statusBar) {
+      statusTop = statusBar.getBoundingClientRect().top;
+      for (const el of statusBar.querySelectorAll("*")) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 && rect.top < statusTop) statusTop = rect.top;
+      }
+    }
+    const paddingBottom = Number.parseFloat(view.getComputedStyle(root).paddingBottom) || 0;
+    const overflow = () => {
+      const shift = root.scrollTop - root.getBoundingClientRect().top;
+      const limit = Math.min(root.clientHeight - paddingBottom, statusTop + shift);
+      return board.getBoundingClientRect().bottom + shift - limit;
+    };
+    setCell(_CalendarView.MAX_CELL);
+    let over = overflow();
+    if (!(over > 0)) return;
+    let cell = _CalendarView.MAX_CELL;
+    for (let step = 0; step < 6 && over > 0.5; step += 1) {
+      cell = Math.max(_CalendarView.MIN_CELL, cell - Math.ceil(over / weeks));
+      setCell(cell);
+      over = overflow();
+      if (cell <= _CalendarView.MIN_CELL) break;
+    }
   }
   renderHeader(root, lang) {
     const toolbar = root.createDiv({ cls: "a-tl-cal-toolbar" });
@@ -2240,20 +2348,7 @@ var CalendarView = class extends import_obsidian3.ItemView {
     const t = (key, vars) => this.plugin.t(key, vars);
     const records = this.plugin.moods.exportRecords();
     const colors = settings.moodColors;
-    const section = root.createDiv({ cls: "a-tl-mood-board" });
-    const toggleLabel = t("moodBoard.hide");
-    const heading = section.createEl("button", {
-      cls: "a-tl-section-title a-tl-board-heading",
-      attr: { type: "button", "aria-label": toggleLabel, title: toggleLabel, "aria-expanded": "true" }
-    });
-    const headingIcon = heading.createSpan({ cls: "a-tl-section-icon" });
-    (0, import_obsidian3.setIcon)(headingIcon, "chart-column");
-    heading.createSpan({ text: t("moodBoard.title") });
-    const headingChevron = heading.createSpan({ cls: "a-tl-board-chevron" });
-    (0, import_obsidian3.setIcon)(headingChevron, "chevron-up");
-    heading.addEventListener("click", () => {
-      void this.plugin.saveSettings({ showMoodBoard: false });
-    });
+    const section = root.createDiv({ cls: "a-tl-mood-board" + (this.boardCollapsed ? " is-collapsed" : "") });
     const bounds = resolveMoodRange(this.boardRange, { today, year: this.year, month: this.month });
     const labelOptions = moodLabelOptions(records, bounds);
     if (this.boardLabel && !labelOptions.some((item) => item.label.toLowerCase() === this.boardLabel.toLowerCase())) {
@@ -2297,6 +2392,22 @@ var CalendarView = class extends import_obsidian3.ItemView {
         }
       })
     );
+    const collapseLabel = t(this.boardCollapsed ? "moodBoard.expand" : "moodBoard.collapse");
+    const collapseBtn = controls.createEl("button", {
+      cls: "a-tl-icon-btn a-tl-board-collapse",
+      attr: {
+        type: "button",
+        "aria-label": collapseLabel,
+        title: collapseLabel,
+        "aria-expanded": this.boardCollapsed ? "false" : "true"
+      }
+    });
+    (0, import_obsidian3.setIcon)(collapseBtn, this.boardCollapsed ? "chevron-down" : "chevron-up");
+    collapseBtn.addEventListener("click", () => {
+      this.boardCollapsed = !this.boardCollapsed;
+      this.writeBoardCollapsed();
+      this.render();
+    });
     const board = buildMoodBoard(records, {
       range: this.boardRange,
       label: this.boardLabel,
@@ -2304,15 +2415,16 @@ var CalendarView = class extends import_obsidian3.ItemView {
       year: this.year,
       month: this.month
     });
+    const body = section.createDiv({ cls: "a-tl-board-body" });
     if (board.days === 0) {
-      const empty = section.createDiv({ cls: "a-tl-board-empty" });
+      const empty = body.createDiv({ cls: "a-tl-board-empty" });
       const icon = empty.createDiv({ cls: "a-tl-board-empty-icon" });
       (0, import_obsidian3.setIcon)(icon, "chart-column");
       empty.createDiv({ cls: "a-tl-board-empty-title", text: t("moodBoard.empty") });
       empty.createDiv({ cls: "a-tl-board-empty-hint", text: t("moodBoard.emptyHint") });
       return;
     }
-    const metrics = section.createDiv({ cls: "a-tl-board-metrics" });
+    const metrics = body.createDiv({ cls: "a-tl-board-metrics" });
     const metric = (labelKey) => {
       const card = metrics.createDiv({ cls: "a-tl-board-metric" });
       card.createDiv({ cls: "a-tl-board-metric-label", text: t(labelKey) });
@@ -2330,7 +2442,7 @@ var CalendarView = class extends import_obsidian3.ItemView {
     const streakValue = metric("moodBoard.streak");
     streakValue.createSpan({ text: String(board.streak) });
     streakValue.createSpan({ cls: "a-tl-board-metric-unit", text: unit });
-    const share = section.createDiv({ cls: "a-tl-board-share" });
+    const share = body.createDiv({ cls: "a-tl-board-share" });
     share.setAttribute("aria-label", t("moodBoard.share"));
     for (const row of board.rows) {
       if (row.count === 0) continue;
@@ -2342,7 +2454,7 @@ var CalendarView = class extends import_obsidian3.ItemView {
         percent: row.percent
       });
     }
-    const rows = section.createDiv({ cls: "a-tl-board-rows" });
+    const rows = body.createDiv({ cls: "a-tl-board-rows" });
     for (const row of board.rows) {
       const option = moodOption(row.score);
       const color = moodColor(row.score, colors);
@@ -2369,7 +2481,7 @@ var CalendarView = class extends import_obsidian3.ItemView {
         void this.plugin.openTimelineFilteredByMood(row.score);
       });
     }
-    const hint = section.createDiv({ cls: "a-tl-board-hint" });
+    const hint = body.createDiv({ cls: "a-tl-board-hint" });
     const hintIcon = hint.createSpan({ cls: "a-tl-board-hint-icon" });
     (0, import_obsidian3.setIcon)(hintIcon, "mouse-pointer-click");
     hint.createSpan({ text: t("moodBoard.filterHint") });
@@ -2412,6 +2524,10 @@ var CalendarView = class extends import_obsidian3.ItemView {
     }
   }
 };
+/** Smallest week-row height the calendar may shrink to while the mood board is shown. */
+__publicField(_CalendarView, "MIN_CELL", 48);
+__publicField(_CalendarView, "MAX_CELL", 72);
+var CalendarView = _CalendarView;
 function isWeekend(iso) {
   const day = weekdayIndex(iso);
   return day === 0 || day === 6;

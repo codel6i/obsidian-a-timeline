@@ -24,6 +24,7 @@
   container-type: inline-size;
 }
 
+
 /* Obsidian sets `.workspace-leaf-content .view-content { padding: var(--size-4-3) ...;
    overflow: auto }` (specificity 0,2,0). Our view class lives on that same element,
    so a plain `.a-tl-view` padding rule loses: the leftover top padding keeps the
@@ -268,7 +269,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 72px;
+  /* CalendarView.fitCalendar() lowers this (down to 48px) while the mood board is shown,
+     so the calendar and the board fit the view without scrolling */
+  min-height: var(--a-tl-cal-cell-h, 72px);
   padding: 5px 6px 6px;
   overflow: hidden;
   border: 1px solid var(--a-tl-border);
@@ -286,6 +289,7 @@
   box-shadow: var(--a-tl-shadow);
   transform: translateY(-1px);
 }
+
 
 .a-tl-cal-cell.is-weekend:not(.is-outside):not(.has-cover) {
   background-color: var(--background-secondary-alt, var(--a-tl-surface));
@@ -1553,7 +1557,7 @@
 
 @container (max-width: 420px) {
   .a-tl-cal-cell {
-    min-height: 58px;
+    min-height: min(var(--a-tl-cal-cell-h, 72px), 58px);
     padding: 4px;
     border-radius: 8px;
   }
@@ -1609,7 +1613,7 @@
 
 @container (max-width: 300px) {
   .a-tl-cal-cell {
-    min-height: 46px;
+    min-height: min(var(--a-tl-cal-cell-h, 72px), 46px);
   }
 
   .a-tl-cal-mood-bar {
@@ -2165,47 +2169,40 @@
 }
 
 .a-tl-mood-board {
-  margin-top: 18px;
-  padding-top: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--a-tl-border);
 }
 
 /* Obsidian's `button:not(.clickable-icon)` (0,1,1) paints a background and an inset shadow,
-   so the two board buttons need the view class in front to win (0,2,0). */
-.a-tl-view .a-tl-board-heading {
-  width: 100%;
-  margin-bottom: 10px;
-  padding: 2px 4px;
-  border: none;
-  border-radius: 6px;
+   so the board buttons need the view class in front to win (0,2,0). */
+.a-tl-view .a-tl-board-collapse {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
   background: transparent;
   box-shadow: none;
-  color: var(--text-muted);
-  text-align: left;
-  cursor: pointer;
 }
 
-.a-tl-view .a-tl-board-heading:hover {
-  background: var(--a-tl-surface-hover);
-  color: var(--text-normal);
-}
-
-.a-tl-board-chevron {
-  display: inline-flex;
-  margin-left: auto;
-  color: var(--text-faint);
-}
-
-.a-tl-board-chevron svg {
+.a-tl-view .a-tl-board-collapse svg {
   width: 14px;
   height: 14px;
+}
+
+/* folded: the dropdown row stays, everything below it is hidden */
+.a-tl-mood-board.is-collapsed .a-tl-board-body {
+  display: none;
+}
+
+.a-tl-mood-board.is-collapsed .a-tl-board-controls {
+  margin-bottom: 0;
 }
 
 .a-tl-board-controls {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .a-tl-board-controls .a-tl-dropdown {
@@ -2221,12 +2218,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .a-tl-board-metric {
   min-width: 0;
-  padding: 10px 8px;
+  padding: 7px 8px;
   border-radius: 8px;
   /* a tint over the sidebar background (--a-tl-surface is that same background) */
   background: color-mix(in srgb, var(--text-normal) 4%, transparent);
@@ -2270,8 +2267,8 @@
 .a-tl-board-share {
   display: flex;
   gap: 2px;
-  height: 8px;
-  margin-bottom: 12px;
+  height: 6px;
+  margin-bottom: 8px;
   overflow: hidden;
   border-radius: 4px;
 }
@@ -2292,7 +2289,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 4px 6px;
+  padding: 2px 6px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -2300,6 +2297,7 @@
   color: var(--text-normal);
   font-family: inherit;
   font-size: var(--font-ui-small);
+  line-height: 1.3;
   text-align: left;
   cursor: pointer;
   transition: background 0.12s ease;
@@ -2349,7 +2347,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: var(--font-ui-smaller);
   color: var(--text-faint);
 }
@@ -2411,8 +2409,8 @@
     padding: 6px 8px;
   }
 
-  .a-tl-board-row {
+  .a-tl-view .a-tl-board-row {
     gap: 6px;
-    padding: 4px 2px;
+    padding: 2px;
   }
 }

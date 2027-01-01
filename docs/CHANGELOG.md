@@ -3,12 +3,29 @@
 > 记录格式参考 Keep a Changelog，日期为本地日期（Asia/Shanghai）。
 > 规则：每次代码 / 配置 / 文档改动都要在「开发过程记录」或对应版本下追加一条，写清**改了什么、为什么、影响哪些文件**。
 
+## [0.9.13] - 2027-01-01
+
+### Changed（心情看板：免滚动 + 折叠 icon）
+
+- **去掉「心情统计」标题行**（`.a-tl-board-heading` 样式与 i18n 键 `moodBoard.title` 一并删除）。
+- 折叠按钮移到「范围 / 标签」下拉行**最右侧**（`.a-tl-board-collapse`，24×24、`margin-left: auto`、chevron-up / chevron-down）。它**只收起统计内容**（指标卡 / 占比条 / 五行分布 / 提示 / 空状态，包在新的 `.a-tl-board-body` 里），下拉行与 icon 保留；看板根节点加 `.is-collapsed`，状态存 `localStorage`（`a-timeline:calendar-mood-board-collapsed`）。工具栏柱状图按钮行为不变：仍隐藏整块看板（写 `showMoodBoard`）。
+- 新增 i18n `moodBoard.collapse` / `moodBoard.expand`（收起 / 展开心情统计）；zh / en 各 210 键。
+- 看板整体收紧间距（`margin-top` 12、`padding-top` 10、`controls` 6、`metrics` 8 + `padding: 7px 8px`、占比条高 6、行 `gap: 2` / `padding: 2px 6px` / `line-height: 1.3`、`hint` 6）。
+- **日历周行按实测自适应高度**：新增 `CalendarView.fitCalendar()`（`MIN_CELL = 48` / `MAX_CELL = 72`）。先把 `--a-tl-cal-cell-h` 复位为 72，再量看板底边超出「可视下限」多少；可视下限 = `min(内容高度 - padding-bottom, 状态条子树最顶边)`，用**内容坐标**换算以免侧栏已滚动时误判；按 `ceil(溢出 / 周数)` 逐步收缩，最多 6 轮、下限 48px，放得下就移除变量回到 72px。看板隐藏 / 已折叠 / 无布局时不处理。
+- 重算时机：`render()` 末尾、`ResizeObserver`（视图容器）、`ResizeObserver` + `MutationObserver`（`.status-bar` 子树 —— 状态条胶囊晚于视图渲染，否则会盖住最后一行）、`document.fonts.ready`；`scheduleFit()` 用微任务合并；`onClose` 断开观察器。
+- 窄容器规则改为跟随实测高度：`min-height: min(var(--a-tl-cal-cell-h, 72px), 58px)`（≤420px）与 `… 46px)`（≤300px），不再写死。
+- 版本 0.9.13；`main.js` 201,061 字节。（按约定：本轮**未打 tag、未发 Release**）
+
+### Tests
+
+- `tests/views.test.ts` 45 → **53**：新增 `CalendarView mood board fitting`（7 条：默认 72px 保留、按实测溢出收缩、不低于 48px、内容坐标不受滚动影响、状态条后来长高时重算、折叠后恢复默认高度、看板隐藏 / 无布局时不动）；原「工具栏按钮与标题折叠」一条改成「icon 收起统计但保留下拉行 + localStorage 记忆」与「工具栏按钮隐藏整块看板」两条；`tests/styles.test.ts` 8（补 `.a-tl-board-collapse`、无 `.a-tl-board-heading`、`.is-collapsed` 隐藏 body、`--a-tl-cal-cell-h` 与窄容器 `min()`）→ 25 个测试文件 / **332** 用例通过。
+- 实机（Obsidian 1.16.2 测试库，125% 缩放）：看板完整显示在状态条胶囊上方、侧栏**无滚动条**，周行 72 → 约 62px，提示行未被遮挡；点 icon 折叠 → 统计收起、下拉行 + icon 保留、箭头朝下、格子恢复 72px；再点展开恢复。
 ## [0.9.12] - 2027-01-01
 
 ### Added（心情看板）
 
 - 日历侧边栏新增「心情统计」看板，**默认展开**；位于日历提示语下方、往年今日之前，用分隔线隔开。
-- 工具栏在「回到今天」和「时间线」之间新增柱状图按钮（`chart-column`），激活态为淡紫底 + 紫色图标；点它或看板标题可折叠 / 展开，状态存进设置 `showMoodBoard`（设置页「显示心情看板」开关同步）。
+- 工具栏在「回到今天」和「时间线」之间新增柱状图按钮（`chart-column`），激活态为淡紫底 + 紫色图标；点它或看板标题可折叠 / 展开，状态存进设置 `showMoodBoard`（设置页「显示心情看板」开关同步）。（标题行及其点击折叠已在 0.9.13 去掉）
 - 看板自上而下：范围下拉（本月 / 近 30 天 / 近 90 天 / 本年 / 全部）+ 标签下拉（按心情记录上的 labels 筛选，默认「全部标签」，选项右侧显示该标签的天数）→ 三项指标（记录天数 / 平均心情 / 连续记录）→ 五段占比条 → 五行心情分布（脸谱 + 名称 + 条 + 天数 + 百分比）→ 底部提示「点击某一行，在时间线中筛选该心情」。
 - 所选范围没有心情记录时显示虚线框空状态（图标 + 「这个范围内还没有心情记录」+ 「换个范围或标签，或者按 M 记录心情」），两个下拉仍可用。
 - 点击某一行 → 打开时间线并只保留该心情的日记（`openTimelineFilteredByMood` / `TimelineView.filterByMood`）。

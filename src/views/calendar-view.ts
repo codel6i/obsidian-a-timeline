@@ -42,6 +42,9 @@ const RANGE_LABEL_KEYS: Record<MoodRangeKey, string> = {
 
 export const VIEW_TYPE_CALENDAR = 'a-timeline-calendar';
 
+/** Remembers whether the stats under the mood board's dropdown row are folded away. */
+const BOARD_COLLAPSE_STORAGE_KEY = 'a-timeline:calendar-mood-board-collapsed';
+
 export class CalendarView extends ItemView {
   private year: number;
   private month: number;
@@ -49,7 +52,13 @@ export class CalendarView extends ItemView {
   private unsubscribe: (() => void) | null = null;
   private boardRange: MoodRangeKey = 'month';
   private boardLabel = '';
+  /** Folded stats: the dropdown row stays, the metrics / bars below it are hidden. */
+  private boardCollapsed = false;
   private boardDropdowns: Dropdown[] = [];
+  private fitObserver: ResizeObserver | null = null;
+  private statusObserver: MutationObserver | null = null;
+  private statusResizeObserver: ResizeObserver | null = null;
+  private fitQueued = false;
 
   constructor(leaf: WorkspaceLeaf, private readonly plugin: ATimelinePlugin) {
     super(leaf);
@@ -74,13 +83,71 @@ export class CalendarView extends ItemView {
   async onOpen(): Promise<void> {
     this.contentEl.addClass('a-tl-calendar-view');
     this.contentEl.addClass('a-tl-view');
+    this.boardCollapsed = this.readBoardCollapsed();
     this.unsubscribe = this.plugin.onDataChange(() => this.render());
+    const doc = this.contentEl.ownerDocument;
+    if (typeof ResizeObserver !== 'undefined') {
+      this.fitObserver = new ResizeObserver(() => this.scheduleFit());
+      this.fitObserver.observe(this.contentEl);
+    }
+    // The status bar floats over the bottom of the window and only gets its content (the
+    // pill) after the views render, so watch its box and its contents and fit again.
+    const statusBar = doc.querySelector('.status-bar');
+    if (statusBar) {
+      if (typeof ResizeObserver !== 'undefined') {
+        this.statusResizeObserver = new ResizeObserver(() => this.scheduleFit());
+        this.statusResizeObserver.observe(statusBar);
+      }
+      if (typeof MutationObserver !== 'undefined') {
+        this.statusObserver = new MutationObserver(() => this.scheduleFit());
+        this.statusObserver.observe(statusBar, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          characterData: true,
+        });
+      }
+    }
     this.render();
+    // web fonts can change the text height after the first paint
+    void doc.fonts?.ready.then(() => this.fitCalendar());
+  }
+
+  private readBoardCollapsed(): boolean {
+    try {
+      return window.localStorage.getItem(BOARD_COLLAPSE_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private writeBoardCollapsed(): void {
+    try {
+      window.localStorage.setItem(BOARD_COLLAPSE_STORAGE_KEY, this.boardCollapsed ? '1' : '0');
+    } catch {
+      /* restricted storage: keep the in-memory state only */
+    }
+  }
+
+  /** Run `fitCalendar()` once after the current task, however many things asked for it. */
+  private scheduleFit(): void {
+    if (this.fitQueued) return;
+    this.fitQueued = true;
+    void Promise.resolve().then(() => {
+      this.fitQueued = false;
+      this.fitCalendar();
+    });
   }
 
   async onClose(): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.fitObserver?.disconnect();
+    this.fitObserver = null;
+    this.statusObserver?.disconnect();
+    this.statusObserver = null;
+    this.statusResizeObserver?.disconnect();
+    this.statusResizeObserver = null;
     this.destroyBoardDropdowns();
   }
 
@@ -150,6 +217,7 @@ export class CalendarView extends ItemView {
       tabbableDate = today.slice(0, 7) === monthKey ? today : (cells.find((cell) => cell.inMonth)?.date ?? null);
     }
 
+
     const grid = root.createDiv({ cls: 'a-tl-cal-grid' });
     grid.setAttribute('role', 'grid');
     grid.setAttribute('aria-label', formatMonthTitle(this.year, this.month, lang));
@@ -160,8 +228,67 @@ export class CalendarView extends ItemView {
     root.createDiv({ cls: 'a-tl-cal-hint', text: this.plugin.t('cal.hint') });
     this.renderMoodBoard(root, today);
     this.renderOnThisDay(root, today, lang);
+    this.fitCalendar();
   }
 
+  /** Smallest week-row height the calendar may shrink to while the mood board is shown. */
+  private static readonly MIN_CELL = 48;
+  private static readonly MAX_CELL = 72;
+
+  /**
+   * Shrink the week rows until the calendar and the mood board fit the view without
+   * scrolling. Measured from the real layout (window / sidebar size, interface font, number
+   * of weeks), so it keeps working when any of those change; the "On this day" section may
+   * stay below the fold. A hidden view has no layout: the resize observer refits it once shown.
+   */
+  private fitCalendar(): void {
+    const root = this.contentEl;
+    const grid = root.querySelector('.a-tl-cal-grid') as HTMLElement | null;
+    const board = root.querySelector('.a-tl-mood-board') as HTMLElement | null;
+    if (!grid || !board || !this.plugin.settings.showMoodBoard) {
+      root.style.removeProperty('--a-tl-cal-cell-h');
+      return;
+    }
+    const view = root.ownerDocument.defaultView;
+    // a hidden leaf has no layout: the resize observer refits it once it is shown
+    if (!view || !(root.clientHeight > 0)) return;
+    const weeks = Math.max(1, Math.ceil(grid.children.length / 7));
+    const setCell = (value: number): void => {
+      if (value >= CalendarView.MAX_CELL) root.style.removeProperty('--a-tl-cal-cell-h');
+      else root.style.setProperty('--a-tl-cal-cell-h', value + 'px');
+    };
+    // The status bar floats over the bottom of the window; its visible pill sticks out above
+    // the bar element itself, so take the topmost edge of the whole subtree.
+    const statusBar = view.document.querySelector('.status-bar');
+    let statusTop = Number.POSITIVE_INFINITY;
+    if (statusBar) {
+      statusTop = statusBar.getBoundingClientRect().top;
+      for (const el of statusBar.querySelectorAll<HTMLElement>('*')) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 && rect.top < statusTop) statusTop = rect.top;
+      }
+    }
+    const paddingBottom = Number.parseFloat(view.getComputedStyle(root).paddingBottom) || 0;
+    const overflow = (): number => {
+      // Measured in content coordinates (the view's own scroll offset added back), so a view
+      // that is scrolled down is not mistaken for one where everything fits.
+      const shift = root.scrollTop - root.getBoundingClientRect().top;
+      const limit = Math.min(root.clientHeight - paddingBottom, statusTop + shift);
+      return board.getBoundingClientRect().bottom + shift - limit;
+    };
+
+    setCell(CalendarView.MAX_CELL);
+    let over = overflow();
+    if (!(over > 0)) return;
+    // the measured overflow is an upper bound (rows can be taller than their minimum)
+    let cell = CalendarView.MAX_CELL;
+    for (let step = 0; step < 6 && over > 0.5; step += 1) {
+      cell = Math.max(CalendarView.MIN_CELL, cell - Math.ceil(over / weeks));
+      setCell(cell);
+      over = overflow();
+      if (cell <= CalendarView.MIN_CELL) break;
+    }
+  }
   private renderHeader(root: HTMLElement, lang: ResolvedLanguage): void {
     const toolbar = root.createDiv({ cls: 'a-tl-cal-toolbar' });
     const nav = toolbar.createDiv({ cls: 'a-tl-cal-nav' });
@@ -366,21 +493,7 @@ export class CalendarView extends ItemView {
     const records = this.plugin.moods.exportRecords();
     const colors = settings.moodColors;
 
-    const section = root.createDiv({ cls: 'a-tl-mood-board' });
-    const toggleLabel = t('moodBoard.hide');
-    const heading = section.createEl('button', {
-      cls: 'a-tl-section-title a-tl-board-heading',
-      attr: { type: 'button', 'aria-label': toggleLabel, title: toggleLabel, 'aria-expanded': 'true' },
-    });
-    const headingIcon = heading.createSpan({ cls: 'a-tl-section-icon' });
-    setIcon(headingIcon, 'chart-column');
-    heading.createSpan({ text: t('moodBoard.title') });
-    const headingChevron = heading.createSpan({ cls: 'a-tl-board-chevron' });
-    setIcon(headingChevron, 'chevron-up');
-    heading.addEventListener('click', () => {
-      void this.plugin.saveSettings({ showMoodBoard: false });
-    });
-
+    const section = root.createDiv({ cls: 'a-tl-mood-board' + (this.boardCollapsed ? ' is-collapsed' : '') });
     const bounds = resolveMoodRange(this.boardRange, { today, year: this.year, month: this.month });
     const labelOptions = moodLabelOptions(records, bounds);
     if (this.boardLabel && !labelOptions.some((item) => item.label.toLowerCase() === this.boardLabel.toLowerCase())) {
@@ -425,6 +538,24 @@ export class CalendarView extends ItemView {
         },
       }),
     );
+    // collapse control at the right end of the dropdown row: it folds the stats below and
+    // keeps this row (the toolbar button hides the whole board instead)
+    const collapseLabel = t(this.boardCollapsed ? 'moodBoard.expand' : 'moodBoard.collapse');
+    const collapseBtn = controls.createEl('button', {
+      cls: 'a-tl-icon-btn a-tl-board-collapse',
+      attr: {
+        type: 'button',
+        'aria-label': collapseLabel,
+        title: collapseLabel,
+        'aria-expanded': this.boardCollapsed ? 'false' : 'true',
+      },
+    });
+    setIcon(collapseBtn, this.boardCollapsed ? 'chevron-down' : 'chevron-up');
+    collapseBtn.addEventListener('click', () => {
+      this.boardCollapsed = !this.boardCollapsed;
+      this.writeBoardCollapsed();
+      this.render();
+    });
 
     const board = buildMoodBoard(records, {
       range: this.boardRange,
@@ -434,8 +565,9 @@ export class CalendarView extends ItemView {
       month: this.month,
     });
 
+    const body = section.createDiv({ cls: 'a-tl-board-body' });
     if (board.days === 0) {
-      const empty = section.createDiv({ cls: 'a-tl-board-empty' });
+      const empty = body.createDiv({ cls: 'a-tl-board-empty' });
       const icon = empty.createDiv({ cls: 'a-tl-board-empty-icon' });
       setIcon(icon, 'chart-column');
       empty.createDiv({ cls: 'a-tl-board-empty-title', text: t('moodBoard.empty') });
@@ -443,7 +575,7 @@ export class CalendarView extends ItemView {
       return;
     }
 
-    const metrics = section.createDiv({ cls: 'a-tl-board-metrics' });
+    const metrics = body.createDiv({ cls: 'a-tl-board-metrics' });
     const metric = (labelKey: string): HTMLElement => {
       const card = metrics.createDiv({ cls: 'a-tl-board-metric' });
       card.createDiv({ cls: 'a-tl-board-metric-label', text: t(labelKey) });
@@ -462,7 +594,7 @@ export class CalendarView extends ItemView {
     streakValue.createSpan({ text: String(board.streak) });
     streakValue.createSpan({ cls: 'a-tl-board-metric-unit', text: unit });
 
-    const share = section.createDiv({ cls: 'a-tl-board-share' });
+    const share = body.createDiv({ cls: 'a-tl-board-share' });
     share.setAttribute('aria-label', t('moodBoard.share'));
     for (const row of board.rows) {
       if (row.count === 0) continue;
@@ -475,7 +607,7 @@ export class CalendarView extends ItemView {
       });
     }
 
-    const rows = section.createDiv({ cls: 'a-tl-board-rows' });
+    const rows = body.createDiv({ cls: 'a-tl-board-rows' });
     for (const row of board.rows) {
       const option = moodOption(row.score);
       const color = moodColor(row.score, colors);
@@ -503,7 +635,7 @@ export class CalendarView extends ItemView {
       });
     }
 
-    const hint = section.createDiv({ cls: 'a-tl-board-hint' });
+    const hint = body.createDiv({ cls: 'a-tl-board-hint' });
     const hintIcon = hint.createSpan({ cls: 'a-tl-board-hint-icon' });
     setIcon(hintIcon, 'mouse-pointer-click');
     hint.createSpan({ text: t('moodBoard.filterHint') });

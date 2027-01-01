@@ -715,6 +715,7 @@ describe('CalendarView mood board', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 19, 10, 0, 0));
+    window.localStorage.clear();
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -765,6 +766,16 @@ describe('CalendarView mood board', () => {
     expect(toggle.classList.contains('is-active')).toBe(true);
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
     expect(toggle.getAttribute('aria-label')).toBe('隐藏心情看板');
+    // no title row: the collapse control sits at the right end of the dropdown row
+    expect(root.querySelector('.a-tl-board-heading')).toBeNull();
+    const controls = board.querySelector('.a-tl-board-controls') as HTMLElement;
+    const collapse = controls.querySelector('.a-tl-board-collapse') as HTMLElement;
+    expect(collapse).not.toBeNull();
+    expect(controls.lastElementChild).toBe(collapse);
+    expect(collapse.classList.contains('a-tl-icon-btn')).toBe(true);
+    expect(collapse.getAttribute('aria-expanded')).toBe('true');
+    expect(collapse.getAttribute('aria-label')).toBe('收起心情统计');
+    expect(board.querySelector('.a-tl-board-body')).not.toBeNull();
     // the toggle sits between "back to today" and "timeline"
     const actions = [...root.querySelectorAll('.a-tl-cal-actions button')];
     expect(actions.map((el) => el.className)).toEqual([
@@ -777,7 +788,6 @@ describe('CalendarView mood board', () => {
   it('renders the three metrics, the share bar and five distribution rows', async () => {
     const { view } = await openBoard();
     const board = view.contentEl.querySelector('.a-tl-mood-board') as HTMLElement;
-    expect(board.querySelector('.a-tl-board-heading')?.textContent).toContain('心情统计');
 
     const labels = [...board.querySelectorAll('.a-tl-board-metric-label')].map((el) => el.textContent);
     expect(labels).toEqual(['记录天数', '平均心情', '连续记录']);
@@ -946,7 +956,39 @@ describe('CalendarView mood board', () => {
     expect(plugin.openTimelineFilteredByMood).toHaveBeenCalledWith(-2);
   });
 
-  it('collapses from the toolbar button and the heading, and respects the setting', async () => {
+  it('folds the stats from the icon in the dropdown row, keeps the row and remembers it', async () => {
+    const { view } = await openBoard();
+    const icon = (): HTMLElement => view.contentEl.querySelector('.a-tl-board-collapse') as HTMLElement;
+    // the stylesheet hides this element while the board is folded (jsdom has no stylesheet)
+    const body = (): HTMLElement | null => {
+      const el = view.contentEl.querySelector('.a-tl-board-body') as HTMLElement | null;
+      return el && view.contentEl.querySelector('.a-tl-mood-board.is-collapsed') ? null : el;
+    };
+    expect(body()).not.toBeNull();
+
+    icon().click();
+    // the dropdown row (and its icon) stays, the stats below it are folded away
+    expect(view.contentEl.querySelector('.a-tl-mood-board.is-collapsed')).not.toBeNull();
+    expect(body()).toBeNull();
+    expect(view.contentEl.querySelectorAll('.a-tl-mood-board .a-tl-dropdown')).toHaveLength(2);
+    expect(icon().getAttribute('aria-expanded')).toBe('false');
+    expect(icon().getAttribute('aria-label')).toBe('展开心情统计');
+    expect(window.localStorage.getItem('a-timeline:calendar-mood-board-collapsed')).toBe('1');
+
+    icon().click();
+    expect(view.contentEl.querySelector('.a-tl-mood-board.is-collapsed')).toBeNull();
+    expect(body()).not.toBeNull();
+    expect(icon().getAttribute('aria-expanded')).toBe('true');
+    expect(icon().getAttribute('aria-label')).toBe('收起心情统计');
+    expect(window.localStorage.getItem('a-timeline:calendar-mood-board-collapsed')).toBe('0');
+
+    // a fresh view starts folded when it was left that way
+    window.localStorage.setItem('a-timeline:calendar-mood-board-collapsed', '1');
+    const reopened = await openBoard();
+    expect(reopened.view.contentEl.querySelector('.a-tl-mood-board.is-collapsed')).not.toBeNull();
+  });
+
+  it('hides the whole board from the toolbar button and respects the setting', async () => {
     const { view, plugin } = await openBoard();
     const toggle = view.contentEl.querySelector('.a-tl-mood-board-btn') as HTMLElement;
     toggle.click();
@@ -956,8 +998,6 @@ describe('CalendarView mood board', () => {
 
     toggle.click();
     expect(view.contentEl.querySelector('.a-tl-mood-board')).not.toBeNull();
-    (view.contentEl.querySelector('.a-tl-board-heading') as HTMLElement).click();
-    expect(view.contentEl.querySelector('.a-tl-mood-board')).toBeNull();
 
     plugin.settings = normalizeSettings({ showMoodBoard: false });
     plugin.emitDataChange();
@@ -972,5 +1012,167 @@ describe('CalendarView mood board', () => {
     plugin.emitDataChange();
     expect(document.body.querySelector('.a-tl-dropdown-menu')).toBeNull();
     expect(view.contentEl.querySelectorAll('.a-tl-mood-board .a-tl-dropdown')).toHaveLength(2);
+  });
+});
+
+describe('CalendarView mood board fitting', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 19, 10, 0, 0));
+    window.localStorage.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  interface Layout {
+    /** Bottom of the view (its scrollport). */
+    viewBottom: number;
+    /** Top of the visible status bar pill; omit when there is none. */
+    statusTop?: number;
+    /** Top of the `.status-bar` element itself (defaults to the pill top). */
+    statusBarTop?: number;
+    /** Use this status bar element instead of creating one. */
+    statusBar?: HTMLElement;
+    /** How far the view is scrolled down (everything inside moves up by this much). */
+    scrollTop?: number;
+    gridTop?: number;
+    boardHeight?: number;
+  }
+
+  // jsdom has no layout: compute the rects from the row height the view currently asks for
+  // (--a-tl-cal-cell-h, 72px by default), five week rows and 6px gaps.
+  function stubLayout(view: CalendarView, layout: Layout): void {
+    const root = view.contentEl;
+    const grid = root.querySelector('.a-tl-cal-grid') as HTMLElement;
+    const board = root.querySelector('.a-tl-mood-board') as HTMLElement;
+    root.style.padding = '10px 12px 28px';
+    Object.defineProperty(root, 'clientHeight', { value: layout.viewBottom, configurable: true });
+    const scroll = layout.scrollTop ?? 0;
+    Object.defineProperty(root, 'scrollTop', { value: scroll, configurable: true });
+    const gridTop = (layout.gridTop ?? 300) - scroll;
+    const weeks = Math.ceil(grid.children.length / 7);
+    const rect = (top: number, bottom: number): DOMRect =>
+      ({ top, bottom, left: 0, right: 400, width: 400, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    root.getBoundingClientRect = () => rect(0, layout.viewBottom);
+    grid.getBoundingClientRect = () => {
+      const cell = Number.parseFloat(root.style.getPropertyValue('--a-tl-cal-cell-h')) || 72;
+      return rect(gridTop, gridTop + weeks * cell + (weeks - 1) * 6);
+    };
+    board.getBoundingClientRect = () => {
+      // folded: only the dropdown row is left
+      const height = board.classList.contains('is-collapsed') ? 40 : (layout.boardHeight ?? 300);
+      const bottom = grid.getBoundingClientRect().bottom + height;
+      return rect(grid.getBoundingClientRect().bottom, bottom);
+    };
+    if (layout.statusBar) return;
+    for (const el of [...document.querySelectorAll('.status-bar')]) el.remove();
+    if (layout.statusTop !== undefined) {
+      const status = document.createElement('div');
+      status.className = 'status-bar';
+      status.getBoundingClientRect = () =>
+        rect((layout.statusBarTop ?? (layout.statusTop as number)) - scroll, layout.viewBottom - scroll);
+      // the visible pill is a child that sticks out above the bar element
+      const pill = document.createElement('div');
+      pill.getBoundingClientRect = () => rect((layout.statusTop as number) - scroll, layout.viewBottom - scroll);
+      status.appendChild(pill);
+      document.body.appendChild(status);
+    }
+  }
+
+  async function open() {
+    const index = new JournalIndex();
+    index.replaceAll([makeEntry('2026-12-19')]);
+    const plugin = fakePlugin(index, { '2026-12-19': mood(1) });
+    const view = new CalendarView({} as never, plugin);
+    await view.onOpen();
+    return { view, plugin };
+  }
+
+  function fit(view: CalendarView, layout: Layout): string {
+    stubLayout(view, layout);
+    (view as unknown as { fitCalendar(): void }).fitCalendar();
+    return view.contentEl.style.getPropertyValue('--a-tl-cal-cell-h');
+  }
+
+  it('keeps the default row height when the board already fits', async () => {
+    const { view } = await open();
+    // 300 + 5*72 + 24 + 150 = 834, above both the bottom padding (1172) and the status bar (1100)
+    expect(fit(view, { viewBottom: 1200, statusTop: 1100, boardHeight: 150 })).toBe('');
+  });
+
+  it('shrinks the week rows by the measured overflow', async () => {
+    const { view } = await open();
+    // at 72px the board ends at 834: 62px over the bottom padding at 772 -> 72 - ceil(62/5) = 59px,
+    // which ends at 769
+    expect(fit(view, { viewBottom: 800, statusTop: 780, boardHeight: 150 })).toBe('59px');
+    // without a status bar only the bottom padding counts (832): 2px over -> 71px
+    expect(fit(view, { viewBottom: 860, boardHeight: 150 })).toBe('71px');
+    // a status bar that covers more than the padding wins (limit 700): 134px over -> 72 - 27 = 45 -> 48px
+    expect(fit(view, { viewBottom: 800, statusTop: 700, boardHeight: 150 })).toBe('48px');
+    // the pill sticks out above the .status-bar element: its top (800) counts, not the element's (850)
+    expect(fit(view, { viewBottom: 900, statusTop: 800, statusBarTop: 850, boardHeight: 150 })).toBe('65px');
+  });
+
+  it('never shrinks the week rows below 48px', async () => {
+    const { view } = await open();
+    // 300px of board under a 300px grid top cannot fit in 780px, so it stops at the floor
+    expect(fit(view, { viewBottom: 800, statusTop: 780 })).toBe('48px');
+    expect(fit(view, { viewBottom: 400, statusTop: 380 })).toBe('48px');
+  });
+
+  it('fits again when the status bar grows over the board', async () => {
+    const rect = (top: number, bottom: number): DOMRect =>
+      ({ top, bottom, left: 0, right: 400, width: 400, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    // the bar sits at the very bottom; its pill shows up (and sticks up) only later
+    const status = document.createElement('div');
+    status.className = 'status-bar';
+    status.getBoundingClientRect = () => rect(790, 820);
+    document.body.appendChild(status);
+    const { view } = await open();
+    // only the bottom padding limits the board (800 - 28 = 772): at 72px it ends at 834,
+    // 62px over -> 72 - 13 = 59px, which ends at 769
+    stubLayout(view, { viewBottom: 800, boardHeight: 150, statusBar: status });
+    (view as unknown as { fitCalendar(): void }).fitCalendar();
+    expect(view.contentEl.style.getPropertyValue('--a-tl-cal-cell-h')).toBe('59px');
+
+    const pill = document.createElement('div');
+    pill.getBoundingClientRect = () => rect(700, 820);
+    status.appendChild(pill);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    // the pill now limits the board to 700: 59px rows end at 769, 69px over -> 45 -> the 48px floor
+    expect(view.contentEl.style.getPropertyValue('--a-tl-cal-cell-h')).toBe('48px');
+  });
+
+  it('measures in content coordinates, so a scrolled view still gets the same row height', async () => {
+    const { view } = await open();
+    expect(fit(view, { viewBottom: 800, statusTop: 780 })).toBe('48px');
+    // scrolled 200px down: the board is 200px higher on screen but the content is unchanged
+    expect(fit(view, { viewBottom: 800, statusTop: 780, scrollTop: 200 })).toBe('48px');
+    expect(fit(view, { viewBottom: 800, statusTop: 780, scrollTop: 600 })).toBe('48px');
+  });
+
+  it('gives the week rows their full height back when the stats are folded', async () => {
+    const { view } = await open();
+    expect(fit(view, { viewBottom: 800, statusTop: 780 })).toBe('48px');
+    (view.contentEl.querySelector('.a-tl-board-collapse') as HTMLElement).click();
+    expect(view.contentEl.querySelector('.a-tl-mood-board.is-collapsed')).not.toBeNull();
+    expect(fit(view, { viewBottom: 800, statusTop: 780 })).toBe('');
+  });
+
+  it('leaves the default height when the board is hidden or the view has no layout', async () => {
+    const { view, plugin } = await open();
+    // no layout at all (hidden leaf): nothing to measure, no variable
+    (view as unknown as { fitCalendar(): void }).fitCalendar();
+    expect(view.contentEl.style.getPropertyValue('--a-tl-cal-cell-h')).toBe('');
+
+    expect(fit(view, { viewBottom: 800, statusTop: 780 })).toBe('48px');
+    plugin.settings = normalizeSettings({ showMoodBoard: false });
+    plugin.emitDataChange();
+    expect(view.contentEl.querySelector('.a-tl-mood-board')).toBeNull();
+    expect(view.contentEl.style.getPropertyValue('--a-tl-cal-cell-h')).toBe('');
   });
 });
