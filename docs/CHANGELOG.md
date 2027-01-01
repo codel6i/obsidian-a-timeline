@@ -433,6 +433,7 @@
 - 清理本地测试库 `a-timeline-test-vault` 里与插件测试**无关的开发脚手架**：删掉 `scripts/`（install-plugin.mjs / verify-vault.mjs / data.default.json）、`package.json`、`README.md`。Obsidian 文件列表里只剩 `Timeline/`（日记 + `timeline-metadata.json`）、`Templates/`、`assets/`、`Outside/`、`.obsidian/`。
 - 同步与自检脚本挪进插件仓库 `tools/vault/`（逻辑不变，vault 根目录改为 `../a-timeline-test-vault`，可用 `-- <vault-dir>` 或 `A_TIMELINE_VAULT` 覆盖）；插件仓库 `package.json` 新增 `npm run vault:sync` / `npm run vault:verify`；原测试库 README 归档为 `docs/TEST-VAULT.md` 并改写「更新插件」流程。
 - 测试库提交：删除上面三个路径（`npm run vault:verify` 仍 26/26 PASS）。
+- 顺手修掉 v0.6.3 那次 UI 测试误输入造成的夹具污染：`Timeline/Daily/2025/12/2025-12-20.md` 正文恢复原句（此前重复插入了 11 行乱码文字，`verify` 检不出但时间线卡片会显示）。
 
 ### Added（本地测试库，2026-12-20）
 
