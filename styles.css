@@ -695,7 +695,7 @@
 .a-tl-trend-days {
   display: flex;
   flex: 1;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -706,11 +706,11 @@
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 7px;
   min-width: 0;
-  max-width: 70px;
-  min-height: 34px;
-  padding: 4px 5px;
+  max-width: 96px;
+  min-height: 40px;
+  padding: 5px 9px;
   border: 1px solid var(--a-tl-border);
   border-radius: 6px;
   background: var(--a-tl-surface);
@@ -749,12 +749,12 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border: 1px dashed var(--a-tl-border);
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1;
 }
 
